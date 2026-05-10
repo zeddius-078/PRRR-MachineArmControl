@@ -1,0 +1,8 @@
+[gd_resource type="LabelSettings" load_steps=2 format=3 uid="uid://cyshc57hm8fxh"]
+
+[sub_resource type="SystemFont" id="SystemFont_b425d"]
+
+[resource]
+font = SubResource("SystemFont_b425d")
+font_size = 44
+shadow_size = 32
