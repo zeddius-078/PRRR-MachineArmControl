@@ -25,7 +25,7 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -8.6333996e-05
+rotation = -8.6334e-05
 
 [node name="Managers" type="Node2D" parent="."]
 
@@ -36,16 +36,16 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 198.04626
-offset_top = -535.9829
-offset_right = 318.04626
-offset_bottom = -415.9829
+offset_left = 198.046
+offset_top = -535.983
+offset_right = 318.046
+offset_bottom = -415.983
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("11_qcahc")
 
 [node name="InlineController" type="Node2D" parent="Managers" node_paths=PackedStringArray("BasePlate", "ArmAssembly", "Joint2", "Joint3", "Joint4", "EndEffector", "Wafer", "PosXSlider", "PosYSlider", "PosXLabel", "PosYLabel")]
-position = Vector2(9.000173, -1.999223)
+position = Vector2(9.00017, -1.99922)
 script = ExtResource("1_3w75i")
 BasePlate = NodePath("../../PRRRAnimation/BasePlate")
 ArmAssembly = NodePath("../../PRRRAnimation/BasePlate/ArmAssembly")
@@ -61,28 +61,28 @@ PosYLabel = NodePath("../../Polar Coordinates/PosY/paramater")
 
 [node name="EndEffector POS" type="Label" parent="."]
 layout_mode = 0
-offset_left = -940.9536
-offset_top = -537.08124
-offset_right = -628.9536
-offset_bottom = -482.08124
+offset_left = -940.954
+offset_top = -537.081
+offset_right = -628.954
+offset_bottom = -482.081
 text = "EndEffector POS"
 label_settings = ExtResource("2_g8c5f")
 
 [node name="Polar Coordinates" type="Label" parent="."]
 layout_mode = 0
-offset_left = -894.92065
-offset_top = -468.02866
-offset_right = -331.92065
-offset_bottom = -423.02866
+offset_left = -894.921
+offset_top = -468.029
+offset_right = -331.921
+offset_bottom = -423.029
 text = "Polar Coordinates"
 label_settings = ExtResource("3_wchje")
 
 [node name="PosX" type="HSlider" parent="Polar Coordinates"]
 layout_mode = 0
-offset_left = 76.03352
-offset_top = 61.972286
-offset_right = 316.0335
-offset_bottom = 77.97229
+offset_left = 76.0335
+offset_top = 61.9723
+offset_right = 316.034
+offset_bottom = 77.9723
 min_value = -240.0
 max_value = 240.0
 
@@ -97,37 +97,37 @@ label_settings = ExtResource("4_sehwr")
 
 [node name="paramater" type="Label" parent="Polar Coordinates/PosX"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("4_sehwr")
 
 [node name="PosY" type="HSlider" parent="Polar Coordinates"]
 layout_mode = 0
-offset_left = 76.02956
-offset_top = 107.972275
-offset_right = 316.02954
-offset_bottom = 123.972275
+offset_left = 76.0296
+offset_top = 107.972
+offset_right = 316.03
+offset_bottom = 123.972
 min_value = -120.0
 max_value = 120.0
 
 [node name="Name" type="Label" parent="Polar Coordinates/PosY"]
 layout_mode = 0
-offset_left = -76.00001
+offset_left = -76.0
 offset_top = -8.0
-offset_right = -8.000008
+offset_right = -8.00001
 offset_bottom = 20.0
 text = "PosY"
 label_settings = ExtResource("4_sehwr")
 
 [node name="paramater" type="Label" parent="Polar Coordinates/PosY"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("4_sehwr")
 
@@ -180,7 +180,7 @@ offset_right = 8.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -0.5235988
+rotation = -0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("6_xunc5")
 
@@ -193,10 +193,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -35.499878
-offset_top = -36.86609
-offset_right = 204.50012
-offset_bottom = 35.13391
+offset_left = -35.4999
+offset_top = -36.8661
+offset_right = 204.5
+offset_bottom = 35.1339
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -210,13 +210,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 159.4763
-offset_top = -7.766412
-offset_right = 175.4763
-offset_bottom = 8.233587
+offset_left = 159.476
+offset_top = -7.76641
+offset_right = 175.476
+offset_bottom = 8.23359
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -0.5235988
+rotation = -0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("6_xunc5")
 
@@ -252,7 +252,7 @@ offset_right = 176.001
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -0.5235988
+rotation = -0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("6_xunc5")
 
@@ -265,10 +265,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -34.98217
-offset_top = -35.97746
-offset_right = 205.01782
-offset_bottom = 76.02254
+offset_left = -34.9822
+offset_top = -35.9775
+offset_right = 205.018
+offset_bottom = 76.0225
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -286,10 +286,10 @@ anchor_bottom = 0.5
 offset_left = 192.0
 offset_top = -8.0
 offset_right = 372.0
-offset_bottom = 55.00592
+offset_bottom = 55.0059
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.0016492218
+rotation = 0.00164922
 scale = Vector2(0.55, 1)
 pivot_offset = Vector2(0, 32)
 texture = ExtResource("10_lgxrx")
@@ -335,7 +335,7 @@ anchor_bottom = 0.5
 offset_left = 180.0
 offset_top = 320.0
 offset_right = 340.0
-offset_bottom = 460.00238
+offset_bottom = 460.002
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(60, 60)
@@ -351,7 +351,7 @@ anchor_bottom = 0.5
 offset_left = -320.0
 offset_top = 320.0
 offset_right = -160.0
-offset_bottom = 460.00238
+offset_bottom = 460.002
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(60, 60)

@@ -23,7 +23,7 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -8.6333996e-05
+rotation = -8.6334e-05
 
 [node name="Managers" type="Node2D" parent="."]
 
@@ -34,9 +34,9 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = 480.00012
+offset_left = 480.0
 offset_top = -60.0
-offset_right = 600.0001
+offset_right = 600.0
 offset_bottom = 60.0
 grow_horizontal = 0
 grow_vertical = 2
@@ -49,10 +49,10 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -627.9437
-offset_top = -652.05426
-offset_right = 754.0563
-offset_bottom = 760.1589
+offset_left = -627.944
+offset_top = -652.054
+offset_right = 754.056
+offset_bottom = 760.159
 grow_horizontal = 0
 grow_vertical = 2
 scale = Vector2(0.915, 0.915)
@@ -64,23 +64,23 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -625.94354
-offset_top = -654.0541
-offset_right = 756.05646
-offset_bottom = 758.15906
+offset_left = -625.944
+offset_top = -654.054
+offset_right = 756.056
+offset_bottom = 758.159
 grow_horizontal = 0
 grow_vertical = 2
 scale = Vector2(0.915, 0.915)
 texture = ExtResource("3_4prdx")
 
-[node name="SimpleEndController" type="Node2D" parent="Managers" node_paths=PackedStringArray("endEffectorVisual", "joint1", "joint2", "joint3", "wafer", "PosXSlider", "PosXLabel", "PosYSlider", "PosYLabel", "Part", "RSlider", "ThetaSlider", "RLabel", "ThetaLabel")]
-position = Vector2(9.000173, -1.999223)
+[node name="SimpleEndController" type="Node2D" parent="Managers" node_paths=PackedStringArray("joint1", "joint2", "joint3", "wafer", "endEffectorVisual", "PosXSlider", "PosXLabel", "PosYSlider", "PosYLabel", "Part", "RSlider", "ThetaSlider", "RLabel", "ThetaLabel")]
+position = Vector2(9.00017, -1.99922)
 script = ExtResource("1_g32ig")
-endEffectorVisual = NodePath("../../PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 joint1 = NodePath("../../PRRRAnimation/BasePlate/ArmAssembly/Joint2")
 joint2 = NodePath("../../PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3")
 joint3 = NodePath("../../PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
 wafer = NodePath("../WaferPart")
+endEffectorVisual = NodePath("../../PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 PosXSlider = NodePath("../../Polar Coordinates/PosX")
 PosXLabel = NodePath("../../Polar Coordinates/PosX/paramater")
 PosYSlider = NodePath("../../Polar Coordinates/PosY")
@@ -93,28 +93,28 @@ ThetaLabel = NodePath("../../Cartesian Coordinates/θ/paramater")
 
 [node name="EndEffector POS" type="Label" parent="."]
 layout_mode = 0
-offset_left = -940.9536
-offset_top = -537.08124
-offset_right = -628.9536
-offset_bottom = -482.08124
+offset_left = -940.954
+offset_top = -537.081
+offset_right = -628.954
+offset_bottom = -482.081
 text = "EndEffector POS"
 label_settings = ExtResource("2_e6bgy")
 
 [node name="Polar Coordinates" type="Label" parent="."]
 layout_mode = 0
-offset_left = -894.92065
-offset_top = -468.02866
-offset_right = -331.92065
-offset_bottom = -423.02866
+offset_left = -894.921
+offset_top = -468.029
+offset_right = -331.921
+offset_bottom = -423.029
 text = "Polar Coordinates"
 label_settings = ExtResource("2_vckfp")
 
 [node name="PosX" type="HSlider" parent="Polar Coordinates"]
 layout_mode = 0
-offset_left = 76.03352
-offset_top = 61.972286
-offset_right = 316.0335
-offset_bottom = 77.97229
+offset_left = 76.0335
+offset_top = 61.9723
+offset_right = 316.034
+offset_bottom = 77.9723
 min_value = -240.0
 max_value = 240.0
 value = 240.0
@@ -130,56 +130,56 @@ label_settings = ExtResource("3_e6bgy")
 
 [node name="paramater" type="Label" parent="Polar Coordinates/PosX"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("3_e6bgy")
 
 [node name="PosY" type="HSlider" parent="Polar Coordinates"]
 layout_mode = 0
-offset_left = 76.02956
-offset_top = 107.972275
-offset_right = 316.02954
-offset_bottom = 123.972275
+offset_left = 76.0296
+offset_top = 107.972
+offset_right = 316.03
+offset_bottom = 123.972
 min_value = -120.0
 max_value = 120.0
 value = -60.0
 
 [node name="Name" type="Label" parent="Polar Coordinates/PosY"]
 layout_mode = 0
-offset_left = -76.00001
+offset_left = -76.0
 offset_top = -8.0
-offset_right = -8.000008
+offset_right = -8.00001
 offset_bottom = 20.0
 text = "PosY"
 label_settings = ExtResource("3_e6bgy")
 
 [node name="paramater" type="Label" parent="Polar Coordinates/PosY"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("3_e6bgy")
 
 [node name="Cartesian Coordinates" type="Label" parent="."]
 layout_mode = 0
-offset_left = -894.9731
-offset_top = -312.07727
-offset_right = -290.97308
-offset_bottom = -267.07727
+offset_left = -894.973
+offset_top = -312.077
+offset_right = -290.973
+offset_bottom = -267.077
 text = "Cartesian Coordinates"
 label_settings = ExtResource("2_vckfp")
 
 [node name="R" type="HSlider" parent="Cartesian Coordinates"]
 layout_mode = 0
-offset_left = 76.03352
-offset_top = 61.972286
-offset_right = 316.0335
-offset_bottom = 77.97229
+offset_left = 76.0335
+offset_top = 61.9723
+offset_right = 316.034
+offset_bottom = 77.9723
 min_value = -480.0
 max_value = 480.0
 value = 240.0
@@ -195,37 +195,37 @@ label_settings = ExtResource("3_e6bgy")
 
 [node name="paramater" type="Label" parent="Cartesian Coordinates/R"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("3_e6bgy")
 
 [node name="θ" type="HSlider" parent="Cartesian Coordinates"]
 layout_mode = 0
-offset_left = 76.02956
-offset_top = 107.972275
-offset_right = 316.02954
-offset_bottom = 123.972275
+offset_left = 76.0296
+offset_top = 107.972
+offset_right = 316.03
+offset_bottom = 123.972
 min_value = -180.0
 max_value = 180.0
 
 [node name="Name" type="Label" parent="Cartesian Coordinates/θ"]
 layout_mode = 0
-offset_left = -76.00001
+offset_left = -76.0
 offset_top = -8.0
-offset_right = -8.000008
+offset_right = -8.00001
 offset_bottom = 20.0
 text = "θ"
 label_settings = ExtResource("3_e6bgy")
 
 [node name="paramater" type="Label" parent="Cartesian Coordinates/θ"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("3_e6bgy")
 
@@ -278,7 +278,7 @@ offset_right = 8.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_ll4m5")
 
@@ -291,10 +291,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -35.499878
-offset_top = -36.86609
-offset_right = 204.50012
-offset_bottom = 35.13391
+offset_left = -35.4999
+offset_top = -36.8661
+offset_right = 204.5
+offset_bottom = 35.1339
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -308,13 +308,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 159.4763
-offset_top = -7.766412
-offset_right = 175.4763
-offset_bottom = 8.233587
+offset_left = 159.476
+offset_top = -7.76641
+offset_right = 175.476
+offset_bottom = 8.23359
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -1.0471976
+rotation = -1.0472
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_ll4m5")
 
@@ -350,7 +350,7 @@ offset_right = 176.001
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_ll4m5")
 
@@ -363,10 +363,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -34.98217
-offset_top = -35.97746
-offset_right = 205.01782
-offset_bottom = 76.02254
+offset_left = -34.9822
+offset_top = -35.9775
+offset_right = 205.018
+offset_bottom = 76.0225
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -384,10 +384,10 @@ anchor_bottom = 0.5
 offset_left = 192.0
 offset_top = -8.0
 offset_right = 372.0
-offset_bottom = 55.00592
+offset_bottom = 55.0059
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.0016492218
+rotation = 0.00164922
 scale = Vector2(0.55, 1)
 pivot_offset = Vector2(0, 32)
 texture = ExtResource("9_rg5hg")

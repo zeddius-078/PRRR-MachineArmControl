@@ -22,12 +22,12 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -8.6333996e-05
+rotation = -8.6334e-05
 
 [node name="Managers" type="Node2D" parent="."]
 
 [node name="Sample1" type="Node2D" parent="Managers" node_paths=PackedStringArray("joint2Slider", "joint2_Arg", "joint3Slider", "joint3_Arg", "joint4Slider", "joint4_Arg", "rotateButton", "extendButton", "effectorX_Slider", "effectorX_Pos", "effectorY_Slider", "effectorY_Pos", "basePlate", "armAssembly", "joint2", "joint3", "joint4", "endEffector")]
-position = Vector2(2, 0.00017266799)
+position = Vector2(2, 0.000172668)
 script = ExtResource("1_f6xlm")
 joint2Slider = NodePath("../../SamplesUI/JointsRotate2/Joint2")
 joint2_Arg = NodePath("../../SamplesUI/JointsRotate2/Joint2/paramater")
@@ -49,7 +49,7 @@ joint4 = NodePath("../../PRRRAnimation/Sample1/ArmAssembly/Joint2/Joint3/Joint4"
 endEffector = NodePath("../../PRRRAnimation/Sample1/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 
 [node name="Sample2" type="Node2D" parent="Managers" node_paths=PackedStringArray("joint2Slider", "joint2_Arg", "joint3Slider", "joint3_Arg", "joint4Slider", "joint4_Arg", "rotateButton", "extendButton", "effectorX_Slider", "effectorX_Pos", "effectorY_Slider", "effectorY_Pos", "basePlate", "armAssembly", "joint2", "joint3", "joint4", "endEffector")]
-position = Vector2(2, 0.00017266799)
+position = Vector2(2, 0.000172668)
 script = ExtResource("1_f6xlm")
 joint2Slider = NodePath("../../SamplesUI/JointsRotate2/Joint2")
 joint2_Arg = NodePath("../../SamplesUI/JointsRotate2/Joint2/paramater")
@@ -71,7 +71,7 @@ joint4 = NodePath("../../PRRRAnimation/Sample2/ArmAssembly/Joint2/Joint3/Joint4"
 endEffector = NodePath("../../PRRRAnimation/Sample2/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 
 [node name="Sample3" type="Node2D" parent="Managers" node_paths=PackedStringArray("joint2Slider", "joint2_Arg", "joint3Slider", "joint3_Arg", "joint4Slider", "joint4_Arg", "rotateButton", "extendButton", "effectorX_Slider", "effectorX_Pos", "effectorY_Slider", "effectorY_Pos", "basePlate", "armAssembly", "joint2", "joint3", "joint4", "endEffector")]
-position = Vector2(2, 0.00017266799)
+position = Vector2(2, 0.000172668)
 script = ExtResource("1_f6xlm")
 joint2Slider = NodePath("../../SamplesUI/JointsRotate2/Joint2")
 joint2_Arg = NodePath("../../SamplesUI/JointsRotate2/Joint2/paramater")
@@ -103,9 +103,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -797.966
-offset_top = -394.0689
+offset_top = -394.069
 offset_right = -611.966
-offset_bottom = -208.06891
+offset_bottom = -208.069
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(93, 93)
@@ -141,7 +141,7 @@ offset_right = 8.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -177,7 +177,7 @@ offset_right = 176.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -1.0471976
+rotation = -1.0472
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -213,7 +213,7 @@ offset_right = 176.001
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -226,10 +226,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -34.98217
-offset_top = -35.97746
-offset_right = 205.01782
-offset_bottom = 76.02254
+offset_left = -34.9822
+offset_top = -35.9775
+offset_right = 205.018
+offset_bottom = 76.0225
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -250,7 +250,7 @@ offset_right = 372.0
 offset_bottom = 55.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.0016492218
+rotation = 0.00164922
 pivot_offset = Vector2(0, 32)
 texture = ExtResource("9_3um3t")
 
@@ -262,10 +262,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 101.03171
-offset_top = -366.99127
-offset_right = 287.0317
-offset_bottom = -180.99127
+offset_left = 101.032
+offset_top = -366.991
+offset_right = 287.032
+offset_bottom = -180.991
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(93, 93)
@@ -278,10 +278,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -17.007324
-offset_top = -7.993454
-offset_right = -1.0073242
-offset_bottom = 8.006546
+offset_left = -17.0073
+offset_top = -7.99345
+offset_right = -1.00732
+offset_bottom = 8.00655
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(8, 8)
@@ -301,7 +301,7 @@ offset_right = 8.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -337,7 +337,7 @@ offset_right = 176.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -1.0471976
+rotation = -1.0472
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -373,7 +373,7 @@ offset_right = 176.001
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -386,10 +386,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -34.98217
-offset_top = -35.97746
-offset_right = 205.01782
-offset_bottom = 36.02254
+offset_left = -34.9822
+offset_top = -35.9775
+offset_right = 205.018
+offset_bottom = 36.0225
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -404,13 +404,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 149.02173
-offset_top = -89.96085
-offset_right = 329.02173
-offset_bottom = 103.03915
+offset_left = 149.022
+offset_top = -89.9609
+offset_right = 329.022
+offset_bottom = 103.039
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.0016492218
+rotation = 0.00164922
 pivot_offset = Vector2(0, 32)
 texture = ExtResource("8_n6s4g")
 
@@ -422,9 +422,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -184.93042
+offset_left = -184.93
 offset_top = -806.016
-offset_right = 1.0695801
+offset_right = 1.06958
 offset_bottom = -620.016
 grow_horizontal = 2
 grow_vertical = 2
@@ -438,10 +438,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -17.007324
-offset_top = -7.993454
-offset_right = -1.0073242
-offset_bottom = 8.006546
+offset_left = -17.0073
+offset_top = -7.99345
+offset_right = -1.00732
+offset_bottom = 8.00655
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(8, 8)
@@ -461,7 +461,7 @@ offset_right = 8.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -497,7 +497,7 @@ offset_right = 176.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -1.0471976
+rotation = -1.0472
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -533,7 +533,7 @@ offset_right = 176.001
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.5235988
+rotation = 0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -546,10 +546,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -37.98282
-offset_top = -36.97695
-offset_right = 202.01718
-offset_bottom = 35.02305
+offset_left = -37.9828
+offset_top = -36.977
+offset_right = 202.017
+offset_bottom = 35.023
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(36, 36)
@@ -564,10 +564,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 159.0175
-offset_top = -40.959946
-offset_right = 339.01752
-offset_bottom = 40.585052
+offset_left = 159.018
+offset_top = -40.9599
+offset_right = 339.018
+offset_bottom = 40.5851
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(0, 32)
@@ -581,13 +581,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -8.000076
+offset_left = -8.00008
 offset_top = -8.0
-offset_right = 7.9999237
+offset_right = 7.99992
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -0.5235988
+rotation = -0.523599
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 script = ExtResource("9_rrcvh")
@@ -628,7 +628,7 @@ offset_right = 176.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 1.0471976
+rotation = 1.0472
 pivot_offset = Vector2(8, 8)
 texture = ExtResource("5_kkuwi")
 
@@ -652,10 +652,10 @@ texture = ExtResource("7_284u8")
 
 [node name="part" type="TextureRect" parent="PRRRAnimation"]
 visible = false
-offset_left = -64.96286
-offset_top = -430.0056
-offset_right = 55.03714
-offset_bottom = -310.0056
+offset_left = -64.9629
+offset_top = -430.006
+offset_right = 55.0371
+offset_bottom = -310.006
 pivot_offset = Vector2(60, 60)
 texture = ExtResource("10_36dv0")
 
@@ -663,19 +663,19 @@ texture = ExtResource("10_36dv0")
 
 [node name="JointsRotate2" type="Label" parent="SamplesUI"]
 visible = false
-offset_left = -895.9611
-offset_top = -450.02875
-offset_right = -332.96112
-offset_bottom = -405.02875
+offset_left = -895.961
+offset_top = -450.029
+offset_right = -332.961
+offset_bottom = -405.029
 text = "Joints Rotate "
 label_settings = ExtResource("2_n6s4g")
 
 [node name="Joint2" type="HSlider" parent="SamplesUI/JointsRotate2"]
 layout_mode = 0
-offset_left = 76.03352
-offset_top = 61.972286
-offset_right = 316.0335
-offset_bottom = 77.97229
+offset_left = 76.0335
+offset_top = 61.9723
+offset_right = 316.034
+offset_bottom = 77.9723
 
 [node name="Name" type="Label" parent="SamplesUI/JointsRotate2/Joint2"]
 layout_mode = 0
@@ -688,44 +688,44 @@ label_settings = ExtResource("3_rrcvh")
 
 [node name="paramater" type="Label" parent="SamplesUI/JointsRotate2/Joint2"]
 layout_mode = 0
-offset_left = 266.96188
-offset_top = -8.985421
-offset_right = 334.96188
-offset_bottom = 19.01458
+offset_left = 266.962
+offset_top = -8.98542
+offset_right = 334.962
+offset_bottom = 19.0146
 text = "{ }°"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="Jointe3" type="HSlider" parent="SamplesUI/JointsRotate2"]
 layout_mode = 0
-offset_left = 76.02956
-offset_top = 107.972275
-offset_right = 316.02954
-offset_bottom = 123.972275
+offset_left = 76.0296
+offset_top = 107.972
+offset_right = 316.03
+offset_bottom = 123.972
 
 [node name="Label3" type="Label" parent="SamplesUI/JointsRotate2/Jointe3"]
 layout_mode = 0
-offset_left = -76.00001
+offset_left = -76.0
 offset_top = -8.0
-offset_right = -8.000008
+offset_right = -8.00001
 offset_bottom = 20.0
 text = "Jointe3"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="paramater" type="Label" parent="SamplesUI/JointsRotate2/Jointe3"]
 layout_mode = 0
-offset_left = 266.96188
-offset_top = -8.985421
-offset_right = 334.96188
-offset_bottom = 19.01458
+offset_left = 266.962
+offset_top = -8.98542
+offset_right = 334.962
+offset_bottom = 19.0146
 text = "{ }°"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="Jointe4" type="HSlider" parent="SamplesUI/JointsRotate2"]
 layout_mode = 0
-offset_left = 76.02533
-offset_top = 156.92368
-offset_right = 316.02533
-offset_bottom = 172.92368
+offset_left = 76.0253
+offset_top = 156.924
+offset_right = 316.025
+offset_bottom = 172.924
 
 [node name="Label4" type="Label" parent="SamplesUI/JointsRotate2/Jointe4"]
 layout_mode = 0
@@ -738,28 +738,28 @@ label_settings = ExtResource("3_rrcvh")
 
 [node name="paramater" type="Label" parent="SamplesUI/JointsRotate2/Jointe4"]
 layout_mode = 0
-offset_left = 266.96188
-offset_top = -8.985421
-offset_right = 334.96188
-offset_bottom = 19.01458
+offset_left = 266.962
+offset_top = -8.98542
+offset_right = 334.962
+offset_bottom = 19.0146
 text = "{ }°"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="EndEffectorPOS2" type="Label" parent="SamplesUI"]
 visible = false
-offset_left = -894.9944
-offset_top = -65.07727
-offset_right = -331.9944
-offset_bottom = -20.07727
+offset_left = -894.994
+offset_top = -65.0773
+offset_right = -331.994
+offset_bottom = -20.0773
 text = "EndEffector POS"
 label_settings = ExtResource("2_n6s4g")
 
 [node name="PosX" type="HSlider" parent="SamplesUI/EndEffectorPOS2"]
 layout_mode = 0
-offset_left = 76.03352
-offset_top = 61.972286
-offset_right = 316.0335
-offset_bottom = 77.97229
+offset_left = 76.0335
+offset_top = 61.9723
+offset_right = 316.034
+offset_bottom = 77.9723
 
 [node name="Name" type="Label" parent="SamplesUI/EndEffectorPOS2/PosX"]
 layout_mode = 0
@@ -772,64 +772,64 @@ label_settings = ExtResource("3_rrcvh")
 
 [node name="paramater" type="Label" parent="SamplesUI/EndEffectorPOS2/PosX"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="PosY" type="HSlider" parent="SamplesUI/EndEffectorPOS2"]
 layout_mode = 0
-offset_left = 76.02956
-offset_top = 107.972275
-offset_right = 316.02954
-offset_bottom = 123.972275
+offset_left = 76.0296
+offset_top = 107.972
+offset_right = 316.03
+offset_bottom = 123.972
 
 [node name="Name" type="Label" parent="SamplesUI/EndEffectorPOS2/PosY"]
 layout_mode = 0
-offset_left = -76.00001
+offset_left = -76.0
 offset_top = -8.0
-offset_right = -8.000008
+offset_right = -8.00001
 offset_bottom = 20.0
 text = "PosY"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="paramater" type="Label" parent="SamplesUI/EndEffectorPOS2/PosY"]
 layout_mode = 0
-offset_left = 266.96188
+offset_left = 266.962
 offset_top = -8.86647
-offset_right = 334.96188
-offset_bottom = 19.13353
+offset_right = 334.962
+offset_bottom = 19.1335
 text = "{ }"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="RotateBaseButton" type="Button" parent="SamplesUI"]
-offset_left = 37.97223
-offset_top = 322.0033
-offset_right = 266.57007
-offset_bottom = 374.91467
+offset_left = 37.9722
+offset_top = 322.003
+offset_right = 266.57
+offset_bottom = 374.915
 
 [node name="paramater2" type="Label" parent="SamplesUI/RotateBaseButton"]
 layout_mode = 0
-offset_left = 61.999138
-offset_top = 10.005353
-offset_right = 141.99915
-offset_bottom = 38.005352
+offset_left = 61.9991
+offset_top = 10.0054
+offset_right = 141.999
+offset_bottom = 38.0054
 text = "旋转按钮"
 label_settings = ExtResource("3_rrcvh")
 
 [node name="ExtendRetractButton" type="Button" parent="SamplesUI"]
-offset_left = -293.02747
-offset_top = 317.97467
-offset_right = -60.53711
-offset_bottom = 383.5821
+offset_left = -293.027
+offset_top = 317.975
+offset_right = -60.5371
+offset_bottom = 383.582
 
 [node name="paramater3" type="Label" parent="SamplesUI/ExtendRetractButton"]
 layout_mode = 0
-offset_left = 59.99853
-offset_top = 17.00518
-offset_right = 179.99854
-offset_bottom = 45.00518
+offset_left = 59.9985
+offset_top = 17.0052
+offset_right = 179.999
+offset_bottom = 45.0052
 text = "伸出缩回按钮"
 label_settings = ExtResource("3_rrcvh")
