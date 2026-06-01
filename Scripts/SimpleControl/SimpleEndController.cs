@@ -1,12 +1,17 @@
 using Godot;
 
+/// <summary>
+/// 基于数值Jacobian T/R解耦的末端控制器
+/// 通过直接读取Godot Transform链计算末端位置和Jacobian，
+/// 消除解析FK参数与UI锚点布局之间的耦合误差。
+/// </summary>
 public partial class SimpleEndController : Node2D
 {
-	[Export] private TextureRect joint1;
-	[Export] private TextureRect joint2;
-	[Export] private TextureRect joint3;
+	[Export] private Node2D joint1;
+	[Export] private Node2D joint2;
+	[Export] private Node2D joint3;
 	[Export] private TextureRect wafer;
-	[Export] private TextureRect endEffectorVisual;
+	[Export] private Node2D endEffectorVisual;
 
 	[Export] private float initialTheta1Deg = 30f;
 	[Export] private float initialTheta2Deg = -60f;
@@ -16,6 +21,7 @@ public partial class SimpleEndController : Node2D
 	[Export] private float maxSpeedRDeg = 90f;
 	[Export] private float minJr = 1e-3f;
 
+	// 晶圆控制
 	[Export] private Slider PosXSlider;
 	[Export] private Label PosXLabel;
 	[Export] private Slider PosYSlider;
@@ -57,20 +63,31 @@ public partial class SimpleEndController : Node2D
 
 		Vector2 target = wafer.GlobalPosition - joint1.GlobalPosition;
 		Vector2 curEnd = endEffectorVisual.GlobalPosition - joint1.GlobalPosition;
-		Vector2 dp = target - curEnd;
 
-		ComputeJacobian(curEnd, out Vector2 J0, out Vector2 J1, out Vector2 J2);
-		Vector3 dTheta = ComputeJointDeltas(J0, J1, J2, dp);
+		float rCur = curEnd.Length();
+		float rTarget = target.Length();
+		if (rCur < 1e-6f) rCur = 1e-6f;
 
-		float maxDt1 = Mathf.DegToRad(maxSpeedTDeg) * dt;
-		float maxDt23 = Mathf.DegToRad(maxSpeedRDeg) * dt;
-		dTheta.X = Mathf.Clamp(dTheta.X, -maxDt1, maxDt1);
-		dTheta.Y = Mathf.Clamp(dTheta.Y, -maxDt23, maxDt23);
-		dTheta.Z = Mathf.Clamp(dTheta.Z, -maxDt23, maxDt23);
+		float phiCur = Mathf.Atan2(curEnd.Y, curEnd.X);
+		float phiTarget = Mathf.Atan2(target.Y, target.X);
+		float dPhi = WrapAngle(phiTarget - phiCur);
+		float dR = rTarget - rCur;
 
-		_theta1 += dTheta.X;
-		_theta2 += dTheta.Y;
-		_theta3 += dTheta.Z;
+		float maxDt = Mathf.DegToRad(maxSpeedTDeg) * dt;
+		float maxDr = Mathf.DegToRad(maxSpeedRDeg) * dt;
+		float dThetaT = Mathf.Clamp(dPhi, -maxDt, maxDt);
+
+		ComputeJacobian(curEnd, rCur, out float Jr, out float Jt);
+
+		float dThetaR;
+		if (Mathf.Abs(Jr) > minJr)
+			dThetaR = Mathf.Clamp((dR - Jt * dThetaT) / Jr, -maxDr, maxDr);
+		else
+			dThetaR = 0f;
+
+		_theta1 += dThetaT + dThetaR;
+		_theta2 += -2f * dThetaR;
+		_theta3 += dThetaR;
 
 		_theta1 = WrapAngle(_theta1);
 		_theta2 = WrapAngle(_theta2);
@@ -79,61 +96,46 @@ public partial class SimpleEndController : Node2D
 		ApplyJointRotations();
 	}
 
-	private void ComputeJacobian(Vector2 end, out Vector2 J0, out Vector2 J1, out Vector2 J2)
+	/// <summary>
+	/// 数值Jacobian: 通过微扰各关节测量末端位移来计算 ∂p/∂θ
+	/// v_r = [1, -2, 1]  — 径向运动方向
+	/// v_t = [1, 0, 0]   — 切向运动方向
+	/// </summary>
+	private void ComputeJacobian(Vector2 end, float r, out float Jr, out float Jt)
 	{
 		float t1 = _theta1, t2 = _theta2, t3 = _theta3;
 		Vector2 basePos = joint1.GlobalPosition;
 
+		// 扰动 θ₁
 		_theta1 = t1 + NumericalEpsilon;
 		ApplyJointRotations();
 		Vector2 p1 = endEffectorVisual.GlobalPosition - basePos;
 
+		// 扰动 θ₂
 		_theta1 = t1;
 		_theta2 = t2 + NumericalEpsilon;
 		ApplyJointRotations();
 		Vector2 p2 = endEffectorVisual.GlobalPosition - basePos;
 
+		// 扰动 θ₃
 		_theta2 = t2;
 		_theta3 = t3 + NumericalEpsilon;
 		ApplyJointRotations();
 		Vector2 p3 = endEffectorVisual.GlobalPosition - basePos;
 
+		// 恢复原始角度
 		_theta3 = t3;
 		ApplyJointRotations();
 
-		J0 = (p1 - end) / NumericalEpsilon;
-		J1 = (p2 - end) / NumericalEpsilon;
-		J2 = (p3 - end) / NumericalEpsilon;
-	}
+		Vector2 J0 = (p1 - end) / NumericalEpsilon;
+		Vector2 J1 = (p2 - end) / NumericalEpsilon;
+		Vector2 J2 = (p3 - end) / NumericalEpsilon;
 
-	private Vector3 ComputeJointDeltas(Vector2 J0, Vector2 J1, Vector2 J2, Vector2 dp)
-	{
-		float m11 = J0.X * J0.X + J1.X * J1.X + J2.X * J2.X;
-		float m12 = J0.X * J0.Y + J1.X * J1.Y + J2.X * J2.Y;
-		float m22 = J0.Y * J0.Y + J1.Y * J1.Y + J2.Y * J2.Y;
+		Vector2 Jv_r = J0 - 2f * J1 + J2;
+		Vector2 Jv_t = J0;
 
-		float det = m11 * m22 - m12 * m12;
-
-		float lambdaSq = 0f;
-		if (det < minJr)
-		{
-			float t = 1f - det / minJr;
-			lambdaSq = 0.01f * t * t;
-		}
-
-		float a = m11 + lambdaSq;
-		float c = m22 + lambdaSq;
-		float detDamped = a * c - m12 * m12;
-
-		if (detDamped < 1e-12f)
-			return Vector3.Zero;
-
-		float invDet = 1f / detDamped;
-		float d0 = ((J0.X * c - J0.Y * m12) * dp.X + (-J0.X * m12 + J0.Y * a) * dp.Y) * invDet;
-		float d1 = ((J1.X * c - J1.Y * m12) * dp.X + (-J1.X * m12 + J1.Y * a) * dp.Y) * invDet;
-		float d2 = ((J2.X * c - J2.Y * m12) * dp.X + (-J2.X * m12 + J2.Y * a) * dp.Y) * invDet;
-
-		return new Vector3(d0, d1, d2);
+		Jr = (end.X * Jv_r.X + end.Y * Jv_r.Y) / r;
+		Jt = (end.X * Jv_t.X + end.Y * Jv_t.Y) / r;
 	}
 
 	private void ApplyJointRotations()

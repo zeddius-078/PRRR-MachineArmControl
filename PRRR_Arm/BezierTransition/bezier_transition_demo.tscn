@@ -1,0 +1,355 @@
+[gd_scene load_steps=10 format=3 uid="uid://ewl00ntssx2p"]
+
+[ext_resource type="Script" uid="uid://b8t7ex1pamlvm" path="res://PRRR_Arm/BezierTransition/BezierTransitionController.cs" id="1_controller"]
+[ext_resource type="Texture2D" uid="uid://xh3q3ng0u5r1" path="res://Res/UIs/Based.png" id="2_base"]
+[ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="3_joint"]
+[ext_resource type="Texture2D" uid="uid://ii035anpgqbs" path="res://Res/UIs/Arm1.png" id="4_arm1"]
+[ext_resource type="Texture2D" uid="uid://d1snflqdgh35h" path="res://Res/UIs/Arm2.png" id="5_arm2"]
+[ext_resource type="Texture2D" uid="uid://dy5e1h31eg7cg" path="res://Res/UIs/Arm3.png" id="6_arm3"]
+[ext_resource type="Texture2D" uid="uid://dcfm5fhmoemnj" path="res://Res/UIs/EndEffected.png" id="7_end"]
+[ext_resource type="Texture2D" uid="uid://chj4pfboskrrj" path="res://Res/UIs/patrt.png" id="8_wafer"]
+[ext_resource type="Texture2D" uid="uid://c10tn1aa3cpw2" path="res://Res/UIs/Foups/loadFoup.png" id="9_foup"]
+
+[node name="BezierTransitionDemo" type="Node2D" node_paths=PackedStringArray("BaseOrigin", "Joint2", "Joint3", "Joint4", "EndEffector", "Wafer", "StationVisual", "StationSideSlider", "AxisDistanceSlider", "LateralOffsetSlider", "InlineStrokeSlider", "RetractRadiusSlider", "MotionSpeedSlider", "BezierTrimSlider", "BezierHandleSlider", "StationSideLabel", "AxisDistanceLabel", "LateralOffsetLabel", "InlineStrokeLabel", "RetractRadiusLabel", "MotionSpeedLabel", "BezierTrimLabel", "BezierHandleLabel", "ModeLabel", "PhaseLabel", "RunButton", "CenterLineButton", "PresetButton", "AutoLoopButton", "ResetButton")]
+script = ExtResource("1_controller")
+BaseOrigin = NodePath("PRRRAnimation/BasePlate")
+Joint2 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2")
+Joint3 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3")
+Joint4 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+EndEffector = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+Wafer = NodePath("Wafer")
+StationVisual = NodePath("StationVisual")
+StationSideSlider = NodePath("CanvasLayer/ControlPanel/StationSideSlider")
+AxisDistanceSlider = NodePath("CanvasLayer/ControlPanel/AxisDistanceSlider")
+LateralOffsetSlider = NodePath("CanvasLayer/ControlPanel/LateralOffsetSlider")
+InlineStrokeSlider = NodePath("CanvasLayer/ControlPanel/InlineStrokeSlider")
+RetractRadiusSlider = NodePath("CanvasLayer/ControlPanel/RetractRadiusSlider")
+MotionSpeedSlider = NodePath("CanvasLayer/ControlPanel/MotionSpeedSlider")
+BezierTrimSlider = NodePath("CanvasLayer/ControlPanel/BezierTrimSlider")
+BezierHandleSlider = NodePath("CanvasLayer/ControlPanel/BezierHandleSlider")
+StationSideLabel = NodePath("CanvasLayer/ControlPanel/StationSideLabel")
+AxisDistanceLabel = NodePath("CanvasLayer/ControlPanel/AxisDistanceLabel")
+LateralOffsetLabel = NodePath("CanvasLayer/ControlPanel/LateralOffsetLabel")
+InlineStrokeLabel = NodePath("CanvasLayer/ControlPanel/InlineStrokeLabel")
+RetractRadiusLabel = NodePath("CanvasLayer/ControlPanel/RetractRadiusLabel")
+MotionSpeedLabel = NodePath("CanvasLayer/ControlPanel/MotionSpeedLabel")
+BezierTrimLabel = NodePath("CanvasLayer/ControlPanel/BezierTrimLabel")
+BezierHandleLabel = NodePath("CanvasLayer/ControlPanel/BezierHandleLabel")
+ModeLabel = NodePath("CanvasLayer/ControlPanel/ModeLabel")
+PhaseLabel = NodePath("CanvasLayer/ControlPanel/PhaseLabel")
+RunButton = NodePath("CanvasLayer/ControlPanel/RunButton")
+CenterLineButton = NodePath("CanvasLayer/ControlPanel/CenterLineButton")
+PresetButton = NodePath("CanvasLayer/ControlPanel/PresetButton")
+AutoLoopButton = NodePath("CanvasLayer/ControlPanel/AutoLoopButton")
+ResetButton = NodePath("CanvasLayer/ControlPanel/ResetButton")
+
+[node name="PRRRAnimation" type="Node2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="BasePlate" type="Node2D" parent="PRRRAnimation"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="PRRRAnimation/BasePlate"]
+z_index = -4
+texture = ExtResource("2_base")
+
+[node name="ArmAssembly" type="Node2D" parent="PRRRAnimation/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly"]
+texture = ExtResource("3_joint")
+
+[node name="Joint2" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm1" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+z_index = -1
+texture = ExtResource("4_arm1")
+offset = Vector2(84, 0)
+
+[node name="Joint3" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(168, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm2" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = -1
+texture = ExtResource("5_arm2")
+offset = Vector2(84, 0)
+
+[node name="Joint4" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(168, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm3" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+texture = ExtResource("6_arm3")
+offset = Vector2(84, 0)
+
+[node name="EndEffector" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(193, 0)
+
+[node name="EndEffectorSprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 10
+position = Vector2(-2, 0)
+scale = Vector2(0.55, 1)
+texture = ExtResource("7_end")
+offset = Vector2(94.5, 0)
+
+[node name="StationVisual" type="Sprite2D" parent="."]
+z_index = -2
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("9_foup")
+
+[node name="Wafer" type="Sprite2D" parent="."]
+z_index = 20
+texture = ExtResource("8_wafer")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="ControlPanel" type="ColorRect" parent="CanvasLayer"]
+offset_right = 360.0
+offset_bottom = 1082.0
+color = Color(0, 0.40943334, 0.46374995, 0.9490196)
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 335.0
+offset_bottom = 50.0
+text = "PRRR Bezier Transition"
+
+[node name="ModeLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 64.0
+offset_right = 335.0
+offset_bottom = 92.0
+text = "Mode"
+
+[node name="PhaseLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 98.0
+offset_right = 335.0
+offset_bottom = 146.0
+text = "Phase"
+autowrap_mode = 3
+
+[node name="StationSideLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 130.0
+offset_right = 335.0
+offset_bottom = 154.0
+text = "Side"
+
+[node name="StationSideSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 158.0
+offset_right = 335.0
+offset_bottom = 182.0
+max_value = 3.0
+rounded = true
+
+[node name="AxisDistanceLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 202.0
+offset_right = 335.0
+offset_bottom = 226.0
+text = "Axis distance"
+
+[node name="AxisDistanceSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 230.0
+offset_right = 335.0
+offset_bottom = 254.0
+min_value = 350.0
+max_value = 520.0
+value = 500.0
+
+[node name="LateralOffsetLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 274.0
+offset_right = 335.0
+offset_bottom = 298.0
+text = "Offset from axis"
+
+[node name="LateralOffsetSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 302.0
+offset_right = 335.0
+offset_bottom = 326.0
+min_value = -220.0
+max_value = 220.0
+value = -160.0
+
+[node name="InlineStrokeLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 346.0
+offset_right = 335.0
+offset_bottom = 370.0
+text = "Inline stroke"
+
+[node name="InlineStrokeSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 374.0
+offset_right = 335.0
+offset_bottom = 398.0
+min_value = 80.0
+max_value = 230.0
+value = 180.0
+
+[node name="RetractRadiusLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 418.0
+offset_right = 335.0
+offset_bottom = 442.0
+text = "Retract radius"
+
+[node name="RetractRadiusSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 446.0
+offset_right = 335.0
+offset_bottom = 470.0
+min_value = 130.0
+max_value = 212.0
+value = 180.0
+
+[node name="MotionSpeedLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 490.0
+offset_right = 335.0
+offset_bottom = 514.0
+text = "Motion speed"
+
+[node name="MotionSpeedSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 518.0
+offset_right = 335.0
+offset_bottom = 542.0
+min_value = 15.0
+max_value = 90.0
+value = 90.0
+
+[node name="TransitionSpeedLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 562.0
+offset_right = 335.0
+offset_bottom = 586.0
+text = "Trans. speed"
+
+[node name="TransitionSpeedSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 590.0
+offset_right = 335.0
+offset_bottom = 614.0
+min_value = 15.0
+max_value = 300.0
+value = 120.0
+
+[node name="BezierTrimLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 634.0
+offset_right = 335.0
+offset_bottom = 658.0
+text = "Bezier trim"
+
+[node name="BezierTrimSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 662.0
+offset_right = 335.0
+offset_bottom = 686.0
+min_value = 24.0
+max_value = 140.0
+value = 72.0
+
+[node name="BezierHandleLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 706.0
+offset_right = 335.0
+offset_bottom = 730.0
+text = "Bezier handle"
+
+[node name="BezierHandleSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 734.0
+offset_right = 335.0
+offset_bottom = 758.0
+min_value = 0.15
+max_value = 0.75
+step = 0.01
+value = 0.42000000000000004
+
+[node name="RunButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 769.0
+offset_right = 157.0
+offset_bottom = 813.0
+text = "Run pick"
+
+[node name="CenterLineButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 177.0
+offset_top = 769.0
+offset_right = 336.0
+offset_bottom = 813.0
+text = "Offset = 0"
+
+[node name="PresetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 827.0
+offset_right = 157.0
+offset_bottom = 871.0
+text = "Next preset"
+
+[node name="AutoLoopButton" type="CheckButton" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 177.0
+offset_top = 827.0
+offset_right = 336.0
+offset_bottom = 871.0
+text = "Auto loop"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 885.0
+offset_right = 336.0
+offset_bottom = 929.0
+text = "Reset home"
+
+[node name="HintLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 949.0
+offset_right = 336.0
+offset_bottom = 1076.0
+text = "Side is snapped to right/top/left/bottom. Axis distance and offset describe a side station near the X/Y axes; click in the work area to snap a station to the nearest side."
+autowrap_mode = 3

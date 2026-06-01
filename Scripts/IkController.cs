@@ -13,7 +13,9 @@ public partial class IkController : Node
     public override void _Ready()
     {
         Instance = this;
-        _robotData = GetNode<RobotData>("/root/RobotData");
+        _robotData = GetNodeOrNull<RobotData>("/root/RobotData");
+        if (_robotData == null)
+            GD.PrintErr("IkController: RobotData autoload not found. IK computations will be unavailable.");
     }
 
     /// <summary>
@@ -23,6 +25,8 @@ public partial class IkController : Node
     public bool ComputeIK(Vector2 target, bool elbowUp, out float theta2, out float theta3, out float theta4)
     {
         theta2 = theta3 = theta4 = 0f;
+
+        if (_robotData == null) return false;
 
         float L2 = _robotData.Link2Length;
         float L3 = _robotData.Link3Length;

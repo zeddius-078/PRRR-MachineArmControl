@@ -1,0 +1,391 @@
+[gd_scene load_steps=10 format=3 uid="uid://dwdtjbshmgfnw"]
+
+[ext_resource type="Script" uid="uid://b0b2rq4g11rar" path="res://PRRR_Arm/TransWafer_demo/TransWaferDemoController.cs" id="1_controller"]
+[ext_resource type="Texture2D" uid="uid://e6800apq5vx" path="res://PRRR_Arm/TransWafer_demo/Based.png" id="2_base"]
+[ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="3_joint"]
+[ext_resource type="Texture2D" uid="uid://0p37f7twn76i" path="res://PRRR_Arm/TransWafer_demo/Arm1.png" id="4_arm1"]
+[ext_resource type="Texture2D" uid="uid://c5c6dcd8cdoqm" path="res://PRRR_Arm/TransWafer_demo/Arm2.png" id="5_arm2"]
+[ext_resource type="Texture2D" uid="uid://bt6275lbi32py" path="res://PRRR_Arm/TransWafer_demo/Arm3.png" id="6_arm3"]
+[ext_resource type="Texture2D" uid="uid://b5uw2it5flqdv" path="res://PRRR_Arm/TransWafer_demo/EndEffected.png" id="7_end"]
+[ext_resource type="Texture2D" uid="uid://chj4pfboskrrj" path="res://Res/UIs/patrt.png" id="8_wafer"]
+[ext_resource type="Texture2D" uid="uid://c10tn1aa3cpw2" path="res://Res/UIs/Foups/loadFoup.png" id="9_foup"]
+
+[node name="TransWaferDemo" type="Node2D" node_paths=PackedStringArray("Arm1BaseOrigin", "Arm1Joint2", "Arm1Joint3", "Arm1Joint4", "Arm1EndEffector", "Arm2BaseOrigin", "Arm2Joint2", "Arm2Joint3", "Arm2Joint4", "Arm2EndEffector", "Station1Visual", "Station2Visual", "Station3Visual", "Station1NameLabel", "Station2NameLabel", "Station3NameLabel", "Wafer", "Station1OffsetSlider", "Station3OffsetSlider", "InlineStrokeSlider", "RetractRadiusSlider", "MotionSpeedSlider", "PhaseLabel", "RouteLabel", "Station1OffsetLabel", "Station3OffsetLabel", "InlineStrokeLabel", "RetractRadiusLabel", "MotionSpeedLabel", "RunButton", "CenterOffsetsButton", "PresetButton", "ResetButton", "AutoLoopButton")]
+script = ExtResource("1_controller")
+Arm1BaseOrigin = NodePath("Arm1/BasePlate")
+Arm1Joint2 = NodePath("Arm1/BasePlate/ArmAssembly/Joint2")
+Arm1Joint3 = NodePath("Arm1/BasePlate/ArmAssembly/Joint2/Joint3")
+Arm1Joint4 = NodePath("Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+Arm1EndEffector = NodePath("Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+Arm2BaseOrigin = NodePath("Arm2/BasePlate")
+Arm2Joint2 = NodePath("Arm2/BasePlate/ArmAssembly/Joint2")
+Arm2Joint3 = NodePath("Arm2/BasePlate/ArmAssembly/Joint2/Joint3")
+Arm2Joint4 = NodePath("Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+Arm2EndEffector = NodePath("Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+Station1Visual = NodePath("Station1Visual")
+Station2Visual = NodePath("Station2Visual")
+Station3Visual = NodePath("Station3Visual")
+Station1NameLabel = NodePath("StationLabels/Station1Label")
+Station2NameLabel = NodePath("StationLabels/Station2Label")
+Station3NameLabel = NodePath("StationLabels/Station3Label")
+Wafer = NodePath("Wafer")
+Station1OffsetSlider = NodePath("CanvasLayer/ControlPanel/Station1OffsetSlider")
+Station3OffsetSlider = NodePath("CanvasLayer/ControlPanel/Station3OffsetSlider")
+InlineStrokeSlider = NodePath("CanvasLayer/ControlPanel/InlineStrokeSlider")
+RetractRadiusSlider = NodePath("CanvasLayer/ControlPanel/RetractRadiusSlider")
+MotionSpeedSlider = NodePath("CanvasLayer/ControlPanel/MotionSpeedSlider")
+PhaseLabel = NodePath("CanvasLayer/ControlPanel/PhaseLabel")
+RouteLabel = NodePath("CanvasLayer/ControlPanel/RouteLabel")
+Station1OffsetLabel = NodePath("CanvasLayer/ControlPanel/Station1OffsetLabel")
+Station3OffsetLabel = NodePath("CanvasLayer/ControlPanel/Station3OffsetLabel")
+InlineStrokeLabel = NodePath("CanvasLayer/ControlPanel/InlineStrokeLabel")
+RetractRadiusLabel = NodePath("CanvasLayer/ControlPanel/RetractRadiusLabel")
+MotionSpeedLabel = NodePath("CanvasLayer/ControlPanel/MotionSpeedLabel")
+RunButton = NodePath("CanvasLayer/ControlPanel/RunButton")
+CenterOffsetsButton = NodePath("CanvasLayer/ControlPanel/CenterOffsetsButton")
+PresetButton = NodePath("CanvasLayer/ControlPanel/PresetButton")
+ResetButton = NodePath("CanvasLayer/ControlPanel/ResetButton")
+AutoLoopButton = NodePath("CanvasLayer/ControlPanel/AutoLoopButton")
+
+[node name="Background" type="ColorRect" parent="."]
+z_index = -100
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.285, 0.285, 0.285, 1)
+
+[node name="Arm1" type="Node2D" parent="."]
+position = Vector2(750, 540)
+
+[node name="BasePlate" type="Node2D" parent="Arm1"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="Arm1/BasePlate"]
+z_index = -4
+texture = ExtResource("2_base")
+
+[node name="ArmAssembly" type="Node2D" parent="Arm1/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly"]
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Joint2" type="Node2D" parent="Arm1/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Arm1Sprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2"]
+z_index = -1
+texture = ExtResource("4_arm1")
+offset = Vector2(50.5, 0)
+
+[node name="Joint3" type="Node2D" parent="Arm1/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(101, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Arm2Sprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = -1
+texture = ExtResource("5_arm2")
+offset = Vector2(50.5, 0)
+
+[node name="Joint4" type="Node2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(101, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 5
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Arm3Sprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+texture = ExtResource("6_arm3")
+offset = Vector2(50.5, 0)
+
+[node name="EndEffector" type="Node2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(116, 0)
+
+[node name="EndEffectorSprite" type="Sprite2D" parent="Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 10
+position = Vector2(-1.2, 0)
+scale = Vector2(0.55, 1)
+texture = ExtResource("7_end")
+offset = Vector2(56.7, 0)
+
+[node name="Arm2" type="Node2D" parent="."]
+position = Vector2(1250, 540)
+
+[node name="BasePlate" type="Node2D" parent="Arm2"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="Arm2/BasePlate"]
+z_index = -4
+texture = ExtResource("2_base")
+
+[node name="ArmAssembly" type="Node2D" parent="Arm2/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly"]
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Joint2" type="Node2D" parent="Arm2/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Arm1Sprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2"]
+z_index = -1
+texture = ExtResource("4_arm1")
+offset = Vector2(50.5, 0)
+
+[node name="Joint3" type="Node2D" parent="Arm2/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(101, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Arm2Sprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = -1
+texture = ExtResource("5_arm2")
+offset = Vector2(50.5, 0)
+
+[node name="Joint4" type="Node2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(101, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 5
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("3_joint")
+
+[node name="Arm3Sprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+texture = ExtResource("6_arm3")
+offset = Vector2(50.5, 0)
+
+[node name="EndEffector" type="Node2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(116, 0)
+
+[node name="EndEffectorSprite" type="Sprite2D" parent="Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 10
+position = Vector2(-1.2, 0)
+scale = Vector2(0.55, 1)
+texture = ExtResource("7_end")
+offset = Vector2(56.7, 0)
+
+[node name="Station1Visual" type="Sprite2D" parent="."]
+z_index = -2
+scale = Vector2(0.54, 0.54)
+texture = ExtResource("9_foup")
+
+[node name="Station2Visual" type="Sprite2D" parent="."]
+z_index = -2
+scale = Vector2(0.48, 0.48)
+texture = ExtResource("9_foup")
+
+[node name="Station3Visual" type="Sprite2D" parent="."]
+z_index = -2
+scale = Vector2(0.54, 0.54)
+texture = ExtResource("9_foup")
+
+[node name="Wafer" type="Sprite2D" parent="."]
+z_index = 30
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("8_wafer")
+
+[node name="StationLabels" type="Node2D" parent="."]
+
+[node name="Station1Label" type="Label" parent="StationLabels"]
+z_index = 40
+text = "Station 1"
+
+[node name="Station2Label" type="Label" parent="StationLabels"]
+z_index = 40
+text = "Station 2"
+
+[node name="Station3Label" type="Label" parent="StationLabels"]
+z_index = 40
+text = "Station 3"
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="ControlPanel" type="ColorRect" parent="CanvasLayer"]
+offset_right = 360.0
+offset_bottom = 1080.0
+color = Color(0, 0.40943334, 0.46374995, 0.9490196)
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 335.0
+offset_bottom = 50.0
+text = "Trans Wafer Demo"
+
+[node name="RouteLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 66.0
+offset_right = 335.0
+offset_bottom = 116.0
+text = "Next route"
+autowrap_mode = 3
+
+[node name="PhaseLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 118.0
+offset_right = 335.0
+offset_bottom = 168.0
+text = "Phase"
+autowrap_mode = 3
+
+[node name="Station1OffsetLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 198.0
+offset_right = 335.0
+offset_bottom = 222.0
+text = "Left station Offset of Axis"
+
+[node name="Station1OffsetSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 226.0
+offset_right = 335.0
+offset_bottom = 250.0
+min_value = -110.0
+max_value = 110.0
+value = -70.0
+
+[node name="Station3OffsetLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 276.0
+offset_right = 335.0
+offset_bottom = 300.0
+text = "Right station Offset of Axis"
+
+[node name="Station3OffsetSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 304.0
+offset_right = 335.0
+offset_bottom = 328.0
+min_value = -110.0
+max_value = 110.0
+value = 70.0
+
+[node name="InlineStrokeLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 354.0
+offset_right = 335.0
+offset_bottom = 378.0
+text = "Inline stroke"
+
+[node name="InlineStrokeSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 382.0
+offset_right = 335.0
+offset_bottom = 406.0
+min_value = 80.0
+max_value = 210.0
+value = 115.0
+
+[node name="RetractRadiusLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 432.0
+offset_right = 335.0
+offset_bottom = 456.0
+text = "Retract radius"
+
+[node name="RetractRadiusSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 460.0
+offset_right = 335.0
+offset_bottom = 484.0
+min_value = 105.0
+max_value = 150.0
+value = 130.0
+
+[node name="MotionSpeedLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 354.0
+offset_right = 335.0
+offset_bottom = 378.0
+text = "Motion speed"
+
+[node name="MotionSpeedSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 382.0
+offset_right = 335.0
+offset_bottom = 406.0
+min_value = 15.0
+max_value = 90.0
+value = 90.0
+
+[node name="RunButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 432.0
+offset_right = 156.0
+offset_bottom = 476.0
+text = "Run next"
+
+[node name="CenterOffsetsButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 432.0
+offset_right = 335.0
+offset_bottom = 476.0
+text = "Offsets = 0"
+
+[node name="PresetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 492.0
+offset_right = 156.0
+offset_bottom = 536.0
+text = "Next preset"
+
+[node name="AutoLoopButton" type="CheckButton" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 492.0
+offset_right = 335.0
+offset_bottom = 536.0
+button_pressed = true
+text = "Auto loop"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 552.0
+offset_right = 335.0
+offset_bottom = 596.0
+text = "Reset"
+
+[node name="HintLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 626.0
+offset_right = 335.0
+offset_bottom = 798.0
+text = "Only the two outer station offsets are exposed here. Offset = 0 makes an outer station radial; nonzero offset makes it use radial -> align -> inline motion. Station2 stays radial-only for both arms."
+autowrap_mode = 3

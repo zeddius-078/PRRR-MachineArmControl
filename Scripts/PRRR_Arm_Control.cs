@@ -11,13 +11,21 @@ public partial class PRRR_Arm_Control : Node2D
 
     public override void _Ready()
     {
-        _fk = GetNode<FkController>("/root/FkController");
-        _robotData = GetNode<RobotData>("/root/RobotData");
+        _fk = GetNodeOrNull<FkController>("/root/FkController");
+        _robotData = GetNodeOrNull<RobotData>("/root/RobotData");
+
+        if (_fk == null)
+            GD.PrintErr("PRRR_Arm_Control: FkController autoload not found.");
+        if (_robotData == null)
+            GD.PrintErr("PRRR_Arm_Control: RobotData autoload not found.");
+
         ResetToInitialState();
     }
 
     private void ResetToInitialState()
     {
+        if (_fk == null || _robotData == null) return;
+
         float t2 = _robotData.Theta2; // 80° → 弧度
         float t3 = _robotData.Theta3; // -160° → 弧度
         float t4 = _robotData.Theta4; // 80° → 弧度

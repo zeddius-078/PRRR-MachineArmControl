@@ -13,7 +13,9 @@ public partial class FkController : Node
     public override void _Ready()
     {
         Instance = this;
-        _robotData = GetNode<RobotData>("/root/RobotData");
+        _robotData = GetNodeOrNull<RobotData>("/root/RobotData");
+        if (_robotData == null)
+            GD.PrintErr("FkController: RobotData autoload not found. FK computations will be unavailable.");
     }
 
     // 各关节原点 (XY平面，Z隐含)
@@ -22,6 +24,8 @@ public partial class FkController : Node
     /// <summary>根据当前RobotData状态重新计算各关节原点</summary>
     public void RecalcJointOrigins()
     {
+        if (_robotData == null) return;
+
         var js = _robotData.GetJointState();
         float d1 = js[1];
         float t2 = js[2], t3 = js[3], t4 = js[4];
@@ -50,6 +54,8 @@ public partial class FkController : Node
     /// </summary>
     public Vector2 ComputeForwardKinematics(float theta2, float theta3, float theta4)
     {
+        if (_robotData == null) return Vector2.Zero;
+
         float L2 = _robotData.Link2Length;
         float L3 = _robotData.Link3Length;
         float L4 = _robotData.Link4Length;
@@ -69,6 +75,8 @@ public partial class FkController : Node
     /// </summary>
     public bool CheckL3ProjectionConstraint(float theta2, float theta3, float theta4)
     {
+        if (_robotData == null) return false;
+
         float L2 = _robotData.Link2Length;
         float L3 = _robotData.Link3Length;
         float L4 = _robotData.Link4Length;

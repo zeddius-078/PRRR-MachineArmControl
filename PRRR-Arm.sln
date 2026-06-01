@@ -1,6 +1,6 @@
 ﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "新建游戏项目", "新建游戏项目.csproj", "{AE170C06-7885-495F-AC65-C7FCB1379295}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PRRR-Arm", "PRRR-Arm.csproj", "{AE170C06-7885-495F-AC65-C7FCB1379295}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
