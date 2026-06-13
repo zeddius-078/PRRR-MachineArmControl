@@ -1,0 +1,364 @@
+[gd_scene load_steps=10 format=3 uid="uid://dual_fork_transfer_demo"]
+
+[ext_resource type="Script" path="res://PRRR_Arm/DualForkTransfer_demo/DualForkTransferController.cs" id="1_controller"]
+[ext_resource type="Texture2D" uid="uid://xh3q3ng0u5r1" path="res://Res/UIs/Based.png" id="2_base"]
+[ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="3_joint"]
+[ext_resource type="Texture2D" uid="uid://ii035anpgqbs" path="res://Res/UIs/Arm1.png" id="4_arm1"]
+[ext_resource type="Texture2D" uid="uid://d1snflqdgh35h" path="res://Res/UIs/Arm2.png" id="5_arm2"]
+[ext_resource type="Texture2D" uid="uid://dy5e1h31eg7cg" path="res://Res/UIs/Arm3.png" id="6_arm3"]
+[ext_resource type="Texture2D" uid="uid://dcfm5fhmoemnj" path="res://Res/UIs/EndEffected.png" id="7_end"]
+[ext_resource type="Texture2D" uid="uid://chj4pfboskrrj" path="res://Res/UIs/patrt.png" id="8_wafer"]
+[ext_resource type="Texture2D" uid="uid://c10tn1aa3cpw2" path="res://Res/UIs/Foups/loadFoup.png" id="9_foup"]
+
+[node name="DualForkTransferDemo" type="Node2D" node_paths=PackedStringArray("BaseOrigin", "Joint2", "Joint3", "Joint4", "EndEffector", "ForkA", "ForkB", "StationVisual", "StationWafer", "ForkAWafer", "ForkBWafer", "StationSideSlider", "AxisDistanceSlider", "LateralOffsetSlider", "InlineStrokeSlider", "ForkPitchSlider", "SwitchClearanceSlider", "AvoidanceYawSlider", "MotionSpeedSlider", "StationSideLabel", "AxisDistanceLabel", "LateralOffsetLabel", "InlineStrokeLabel", "ForkPitchLabel", "SwitchClearanceLabel", "AvoidanceYawLabel", "MotionSpeedLabel", "ModeLabel", "PhaseLabel", "ActiveForkLabel", "WaferStateLabel", "RunButton", "CenterLineButton", "PresetButton", "ResetButton")]
+script = ExtResource("1_controller")
+BaseOrigin = NodePath("PRRRAnimation/BasePlate")
+Joint2 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2")
+Joint3 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3")
+Joint4 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+EndEffector = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+ForkA = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector/ForkA")
+ForkB = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector/ForkB")
+StationVisual = NodePath("StationVisual")
+StationWafer = NodePath("StationWafer")
+ForkAWafer = NodePath("ForkAWafer")
+ForkBWafer = NodePath("ForkBWafer")
+StationSideSlider = NodePath("CanvasLayer/ControlPanel/StationSideSlider")
+AxisDistanceSlider = NodePath("CanvasLayer/ControlPanel/AxisDistanceSlider")
+LateralOffsetSlider = NodePath("CanvasLayer/ControlPanel/LateralOffsetSlider")
+InlineStrokeSlider = NodePath("CanvasLayer/ControlPanel/InlineStrokeSlider")
+ForkPitchSlider = NodePath("CanvasLayer/ControlPanel/ForkPitchSlider")
+SwitchClearanceSlider = NodePath("CanvasLayer/ControlPanel/SwitchClearanceSlider")
+AvoidanceYawSlider = NodePath("CanvasLayer/ControlPanel/AvoidanceYawSlider")
+MotionSpeedSlider = NodePath("CanvasLayer/ControlPanel/MotionSpeedSlider")
+StationSideLabel = NodePath("CanvasLayer/ControlPanel/StationSideLabel")
+AxisDistanceLabel = NodePath("CanvasLayer/ControlPanel/AxisDistanceLabel")
+LateralOffsetLabel = NodePath("CanvasLayer/ControlPanel/LateralOffsetLabel")
+InlineStrokeLabel = NodePath("CanvasLayer/ControlPanel/InlineStrokeLabel")
+ForkPitchLabel = NodePath("CanvasLayer/ControlPanel/ForkPitchLabel")
+SwitchClearanceLabel = NodePath("CanvasLayer/ControlPanel/SwitchClearanceLabel")
+AvoidanceYawLabel = NodePath("CanvasLayer/ControlPanel/AvoidanceYawLabel")
+MotionSpeedLabel = NodePath("CanvasLayer/ControlPanel/MotionSpeedLabel")
+ModeLabel = NodePath("CanvasLayer/ControlPanel/ModeLabel")
+PhaseLabel = NodePath("CanvasLayer/ControlPanel/PhaseLabel")
+ActiveForkLabel = NodePath("CanvasLayer/ControlPanel/ActiveForkLabel")
+WaferStateLabel = NodePath("CanvasLayer/ControlPanel/WaferStateLabel")
+RunButton = NodePath("CanvasLayer/ControlPanel/RunButton")
+CenterLineButton = NodePath("CanvasLayer/ControlPanel/CenterLineButton")
+PresetButton = NodePath("CanvasLayer/ControlPanel/PresetButton")
+ResetButton = NodePath("CanvasLayer/ControlPanel/ResetButton")
+
+[node name="PRRRAnimation" type="Node2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="BasePlate" type="Node2D" parent="PRRRAnimation"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="PRRRAnimation/BasePlate"]
+z_index = -4
+texture = ExtResource("2_base")
+
+[node name="ArmAssembly" type="Node2D" parent="PRRRAnimation/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly"]
+texture = ExtResource("3_joint")
+
+[node name="Joint2" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm1" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+z_index = -1
+texture = ExtResource("4_arm1")
+offset = Vector2(84, 0)
+
+[node name="Joint3" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(168, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm2" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = -1
+texture = ExtResource("5_arm2")
+offset = Vector2(84, 0)
+
+[node name="Joint4" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(168, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm3" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+texture = ExtResource("6_arm3")
+offset = Vector2(84, 0)
+
+[node name="EndEffector" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(193, 0)
+
+[node name="ForkA" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 10
+position = Vector2(0, -56)
+scale = Vector2(0.55, 1)
+texture = ExtResource("7_end")
+offset = Vector2(94.5, 0)
+
+[node name="ForkB" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 10
+position = Vector2(0, 56)
+scale = Vector2(0.55, 1)
+texture = ExtResource("7_end")
+offset = Vector2(94.5, 0)
+
+[node name="StationVisual" type="Sprite2D" parent="."]
+z_index = -2
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("9_foup")
+
+[node name="StationWafer" type="Sprite2D" parent="."]
+z_index = 20
+texture = ExtResource("8_wafer")
+
+[node name="ForkAWafer" type="Sprite2D" parent="."]
+z_index = 21
+texture = ExtResource("8_wafer")
+
+[node name="ForkBWafer" type="Sprite2D" parent="."]
+z_index = 22
+texture = ExtResource("8_wafer")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="ControlPanel" type="ColorRect" parent="CanvasLayer"]
+offset_right = 360.0
+offset_bottom = 1080.0
+color = Color(0, 0.40943334, 0.46374995, 0.9490196)
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 335.0
+offset_bottom = 48.0
+text = "PRRR Dual Fork Transfer"
+
+[node name="ModeLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 58.0
+offset_right = 335.0
+offset_bottom = 86.0
+text = "Mode"
+
+[node name="PhaseLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 88.0
+offset_right = 335.0
+offset_bottom = 116.0
+text = "Phase"
+autowrap_mode = 3
+
+[node name="ActiveForkLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 118.0
+offset_right = 335.0
+offset_bottom = 146.0
+text = "Active fork"
+
+[node name="WaferStateLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 148.0
+offset_right = 335.0
+offset_bottom = 194.0
+text = "Wafers"
+autowrap_mode = 3
+
+[node name="StationSideLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 204.0
+offset_right = 335.0
+offset_bottom = 228.0
+text = "Side"
+
+[node name="StationSideSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 230.0
+offset_right = 335.0
+offset_bottom = 254.0
+max_value = 3.0
+rounded = true
+
+[node name="AxisDistanceLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 266.0
+offset_right = 335.0
+offset_bottom = 290.0
+text = "Axis distance"
+
+[node name="AxisDistanceSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 292.0
+offset_right = 335.0
+offset_bottom = 316.0
+min_value = 350.0
+max_value = 520.0
+value = 500.0
+
+[node name="LateralOffsetLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 328.0
+offset_right = 335.0
+offset_bottom = 352.0
+text = "Offset from axis"
+
+[node name="LateralOffsetSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 354.0
+offset_right = 335.0
+offset_bottom = 378.0
+min_value = -220.0
+max_value = 220.0
+value = -160.0
+
+[node name="InlineStrokeLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 390.0
+offset_right = 335.0
+offset_bottom = 414.0
+text = "Inline stroke"
+
+[node name="InlineStrokeSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 416.0
+offset_right = 335.0
+offset_bottom = 440.0
+min_value = 80.0
+max_value = 230.0
+value = 180.0
+
+[node name="ForkPitchLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 452.0
+offset_right = 335.0
+offset_bottom = 476.0
+text = "Fork pitch"
+
+[node name="ForkPitchSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 478.0
+offset_right = 335.0
+offset_bottom = 502.0
+min_value = 80.0
+max_value = 160.0
+value = 112.0
+
+[node name="SwitchClearanceLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 514.0
+offset_right = 335.0
+offset_bottom = 538.0
+text = "Switch clearance"
+
+[node name="SwitchClearanceSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 540.0
+offset_right = 335.0
+offset_bottom = 564.0
+min_value = 100.0
+max_value = 220.0
+value = 140.0
+
+[node name="AvoidanceYawLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 576.0
+offset_right = 335.0
+offset_bottom = 600.0
+text = "Avoidance yaw"
+
+[node name="AvoidanceYawSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 602.0
+offset_right = 335.0
+offset_bottom = 626.0
+max_value = 12.0
+value = 8.0
+
+[node name="MotionSpeedLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 638.0
+offset_right = 335.0
+offset_bottom = 662.0
+text = "Motion speed"
+
+[node name="MotionSpeedSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 664.0
+offset_right = 335.0
+offset_bottom = 688.0
+min_value = 15.0
+max_value = 90.0
+value = 90.0
+
+[node name="RunButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 724.0
+offset_right = 156.0
+offset_bottom = 768.0
+text = "Run swap"
+
+[node name="CenterLineButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 724.0
+offset_right = 335.0
+offset_bottom = 768.0
+text = "Offset = 0"
+
+[node name="PresetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 782.0
+offset_right = 156.0
+offset_bottom = 826.0
+text = "Next preset"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 782.0
+offset_right = 335.0
+offset_bottom = 826.0
+text = "Reset home"
+
+[node name="HintLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 848.0
+offset_right = 335.0
+offset_bottom = 1008.0
+text = "Dual-fork swap: ForkB enters empty, picks the station wafer, retracts to a safe switch point, then ForkA enters to place its wafer."
+autowrap_mode = 3
