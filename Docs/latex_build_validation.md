@@ -1,6 +1,7 @@
 # 机械臂论文 LaTeX 构建与验证报告
 
 日期：2026-07-26
+修订主题：PRRR 构型、坐标系、Godot 映射与正运动学图解
 
 ## 1. 构建环境
 
@@ -10,27 +11,28 @@
 | 文档类 | `ctexbook` |
 | XeLaTeX | MiKTeX-XeTeX 4.16（MiKTeX 25.12） |
 | Biber | 2.21 |
-| 构建方式 | 显式 `XeLaTeX → Biber → XeLaTeX × 2` |
-| 中间目录 | `.godot/latex-refresh/` |
+| 构建方式 | 显式 `XeLaTeX → Biber → XeLaTeX × 2`，图示校正后再执行 XeLaTeX × 2 |
+| 中间目录 | `.godot/paper-prrr-coordinate-build/` |
 | 发布 PDF | `output/pdf/程序化机械臂动画生成算法研究.pdf` |
 
-`latexmk` 已安装，但版本探测在本机发生阻塞；未修改全局 MiKTeX 配置。
+`latexmk` 仍可作为推荐入口；本次沿用已经验证稳定的显式四步构建，不修改全局
+MiKTeX 配置。
 
 ## 2. PDF 结果
 
-| 项目 | 结果 |
+| 项目 | 本次结果 |
 |---|---|
 | 编译退出码 | 0 |
-| 页数 | 89 |
+| 页数 | 94 |
 | 页面尺寸 | A4，595.28 × 841.89 pt |
-| 文件大小 | 705,743 bytes |
-| 加密 | 否 |
+| 文件大小 | 768,500 bytes |
 | PDF 版本 | 1.7 |
-| SHA-256 | `FC934E15C4FDC023B50DBAAFEC5CE25C90431191AAE461F28A4B5BBCB3B42A82` |
-| 书签顶层项 | 25 |
-| 无文本页 | 0 |
+| SHA-256 | `E400965446074A1BC9F6A489E11DFA040CCB935141C64E57D2E51F75D86FFA65` |
+| 基线 PDF SHA-256 | `FC934E15C4FDC023B50DBAAFEC5CE25C90431191AAE461F28A4B5BBCB3B42A82` |
+| 基线页数 | 89 |
 
-文本抽取确认论文标题、第 8 章标题、Action Zero、`174.6055` 和“参考文献”均存在。
+页数增加来自构型证明、多坐标系、Godot 映射、齐次变换和腕点推导的增量内容，
+不是整章重写。
 
 ## 3. LaTeX 日志检查
 
@@ -42,99 +44,105 @@
 | 未解析引用 | 0 |
 | 未解析引文 | 0 |
 | 重复标签 | 0 |
-| 缺失图片/文件 | 0 |
+| 缺失图片/输入文件 | 0 |
 | Missing character | 0 |
+| Undefined control sequence | 0 |
 | LaTeX/宏包致命错误 | 0 |
+| 待重跑引用或 Biber 提示 | 0 |
 
 可接受提示：
 
 | 提示 | 数量 | 分类与原因 |
 |---|---:|---|
-| Underfull box | 16 | 可接受；章节末页、浮动体和短表格造成的留白，没有裁切 |
-| longtable infinite glue shrinkage | 4 | 宏包分页提示；渲染页检查正常 |
-| CJK 粗体/斜体 shape 查询失败 | 9 | 字体形状回退，未出现缺字 |
-| 等宽粗体 shape 回退 | 1 | Latin Modern Mono `b/n` 回退，代码仍可读 |
-| ctex 请求较新 LaTeX release | 5 | 环境版本不完全匹配；不影响本次输出，建议更新 MiKTeX |
+| Underfull box | 18 | 可接受；章节末页、浮动体和短表格造成留白，未发生裁切 |
+| longtable infinite glue shrinkage | 4 | 既有长表分页提示；对应页面视觉检查正常 |
+| ctex 请求较新 LaTeX release | 5 | 本机 ctex 与 LaTeX 内核版本不完全同步；不影响当前 PDF |
 
-MiKTeX 另提示发行版尚未执行全局更新检查。该问题属于构建环境维护，本轮没有自动更改用户的
-MiKTeX 安装。
+MiKTeX 另提示尚未执行发行版全局更新检查。该提示属于本机环境维护，本任务没有自动
+修改用户的 TeX 安装。
 
 ## 4. PDF 视觉验证
 
-使用 Codex 工作区自带 Poppler，以 120 DPI 将全部 89 页渲染为 PNG：
+使用工作区 Poppler 以 100 DPI 将最终 94 页全部渲染为 PNG：
 
 ```text
-.godot/latex-render-20260726/final-page-01.png
+.godot/paper-prrr-coordinate-all-render/page-01.png
 ...
-.godot/latex-render-20260726/final-page-89.png
+.godot/paper-prrr-coordinate-all-render/page-94.png
 ```
 
-检查范围：
+并生成 5 张联系表：
 
-- 封面、摘要、英文摘要；
-- 目录、插图、表格和算法目录；
-- 第 1—7 章公式、表格、代码块和既有 TikZ；
-- 第 8 章系统 PNG、7 幅新增 TikZ、工位参数表和验证表；
-- 第 9 章结论；
-- 术语附录、事实索引和参考文献。
+```text
+contact-01-20.png
+contact-21-40.png
+contact-41-60.png
+contact-61-80.png
+contact-81-94.png
+```
 
-视觉修复记录：
+重点放大检查：
 
-1. 拆分过长调用链和状态链，消除超宽公式；
-2. 对 SHA-256 采用八位分组，消除参考文献超宽；
-3. 移除工位参数图中与 Offset/Inline 重叠的说明块，并移动 Offset 标注；
-4. 把验证表中的长 C# 状态名改为中文机械/状态语义，避免逐字母断行。
+- PRRR 结构族、P 锁定基础模式和单轴 P 激活工程模式；
+- 世界、基座、关节、工具、TCP 与工位坐标系总体图；
+- 机械数学空间到 Canvas、Camera2D、Viewport、窗口和设备像素的映射；
+- 单步二维齐次变换和完整 PRRR 变换链；
+- 正运动学向量逐段叠加；
+- TCP、工具偏移与 Joint4 腕点关系。
 
-最终检查未发现页面裁切、图文重叠、乱码、表格越界、图号错误或字号不可读。
+视觉校正包括：
+
+1. 把 P 锁定符号与 Dock 标注分离；
+2. 重新布置坐标系总图的基座、导轨、工具和工位标签；
+3. 为重叠风险较高的向量与关节角标签增加留白；
+4. 调整正运动学向量图中总位置向量和分段向量的标注位置。
+
+最终未发现页面裁切、图文遮挡、乱码、表格越界、不可读字号或断开的图号引用。
 
 ## 5. .NET 与 Godot C# 回归
 
 ### 5.1 .NET
 
+本次命令：
+
 ```text
-dotnet test PRRR-Arm.sln --no-restore --verbosity minimal
+dotnet test Tests/PRRR-Arm.Tests/PRRR-Arm.Tests.csproj --no-restore --verbosity minimal
 ```
 
-结果：96/96 通过，失败 0，跳过 0。
+结果：96/96 通过，失败 0，跳过 0。存在 1 条既有 `CS0436` 测试生成代码类型冲突警告，
+不影响测试结果。
 
 ### 5.2 Godot 4.5 Mono headless
 
-| 场景 | 参数 | 退出码 | 结果 |
+| 场景 | 参数 | 本次退出码 | 结果 |
 |---|---|---:|---|
-| ProceduralTransfer | 默认 headless | 0 | 通过；五次路径、LUT、状态机 smoke |
-| TransferMask | 固定 60 FPS | 0 | 通过；10 自动循环，47 次 HomeTransfer |
-| TransferMask | 固定 240 FPS | 1 | 失败；`ContinuousRestart` watchdog |
-| TransferMask Legacy | 默认 headless | 0 | 通过；1 自动循环，11 次 HomeTransfer |
+| ProceduralTransfer | 默认 headless | 0 | 通过 |
+| TransferMask | 固定 60 FPS | 0 | 通过 |
+| TransferMask Legacy | 默认 headless | 0 | 通过 |
+| TransferMask | 固定 240 FPS | 未重跑 | 保留此前 watchdog 未通过边界，不把它写成已验收 |
 
-60 FPS 当前实测：
+本次三个成功场景没有产生标准输出，退出码及空日志保存在：
 
-- Arm1 Action Zero Joint3：`-150.00°`；
-- Arm2 Action Zero Joint3：`-170.00°`；
-- 最大 HomeTransfer Joint3/Joint4 漂移：`0.0001°/0.0001°`；
-- EB→S03 最大 Joint3/Joint4 漂移：`0.0001°/0.0001°`；
-- 最大单帧关节步长：`11.54°`；
-- 最大单帧基座步长：`1.64 px`。
+```text
+.godot/paper-prrr-coordinate-validation/
+```
 
-完整日志位于 `.godot/latex-validation/`。
+本任务未修改任何 Godot C#、场景、Marker、Resource、路由或测试。
 
 ## 6. 未通过项与解释边界
 
-240 FPS smoke 在第二阶段停于 `ContinuousRestart`，第一阶段曾停于
-`GlobalDefaultReturn`。这说明当前 240 FPS 自动验收不稳定，但不足以单独证明几何路径或
-运动学错误。候选原因包括：
+此前 240 FPS smoke 曾在 `ContinuousRestart`，更早一次曾在
+`GlobalDefaultReturn` 触发 watchdog。该现象说明 240 FPS 自动验收仍不稳定，但不足以
+单独证明机械几何或运动学错误。本文继续将其列为“待诊断”，不宣称：
 
-- watchdog 使用真实墙钟而固定帧推进量不同；
-- 连续重启/全局返回等待条件；
-- headless 调度成本；
-- 状态机完成事件未在预算内被观察到。
-
-本论文任务不修改 Godot 运行代码来迎合测试。该问题保持“待诊断”，并在正文、验证表和
-最终交付中明确披露。
+- 240 FPS 多循环已通过；
+- 轨迹已经满足工业级实时约束；
+- 已完成真机验证；
+- MU 已标定为毫米；
+- DPI 或显示像素等于机械长度。
 
 ## 7. 发布结论
 
-LaTeX/PDF 刷新本身通过：可复现构建成功、引用闭合、排版无必须修复项、全页渲染检查完成。
-Godot 工程回归为“3 个 headless 场景通过、240 FPS 参数化运行未通过”。因此发布 PDF 可以
-作为当前代码事实与已知验证边界的技术文档，但不得把 240 FPS、多循环性能或真机能力写成
-已经全面验收。
-
+本次 LaTeX/PDF 增量修订通过：构建退出码为 0、引用闭合、无 Overfull、无缺字、全页
+渲染检查完成；96 项 .NET 测试和三个既有可通过的 headless 场景保持通过。发布 PDF 可
+作为当前代码事实及已知验证边界的技术文档。
