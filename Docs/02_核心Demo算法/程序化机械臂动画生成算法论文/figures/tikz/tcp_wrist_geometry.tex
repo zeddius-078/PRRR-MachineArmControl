@@ -1,0 +1,36 @@
+\begin{tikzpicture}[
+  font=\small,
+  >=Latex,
+  axis/.style={-{Latex[length=1.8mm]},thick},
+  vector/.style={-{Latex[length=2mm]},line width=1.2pt},
+  link/.style={line width=2.4pt,draw=blue!58!black},
+  joint/.style={circle,draw=black,fill=white,minimum size=4.5mm,inner sep=0pt}
+]
+  \coordinate (B) at (0.8,0.6);
+  \coordinate (J3) at (3.8,2.45);
+  \coordinate (W) at (7.0,1.7);
+  \coordinate (TCP) at (9.65,3.05);
+
+  \draw[axis] (B)--++(1.2,0) node[right]{\(x_B\)};
+  \draw[axis] (B)--++(0,1.2) node[above]{\(y_B\)};
+  \draw[link] (B)--(J3)--(W);
+  \draw[vector,green!45!black] (W)--(TCP)
+    node[midway,above]{\(\mathbf R(\phi_d)\mathbf r_{\mathrm{tool}}\)};
+  \draw[vector,dashed,red!70!black] (B)--(TCP)
+    node[midway,above left]{\(\mathbf p_{\mathrm{TCP}}^d\)};
+  \draw[vector,dashed,purple!70!black] (B)--(W)
+    node[midway,below]{\(\mathbf p_{\mathrm w}\)};
+
+  \node[joint] at (B) {};
+  \node[joint] at (J3) {};
+  \node[joint,fill=orange!15] at (W) {};
+  \node[joint,fill=green!20] at (TCP) {};
+  \node[below] at (B) {Joint2 / 基座};
+  \node[above] at (J3) {Joint3};
+  \node[below] at (W) {Joint4 腕点};
+  \node[above] at (TCP) {目标 TCP};
+
+  \draw[->,orange!85!black] ($(W)+(0.9,0)$)
+    arc[start angle=0,end angle=27,radius=0.9];
+  \node[orange!85!black] at ($(W)+(1.1,0.42)$) {\(\phi_d\)};
+\end{tikzpicture}

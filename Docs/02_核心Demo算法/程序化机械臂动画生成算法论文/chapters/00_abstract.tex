@@ -5,8 +5,9 @@
 \code{ProceduralTransferController.cs} 为单臂源码基线，并以
 \code{TransferMaskDemoController.cs} 及其场景、工位、路由与路径类型为工程应用基线，
 研究程序化机械臂动画从构型建模、几何规划到离散播放的完整生成链。节点层级、关节变量和
-逆运动学共同表明，单臂基础模型是固定基座平面 RRR 串联机构；项目中的 Joint2、Joint3、
-Joint4 分别对应数学变量 \(q_1,q_2,q_3\)，工具中心点 TCP 位于末端承片中心。
+逆运动学共同表明，项目属于平面 PRRR 结构族：单臂基础模型锁定底座平移关节，
+其主动链为固定基座 RRR；项目中的 Joint2、Joint3、Joint4 分别对应数学变量
+\(q_2,q_3,q_4\)，工具中心点 TCP 位于末端承片中心。
 
 全文严格区分三类陈述：\sourcefact 表示可由当前 C\# 源码或场景确认的行为；
 \modelassumption 表示为推导而冻结的坐标、单位与边界；\improvement 表示尚未成为当前
@@ -21,14 +22,14 @@ Joint4 分别对应数学变量 \(q_1,q_2,q_3\)，工具中心点 TCP 位于末�
 速度、加速度与跃度也尚未构成完整的主动关节约束。因此本文把整轨迹 IK 动态规划、
 jerk-limited S-curve、离线预采样和显式投影失败状态列为后续改进，而不写成现有能力。
 
-在单臂理论之后，本文进一步审计真实项目演示 \code{TransferMaskDemo}。Arm1 在固定基座
-RRR 模型外增加沿 Dock A--Dock B 标定轴的受约束平移自由度，并在 Action Zero 之间同步
+在单臂理论之后，本文进一步审计真实项目演示 \code{TransferMaskDemo}。Arm1 激活沿
+Dock A--Dock B 标定轴的受约束单轴 P 自由度，并在 Action Zero 之间同步
 基座平移与 Joint2 回转；Arm2 保持固定基座，按源径向、定半径回转和目标径向三阶段执行。
 工程章节说明局部 Radial/Transition/Inline 与跨工位 Action Zero 切换的职责分离，并明确
 TransferMask 的 Arm1 仍使用独立三次 Bézier 规划器，尚未与最新单臂五次优化规划器代码共用。
 
 \noindent\textbf{关键词：}
-平面 RRR 机械臂；移动基座；逆运动学；五次 Bézier；弧长参数化；
+平面 PRRR 机械臂；固定基座 RRR 工作模式；移动基座；逆运动学；五次 Bézier；弧长参数化；
 Action Zero；掩膜传输；Godot C\#
 
 \chapter*{Abstract}
@@ -37,9 +38,10 @@ Action Zero；掩膜传输；Godot C\#
 This thesis audits the current Godot 4.5 Mono implementation of
 \code{ProceduralTransferController.cs} and extends the analysis to the engineering
 \code{TransferMaskDemo}. The executable hierarchy and inverse-kinematics equations identify
-the basic mechanism as a fixed-base planar RRR serial arm. Joint2, Joint3, and Joint4 map to
-the mathematical variables \(q_1,q_2,q_3\), while the tool center point is the material
-support point at the end effector.
+the project as a planar PRRR mechanism family. The basic demo locks the prismatic base
+coordinate and therefore operates through an active fixed-base RRR chain. Joint2, Joint3,
+and Joint4 map to the mathematical variables \(q_2,q_3,q_4\), while the tool center point is
+the material support point at the end effector.
 
 The latest single-arm planner decomposes an off-axis station path into radial, quintic
 Bézier transition, and inline segments. Candidate paths are selected by radial-direction
@@ -51,8 +53,8 @@ distance queries are implemented. Global TCP timing uses a half-cosine accelerat
 deceleration velocity law, while smoothstep functions remain local orientation or
 compatibility interpolators.
 
-The engineering model adds a constrained base translation to Arm1 and retains a fixed base
-for Arm2. Arm1 performs local station motion and synchronized Action Zero transfers between
+The engineering model activates one constrained prismatic base axis for Arm1 and retains a
+fixed base for Arm2. Arm1 performs local station motion and synchronized Action Zero transfers between
 calibrated docks. Arm2 uses source-radial, constant-radius rotation, and target-radial
 interlocked motion. The chapter explicitly distinguishes the current cubic Bézier planner
 used by TransferMask Arm1 from the latest quintic planner used by the single-arm demo.
@@ -60,5 +62,5 @@ Globally optimized IK branch selection, jerk-limited timing, full active joint c
 and offline trajectory playback remain proposed extensions rather than claimed features.
 
 \noindent\textbf{Keywords:}
-planar RRR manipulator; moving base; inverse kinematics; quintic Bézier curve;
+planar PRRR manipulator; locked-base RRR mode; moving base; inverse kinematics; quintic Bézier curve;
 arc-length parameterization; Action Zero; mask transfer; Godot C\#

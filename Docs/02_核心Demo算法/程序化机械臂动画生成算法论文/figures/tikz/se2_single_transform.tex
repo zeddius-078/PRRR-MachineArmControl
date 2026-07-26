@@ -1,0 +1,32 @@
+\begin{tikzpicture}[
+  font=\small,
+  >=Latex,
+  axis/.style={-{Latex[length=1.8mm]},thick},
+  vector/.style={-{Latex[length=2mm]},line width=1.1pt}
+]
+  \coordinate (A) at (0,0);
+  \coordinate (B) at (4.1,1.4);
+  \coordinate (P) at (6.2,3.05);
+
+  \draw[axis,black] (A)--++(2,0) node[right]{\(x_A\)};
+  \draw[axis,black] (A)--++(0,1.8) node[above]{\(y_A\)};
+  \node[below left] at (A) {\(\Sigma_A\)};
+
+  \draw[axis,blue!65!black,rotate around={28:(B)}]
+    (B)--++(1.8,0) node[right]{\(x_B\)};
+  \draw[axis,blue!65!black,rotate around={28:(B)}]
+    (B)--++(0,1.5) node[above]{\(y_B\)};
+  \node[below] at (B) {\(\Sigma_B\)};
+
+  \draw[vector,orange!85!black] (A)--(B)
+    node[midway,below]{\(\mathbf d=[d_x,d_y]^\trans\)};
+  \draw[vector,green!45!black] (B)--(P)
+    node[midway,right]{\(\mathbf R(\theta)\,{}^B\mathbf p\)};
+  \draw[vector,dashed,black] (A)--(P)
+    node[midway,above left]{\({}^A\mathbf p\)};
+  \fill[green!45!black] (P) circle (2pt) node[above]{点 \(P\)};
+
+  \draw[->,blue!65!black] (4.95,1.4)
+    arc[start angle=0,end angle=28,radius=0.85];
+  \node[blue!65!black] at (5.05,1.78) {\(\theta\)};
+\end{tikzpicture}

@@ -94,14 +94,14 @@ Arm1 的广义坐标定义为
 
 \begin{equation}
 \label{eq:moving-generalized-coordinate}
-\bm q_m
+\bm q_{\mathrm{mobile}}
 =
 \begin{bmatrix}
-s_b&q_1&q_2&q_3
+s_1&q_2&q_3&q_4
 \end{bmatrix}^{\trans}.
 \end{equation}
 
-其中 \(s_b\) 是基座沿标定导轨的物理路程；\(q_1,q_2,q_3\) 分别对应项目 Joint2、
+其中 \(s_1\) 是基座沿标定导轨的物理路程；\(q_2,q_3,q_4\) 分别对应项目 Joint2、
 Joint3、Joint4。为避免项目编号造成误读，\cref{tab:moving-joint-map} 固定映射。
 
 \begin{table}[htbp]
@@ -112,44 +112,45 @@ Joint3、Joint4。为避免项目编号造成误读，\cref{tab:moving-joint-map
 \toprule
 数学变量 & 场景节点 & C\# 值\\
 \midrule
-\(s_b\) & Arm1 基座 Mover & \code{TransferBaseAxis/SampleMover}\\
-\(q_1\) & Joint2 & \code{PlanarJointPose.Theta1}/\code{SourceJ2}\\
-\(q_2\) & Joint3 & \code{PlanarJointPose.Theta2}/\code{FixedJ3}\\
-\(q_3\) & Joint4 & \code{PlanarJointPose.Theta3}/\code{FixedJ4}\\
+\(s_1\) & Arm1 基座 Mover & \code{TransferBaseAxis/SampleMover}\\
+\(q_2\) & Joint2 & \code{PlanarJointPose.Theta1}/\code{SourceJ2}\\
+\(q_3\) & Joint3 & \code{PlanarJointPose.Theta2}/\code{FixedJ3}\\
+\(q_4\) & Joint4 & \code{PlanarJointPose.Theta3}/\code{FixedJ4}\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\code{TransferArm1ActionZeroPlan.SourceJ2} 中的 ``J2''是项目 Joint2，不是本文 \(q_2\)。
+\code{PlanarJointPose.Theta1/2/3} 是共享内核按链序号使用的字段名；论文符号
+\(q_2,q_3,q_4\) 与项目 Joint2/3/4 对齐。
 
 \subsubsection{基座轴}
 
-设 Dock A、Dock B 的数学坐标分别为 \(\bm p_A,\bm p_B\)，定义
+设 Dock A、Dock B 的数学坐标分别为 \(\bm p_{D,A},\bm p_{D,B}\)，定义
 
 \begin{equation}
 \label{eq:base-axis}
-L_b=\|\bm p_B-\bm p_A\|_2,
+L_P=\|\bm p_{D,B}-\bm p_{D,A}\|_2,
 \qquad
-\bm e_b=\frac{\bm p_B-\bm p_A}{L_b},
+\bm e_P=\frac{\bm p_{D,B}-\bm p_{D,A}}{L_P},
 \end{equation}
 
 \begin{equation}
 \label{eq:base-position}
-\bm p_m(s_b)=\bm p_A+s_b\bm e_b,
+\bm p_m(s_1)=\bm p_{D,A}+s_1\bm e_P,
 \qquad
-0\le s_b\le L_b.
+0\le s_1\le L_P.
 \end{equation}
 
 若 Mover 原点和 Joint2 基座原点存在固定标定偏移
-\(\bm r_{0m}\)，则
+\(\bm r_{Bm}\)，则
 
 \begin{equation}
 \label{eq:base-offset-from-mover}
-\bm p_0(s_b)=\bm p_m(s_b)+\bm r_{0m}.
+\bm p_B(s_1)=\bm p_m(s_1)+\bm r_{Bm}.
 \end{equation}
 
 \sourcefact 当前 Dock A/B 的 Godot 坐标为 \((983,724)\) 与 \((1088,724)\)，所以
-\(L_b=\qty{105}{\modelunit}\)，导轨在数学坐标中沿 \(+x\) 方向。
+\(L_P=\qty{105}{\modelunit}\)，导轨在数学坐标中沿 \(+x\) 方向。
 \code{TransferBaseAxis.TryCreate()} 要求导轨非零且在 Godot 中水平；
 \code{TryConstrain()} 同时检查轴外残差和 A--B 范围。
 
@@ -166,17 +167,17 @@ Arm1 TCP 正运动学为
 
 \begin{equation}
 \label{eq:moving-base-fk}
-\bm p_{\mathrm e}
+\bm p_{\mathrm{TCP}}
 =
-\bm p_0(s_b)
+\bm p_B(s_1)
 +
-\bm R(q_1)
+\bm R(q_2)
 \begin{bmatrix}L_1\\0\end{bmatrix}
 +
-\bm R(q_1+q_2)
+\bm R(q_2+q_3)
 \begin{bmatrix}L_2\\0\end{bmatrix}
 +
-\bm R(q_1+q_2+q_3)\bm r_{\mathrm{tool}}.
+\bm R(q_2+q_3+q_4)\bm r_{\mathrm{tool}}.
 \end{equation}
 
 \sourcefact TransferMask 的两台机械臂均使用
@@ -188,8 +189,8 @@ L_1=L_2=\qty{101}{\modelunit},
 \]
 
 其中 Joint4 到 EndEffector 为 \(\qty{116}{\modelunit}\)，EndEffector 到承片点为
-\(\qty{41}{\modelunit}\)。固定基座是 \(s_b=\mathrm{const}\) 的特例。Arm1 只增加沿
-\(\bm e_b\) 的一个受约束平移自由度，不是允许基座在平面任意移动。
+\(\qty{41}{\modelunit}\)。固定基座是 \(s_1=\mathrm{const}\) 的特例。Arm1 只增加沿
+\(\bm e_P\) 的一个受约束平移自由度，不是允许基座在平面任意移动。
 
 \subsection{Action Zero 与跨工位切换}
 
@@ -208,20 +209,20 @@ Action Zero 是单个工位局部路径的共同安全起点/终点。它不是�
 \[
 \bm q_{0}^{A}
 =
-\begin{bmatrix}q_{1,0}&q_2^0&q_3^0\end{bmatrix}^{\trans},
+\begin{bmatrix}q_{2,0}&q_3^0&q_4^0\end{bmatrix}^{\trans},
 \quad
 \bm q_{1}^{A}
 =
-\begin{bmatrix}q_{1,1}&q_2^0&q_3^0\end{bmatrix}^{\trans}.
+\begin{bmatrix}q_{2,1}&q_3^0&q_4^0\end{bmatrix}^{\trans}.
 \]
 
 目标 Joint2 先展开到源角附近：
 
 \begin{equation}
 \label{eq:action-zero-angle-delta}
-\Delta q_1
+\Delta q_2
 =
-\operatorname{unwrap}(q_{1,0},q_{1,1})-q_{1,0}.
+\operatorname{unwrap}(q_{2,0},q_{2,1})-q_{2,0}.
 \end{equation}
 
 基座和 Joint2 分别需要
@@ -231,11 +232,11 @@ Action Zero 是单个工位局部路径的共同安全起点/终点。它不是�
 T_b
 =
 T_{b,\mathrm{full}}
-\frac{|s_{b,1}-s_{b,0}|}{L_b},
+\frac{|s_{1,1}-s_{1,0}|}{L_P},
 \qquad
 T_q
 =
-\frac{|\Delta q_1|}{\dot q_{1,\max}},
+\frac{|\Delta q_2|}{\dot q_{2,\max}},
 \qquad
 T=\max(T_b,T_q).
 \end{equation}
@@ -245,13 +246,13 @@ T=\max(T_b,T_q).
 
 \begin{align}
 \label{eq:action-zero-base-motion}
-s_b(t)
-&=(1-\sigma)s_{b,0}+\sigma s_{b,1},\\
+s_1(t)
+&=(1-\sigma)s_{1,0}+\sigma s_{1,1},\\
 \label{eq:action-zero-joint-motion}
-q_1(t)
-&=q_{1,0}+\sigma\Delta q_1,\\
+q_2(t)
+&=q_{2,0}+\sigma\Delta q_2,\\
 \label{eq:action-zero-fixed-joints}
-q_2(t)&=q_2^0,\qquad q_3(t)=q_3^0.
+q_3(t)&=q_3^0,\qquad q_4(t)=q_4^0.
 \end{align}
 
 \sourcefact \code{TransferArm1ActionZeroPlan.TryCreate()} 先验证源/目标 Joint3、Joint4 与
@@ -259,7 +260,7 @@ canonical Action Zero 在容差内，再生成计划；冲突时显式失败，�
 当前场景 Arm1 canonical TCP 半径为 \(\qty{104.7186}{\modelunit}\)，要求负弯折且最小
 幅值 \(150^\circ\)。
 
-保持 \(q_2,q_3\) 固定有三点作用：
+保持 \(q_3,q_4\) 固定有三点作用：
 
 \begin{enumerate}[label=\arabic*)]
   \item 保持统一折叠构型，避免跨工位时换 IK 分支；
@@ -267,7 +268,7 @@ canonical Action Zero 在容差内，再生成计划；冲突时显式失败，�
   \item 到达目标 Action Zero 后再执行局部路径，避免在大范围搬运中同时展开片叉。
 \end{enumerate}
 
-若直接线性插值 \(q_1,q_2,q_3\) 和基座，不仅会破坏 canonical 折叠，还可能在路径未知时
+若直接线性插值 \(q_2,q_3,q_4\) 和基座，不仅会破坏 canonical 折叠，还可能在路径未知时
 放大 TCP 摆动。因此 ``所有关节一起 Lerp''不是通用跨工位规划。
 
 \subsection{工位几何参数化}
@@ -540,7 +541,7 @@ watchdog 的真实墙钟预算、固定帧推进成本、连续重启等待或�
 \endhead
 \bottomrule
 \endfoot
-基座轴 \(\bm p_m(s_b)\) &
+基座轴 \(\bm p_m(s_1)\) &
 \code{TransferBaseAxis} &
 Dock A/B 标定、插值、轴外和范围约束\\
 工位 Marker &
@@ -580,7 +581,7 @@ FK、IK、投影状态、多圈与连续解\\
   \item 检查 Arm1 基座每个样本位于 A--B 轴内，轴外误差不超过容差；
   \item 同 Dock 工位验证基座位移为零，跨 Dock 验证平移和 Joint2 同步；
   \item 验证 constrained Action Zero 全程
-        \(\Delta q_2=\Delta q_3=0\)；
+        \(\Delta q_3=\Delta q_4=0\)；
   \item 对 F01/F02/S03 验证纯 Centered，对 EA/EB 验证三段路径；
   \item 对 Arm2 验证径向段方位不变、回转段半径不变；
   \item 验证正向与反向局部路径端点、TCP 残差、wafer 归属和多循环重复性；

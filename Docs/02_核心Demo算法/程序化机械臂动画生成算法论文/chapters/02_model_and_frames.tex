@@ -6,6 +6,10 @@
 \modelassumption 数学坐标采用经典笛卡尔约定：\(x\) 轴向右、\(y\) 轴向上、逆时针角为正。
 Godot 画布坐标的 \(y\) 轴向下，因此数学角和 Godot 视觉角之间存在符号反转。
 
+\modelassumption PRRR 表示一个平移关节和三个转动关节构成的结构族。基础单臂将平移
+变量锁定为常量；TransferMask Arm1 只激活沿标定导轨的一维平移。平面双轴或 Z 向升降
+仅作为未来扩展，不是当前代码事实。
+
 \modelassumption 所有运动学长度都使用逻辑 model unit。纹理像素宽高、透明留白、
 \code{Sprite2D.Offset} 和视觉缩放不进入运动学方程。Node2D 的逻辑变换不属于纯视觉量，
 父节点非均匀缩放必须被禁止或显式消除。
@@ -14,25 +18,49 @@ Godot 画布坐标的 \(y\) 轴向下，因此数学角和 Godot 视觉角之间
 
 \subsection{构型证明}
 
-\begin{proposition}[当前模型是平面 RRR]
+\begin{proposition}[PRRR 结构族及其固定基座工作模式]
 \label{prop:rrr}
-若三个独立广义坐标分别写入 Joint2、Joint3、Joint4 的局部旋转，且末端位置由两段主连杆
-和一个刚性工具偏移组成，则该机构为固定基座平面 RRR 串联机构。
+本项目采用 P--R--R--R 结构族。若平移变量满足
+\(s_1(t)=s_1^0\) 与 \(\dot{s}_1(t)=0\)，而三个独立转角分别写入 Joint2、Joint3、
+Joint4，则机构处于 P 锁定的固定基座工作模式，其主动运动链为平面 RRR。
 \end{proposition}
 
 \begin{proof}
-源码中三个随时间变化的量均为旋转角，没有独立平移关节变量。Joint3 是 Joint2 的子节点，
-Joint4 是 Joint3 的子节点，第三旋转用于闭合工具姿态。运动学自由度为
-\(\bm q=[q_1,q_2,q_3]^\trans\in\R^3\)，关节类型序列为 \(R\!-\!R\!-\!R\)。
-项目中的 ``P'' 没有对应广义平移变量，故不能把仓库名称解释为标准 PRR 构型。
+基础 \code{ProceduralTransferDemo} 中随时间变化的量均为旋转角，基座位置没有进入
+状态机或路径采样；Joint3 是 Joint2 的子节点，Joint4 是 Joint3 的子节点，第三转动关节
+闭合工具姿态。因此其主动坐标为
+\(\bm q_{\mathrm{fixed}}=[q_2,q_3,q_4]^\trans\in\R^3\)，关节类型序列为
+\(R\!-\!R\!-\!R\)。另一方面，\code{TransferMaskDemo} 的 Arm1 通过
+\code{TransferBaseAxis} 和 \code{Arm1BaseMover} 激活一个沿 Dock A--Dock B 标定轴的
+平移量 \(s_1\)，其坐标为
+\(\bm q_{\mathrm{mobile}}=[s_1,q_2,q_3,q_4]^\trans\)。
+故 P 被锁定不等于 P 不存在；它描述的是同一结构族的不同工作模式。
 \end{proof}
+
+\sourcefact P/R 关节的标准含义和串联链表达遵循机器人学教材中的通用定义
+\cite{siciliano2009robotics,lynch2017modern}；本命题关于“锁定”或“激活”的判断则来自
+当前项目场景和 C\# 状态变量，而不是由仓库名称反推。
 
 \begin{figure}[htbp]
 \centering
-\input{figures/coordinate_frames}
-\caption{平面 RRR 逻辑骨架与主要坐标系示意}
-\label{fig:coordinate-frames}
+\resizebox{\textwidth}{!}{\input{figures/tikz/prrr_configuration_modes}}
+\caption{PRRR 构型及其固定基座、单轴移动基座工作模式}
+\label{fig:prrr-configuration-modes}
 \end{figure}
+
+\Cref{fig:prrr-configuration-modes}(a) 表示结构族；(b) 表示基础单臂中
+\(s_1=s_1^0\) 的工作模式；(c) 表示 TransferMask Arm1 当前实际启用的单轴移动基座。
+未来若设备增加多轴平台，可以把统一接口扩展为
+
+\[
+\bm q_{\mathrm{ext}}
+=
+\begin{bmatrix}
+s_x&s_y&s_z&q_2&q_3&q_4
+\end{bmatrix}^{\trans},
+\]
+
+但该式只是未来扩展接口，不表示当前代码已经启用 X、Y、Z 三向平移。
 
 \subsection{项目术语与标准术语}
 
@@ -45,8 +73,9 @@ Joint4 是 Joint3 的子节点，第三旋转用于闭合工具姿态。运动�
 \toprule
 项目术语 & 标准术语 & 说明\\
 \midrule
-PRRR-Arm & 项目/产品名称 & 不能据此判定关节序列\\
-Joint2/3/4 & Revolute joint 1/2/3 & 编号沿用场景命名\\
+PRRR-Arm & P--R--R--R 结构族及项目名称 &
+名称不能单独判定 P 轴方向、数量或当前是否激活\\
+Joint2/3/4 & Revolute joint 2/3/4 & 编号与本文 \(q_2,q_3,q_4\) 对齐\\
 EndEffector & Tool mounting node & 节点原点不必等于 TCP\\
 PickupLocalOffset & Tool-center offset & 从末端根节点到承片中心\\
 取片点/晶圆中心 & TCP / pickup frame origin & IK 的真实位置目标\\
@@ -59,25 +88,81 @@ Inline & Cartesian insertion segment & 沿工位进出方向的直线段\\
 \subsection{坐标系定义}
 
 \begin{definition}[世界与基座坐标系]
-\(\Sigma_W\) 是论文外部世界坐标；\(\Sigma_0\) 原点在 Joint2，轴方向与 \(\Sigma_W\) 平行。
+\(\Sigma_W\) 是机械世界坐标；\(\Sigma_B\) 原点在 Joint2，轴方向与 \(\Sigma_W\) 平行。
 若基座发生平移或旋转，则通过刚体变换
-\({}^{W}\bm T_0\in SE(2)\) 映射。
+\({}^{W}\bm T_B\in SE(2)\) 映射。
 \end{definition}
 
 \begin{definition}[连杆坐标系]
-\(\Sigma_1,\Sigma_2,\Sigma_3\) 分别固定在三个旋转关节。每个坐标系的局部 \(x\) 轴沿该连杆
+\(\Sigma_2,\Sigma_3,\Sigma_4\) 分别固定在 Joint2、Joint3、Joint4。每个坐标系的局部 \(x\) 轴沿该连杆
 零位方向，局部 \(y\) 轴由右手平面约定确定。
 \end{definition}
 
 \begin{definition}[工具、TCP 与工位坐标系]
-\(\Sigma_T\) 固定在 Tool Mount；\(\Sigma_P\) 原点位于 TCP/wafer 承片中心；
-\(\Sigma_S\) 原点位于工位目标点，\(x_S\) 轴沿工位进出方向。
+\(\Sigma_T\) 固定在 Tool Mount；\(\Sigma_{\mathrm{TCP}}\) 原点位于 TCP/wafer 承片中心；
+\(\Sigma_K\) 原点位于工位目标点，\(x_K\) 轴沿工位进出方向。
 \end{definition}
+
+\begin{definition}[Godot 渲染坐标系]
+\(\Sigma_C\) 是 Godot Canvas 逻辑平面；\(\Sigma_V\) 是根 Viewport 内的观察坐标；
+\(\Sigma_D\) 是窗口经过操作系统缩放后到达显示设备的像素坐标。三者用于渲染，
+不改变机械坐标系中的关节角、连杆长度和 TCP 残差。
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/tikz/coordinate_system_overview}}
+\caption{PRRR 机械臂的机械坐标系、工具坐标系与工位坐标系}
+\label{fig:coordinate-system-overview}
+\end{figure}
+
+\Cref{fig:coordinate-system-overview} 中，\(\Sigma_W\) 和 \(\Sigma_K\) 固定在设备场景；
+\(\Sigma_B\) 在基础单臂与 Arm2 中固定，在 Arm1 中随 \(s_1\) 沿
+\(\mathbf e_P\) 平移；其余关节、工具和 TCP 坐标系随上游关节运动。
 
 \subsection{Godot 到数学坐标的映射}
 
-设数学模型位置为 \(\bm p_M\)，Godot 画布位置为 \(\bm p_G\)，基座画布位置为
-\(\bm c_G\)，逻辑画布比例为 \(\kappa_C>0\)。定义反射矩阵
+\sourcefact 当前 \code{project.godot} 明确设置设计视口为 \(1920\times1080\)，窗口
+\code{borderless=true}；没有显式写入 Stretch Mode、Stretch Aspect、Content Scale
+或机械长度标定。Godot 4.5 的未覆盖默认 Stretch Mode 为 \code{disabled}，
+Stretch Scale 为 \(1.0\)\cite{godot_multiple_resolutions_45,godot_projectsettings_45}。
+
+\begin{table}[htbp]
+\centering
+\caption{当前 Godot 显示配置及其运动学边界}
+\label{tab:godot-display-settings}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.25\textwidth}
+                            >{\raggedright\arraybackslash}p{0.25\textwidth}X}
+\toprule
+配置或场景对象 & 当前事实 & 对运动学的影响\\
+\midrule
+设计视口 & \(1920\times1080\) & 只定义编辑和初始窗口的逻辑设计尺寸\\
+Stretch Mode & 未显式配置；4.5 默认 disabled & 默认无自动拉伸，不进入 FK/IK\\
+Procedural Camera2D & 场景中不存在 & 使用根 Viewport 的默认观察变换\\
+TransferMask Camera2D & 节点位置为 \((800,500)\)，未序列化自定义 zoom/rotation &
+改变 Canvas 的观察范围，不改变 MU 连杆长度\\
+SubViewport & 相关场景未声明 & 当前没有额外离屏视口链\\
+CanvasLayer & UI 使用独立画布层 & UI 屏幕位置不能代替 TCP 坐标\\
+DPI & 无 MU 到毫米的项目标定 & 只影响显示密度和系统缩放\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Node2D 的局部点经父子变换累乘进入 Canvas：
+
+\begin{equation}
+\label{eq:node-to-canvas}
+{}^{C}\widetilde{\bm p}
+=
+{}^{C}\bm T_N\,{}^{N}\widetilde{\bm p}.
+\end{equation}
+
+这里 \({}^{C}\bm T_N\) 对应节点的组合 \code{GlobalTransform}；
+\code{ToGlobal()} 与 \code{ToLocal()} 分别完成正向和逆向转换。CanvasItem 子节点会继承并
+扩展父节点变换\cite{godot_node2d,godot_canvasitem_45}。
+
+Godot Canvas 的 \(y\) 轴向下，而本文机械坐标的 \(y\) 轴向上。设
+\({}^{C}\bm p_B\) 是基座在 Canvas 中的位置，定义反射矩阵
 
 \begin{equation}
 \label{eq:screen-reflection}
@@ -88,32 +173,48 @@ Inline & Cartesian insertion segment & 沿工位进出方向的直线段\\
 \end{bmatrix}.
 \end{equation}
 
-则
+则 Canvas 坐标与机械基座坐标满足
 
 \begin{equation}
 \label{eq:model-to-godot}
-\bm p_G
+{}^{B}\bm p
 =
-\bm c_G+\kappa_C\bm F_y\bm p_M,
+\bm F_y
+\left({}^{C}\bm p-{}^{C}\bm p_B\right),
 \qquad
-\theta_G=-\theta_M.
+q_i^{B}=-q_i^{C}.
 \end{equation}
 
-式 \eqref{eq:model-to-godot} 只描述逻辑画布映射。最终屏幕像素还受到 Viewport、Camera2D、
-窗口拉伸和 DPI 的组合变换 \(\bm V\)：
+式 \eqref{eq:model-to-godot} 只改变原点和轴方向，不是像素或毫米缩放。当前逻辑 Rig
+直接使用 Canvas 数值作为 MU，因此当前比例为 \(1\)；若未来引入工程毫米，应另设可溯源
+标定尺度，不能从纹理或显示器 DPI 反推。
+
+Camera2D 把 Canvas 坐标映射到 Viewport；窗口拉伸和操作系统再把 Viewport 映射到设备：
 
 \begin{equation}
 \label{eq:model-to-screen}
-\bm p_{\mathrm{screen}}
+{}^{D}\widetilde{\bm p}
 =
-\bm V
-\left(
-\bm c_G+\kappa_C\bm F_y\bm p_M
-\right).
+{}^{D}\bm T_V\,
+{}^{V}\bm T_C\,
+{}^{C}\widetilde{\bm p}.
 \end{equation}
 
-因此 ``一个 model unit 等于一个像素''只在 \(\kappa_C=1\)、Camera/Viewport 变换为单位映射
-时成立。运动学不得读取屏幕像素来反推连杆长度。
+\({}^{V}\bm T_C\) 对应 Camera2D / CanvasTransform，
+\({}^{D}\bm T_V\) 汇总 Viewport、Window Stretch 和操作系统显示缩放。
+Camera2D 改变 Viewport 的观察位置而不是机械对象本身
+\cite{godot_camera2d_45,godot_coordinate_systems_45}。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/tikz/godot_coordinate_pipeline}}
+\caption{机械数学坐标到 Godot 画布、视口与设备像素的映射}
+\label{fig:godot-coordinate-pipeline}
+\end{figure}
+
+因此，“一个 MU 与一个窗口像素数值相同”只在 Canvas、Camera、Viewport 和窗口比例均为
+单位映射时成立；“一个 MU 等于一个物理像素”则没有跨显示设备的保证。DPI 是显示密度与
+操作系统缩放问题，不是运动学尺度。运动学不得读取屏幕像素来反推连杆长度。
 
 \subsection{当前逻辑参数}
 
@@ -126,7 +227,7 @@ L_2=\qty{168}{\modelunit},
 \]
 
 \[
-\bm d
+\bm r_{\mathrm{tool}}
 =
 \underbrace{[193,0]^\trans}_{\text{Joint4 到 Tool Mount}}
 +
@@ -144,10 +245,13 @@ L_2=\qty{168}{\modelunit},
 \section{代码映射}
 
 \begin{itemize}
-  \item \code{Joint2.GlobalPosition} 对应 \(\Sigma_0\) 原点；
+  \item \code{Joint2.GlobalPosition} 对应 \(\Sigma_B\) 原点；
+  \item \code{Arm1BaseMover} 与 \code{TransferBaseAxis} 对应移动基座变量 \(s_1\)；
   \item \code{Link1Length/Link2Length} 对应 \(L_1,L_2\)；
-  \item \code{EndEffector.Position + PickupLocalOffset} 对应 \(\bm d\)；
-  \item \code{Joint2/3/4.Rotation} 是 Godot 角，转为本文数学角时取相反数；
+  \item \code{EndEffector.Position + PickupLocalOffset} 对应
+        \(\bm r_{\mathrm{tool}}\)；
+  \item \code{Joint2/3/4.Rotation} 分别对应 \(q_2,q_3,q_4\) 的 Godot 角，
+        转为本文数学角时取相反数；
   \item \code{ToLocal/ToGlobal} 是场景层坐标转换，不替代运动学模型定义；
   \item \code{SingleArmRig.Geometry} 已在实验层把逻辑 Resource 组合为统一几何输入。
 \end{itemize}

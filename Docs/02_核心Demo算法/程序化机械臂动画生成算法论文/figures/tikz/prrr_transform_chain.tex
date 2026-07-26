@@ -1,0 +1,26 @@
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Latex,
+  node distance=6mm,
+  block/.style={rectangle,rounded corners,draw=blue!60!black,fill=blue!5,
+                minimum width=28mm,minimum height=14mm,align=center},
+  arrow/.style={-{Latex[length=1.8mm]},thick}
+]
+  \node[block] (wb) {\({}^{W}\mathbf T_B(s_1)\)\\P 轴与基座标定};
+  \node[block,right=of wb] (b2) {\({}^{B}\mathbf T_2(q_2)\)\\Joint2 回转};
+  \node[block,right=of b2] (j23) {\({}^{2}\mathbf T_3(q_3)\)\\平移 \(l_1\)+回转};
+  \node[block,right=of j23] (j34) {\({}^{3}\mathbf T_4(q_4)\)\\平移 \(l_2\)+回转};
+  \node[block,right=of j34] (j4t) {\({}^{4}\mathbf T_{\mathrm{TCP}}\)\\工具偏移};
+
+  \draw[arrow] (wb)--(b2);
+  \draw[arrow] (b2)--(j23);
+  \draw[arrow] (j23)--(j34);
+  \draw[arrow] (j34)--(j4t);
+
+  \node[draw=green!45!black,fill=green!4,rounded corners,
+        below=9mm of j23,minimum width=98mm,minimum height=11mm,align=center] (result)
+    {\({}^{W}\mathbf T_{\mathrm{TCP}}
+      ={}^{W}\mathbf T_B{}^{B}\mathbf T_2{}^{2}\mathbf T_3
+       {}^{3}\mathbf T_4{}^{4}\mathbf T_{\mathrm{TCP}}\)};
+  \draw[arrow,green!45!black] (j4t.south)|-(result.east);
+\end{tikzpicture}

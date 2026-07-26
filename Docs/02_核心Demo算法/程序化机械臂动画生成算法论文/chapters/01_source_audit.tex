@@ -15,8 +15,9 @@
 \cite{prrr_controller_2026,prrr_procedural_scene_2026}
 \nocite{prrr_kinematics_2026,prrr_arc_profile_2026}
 
-\modelassumption 项目中的 ``PRRR-Arm'' 是仓库名称，不直接等价于标准机器人学中的 PRRR
-关节序列。机构只能由节点层级、独立广义坐标和运动学方程判定。
+\modelassumption ``PRRR-Arm'' 既是仓库名称，也表达项目采用的 P--R--R--R 结构族；
+但名称本身不能证明 P 轴的实际方向、数量和当前是否激活。本文仍以节点层级、独立广义
+坐标和运动学方程判定每个 Demo 的具体工作模式。
 
 \section{推导}
 
@@ -67,7 +68,7 @@ Cartesian 段在 \code{ApplyPose()} 中继续执行
 \rightarrow
 \texttt{SolveContinuousIk}
 \rightarrow
-(q_1,q_2,q_3)
+(q_2,q_3,q_4)
 \rightarrow
 \texttt{Joint.Rotation}.
 \end{equation}
@@ -88,9 +89,10 @@ Cartesian 段在 \code{ApplyPose()} 中继续执行
 \text{TCP}.
 \]
 
-三个 Joint 节点均由 \code{Rotation} 驱动；没有任何一个关节位移作为独立伸缩变量。
+三个 Joint 节点均由 \code{Rotation} 驱动；基础 Demo 没有把底座平移作为运行状态。
 Joint3、Joint4 的局部位置给出两段主连杆长度，逆运动学使用二连杆余弦定理求腕点，再由
-第三旋转关节闭合工具姿态。因此当前单臂是固定基座平面 RRR 串联机构，详细证明见
+第三旋转关节闭合工具姿态。因此当前单臂是 PRRR 结构族中 P 关节锁定的工作模式，
+其主动运动链为固定基座平面 RRR；这不表示结构族中不存在 P 关节。详细证明见
 \cref{chap:model-frames,chap:kinematics}。
 
 \subsection{路径构建事实}

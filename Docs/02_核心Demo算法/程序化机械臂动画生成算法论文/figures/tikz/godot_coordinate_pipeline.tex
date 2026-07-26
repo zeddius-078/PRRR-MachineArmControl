@@ -1,0 +1,45 @@
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Latex,
+  node distance=8mm and 11mm,
+  mech/.style={rectangle,rounded corners,draw=blue!65!black,fill=blue!5,
+               minimum width=38mm,minimum height=15mm,align=center},
+  godot/.style={rectangle,rounded corners,draw=orange!80!black,fill=orange!6,
+                minimum width=38mm,minimum height=15mm,align=center},
+  display/.style={rectangle,rounded corners,draw=gray!70!black,fill=gray!8,
+                  minimum width=38mm,minimum height=15mm,align=center},
+  ui/.style={rectangle,rounded corners,dashed,draw=purple!70!black,fill=purple!4,
+             minimum width=38mm,minimum height=12mm,align=center},
+  arrow/.style={-{Latex[length=2.1mm]},thick},
+  viewonly/.style={-{Latex[length=2.1mm]},thick,dashed,red!70!black}
+]
+  \node[mech] (world) {机械数学空间 \(\Sigma_W,\Sigma_B\)\\
+    \(x\) 向右，\(y\) 向上，MU};
+  \node[godot,right=of world] (canvas) {Node2D / Canvas \(\Sigma_C\)\\
+    父子 \code{Transform2D}\\\(y\) 向下};
+  \node[godot,right=of canvas] (camera) {Camera2D\\
+    \({}^{V}\mathbf T_C\)\\平移、缩放、旋转观察};
+
+  \node[display,below=13mm of camera] (viewport) {根 Window / Viewport \(\Sigma_V\)\\
+    设计尺寸 \(1920\times1080\)};
+  \node[display,left=of viewport] (stretch) {Window Stretch\\
+    当前未显式配置\\Godot 4.5 默认 disabled};
+  \node[display,left=of stretch] (device) {设备输出 \(\Sigma_D\)\\
+    窗口像素、OS 缩放、DPI};
+
+  \draw[arrow] (world)--node[above]{反射与基座原点}(canvas);
+  \draw[viewonly] (canvas)--node[above]{只改变观察}(camera);
+  \draw[arrow] (camera)--(viewport);
+  \draw[arrow] (viewport)--(stretch);
+  \draw[arrow] (stretch)--(device);
+
+  \node[ui,below=13mm of canvas] (ui) {CanvasLayer / Control UI\\
+    独立画布层，不作为 TCP 坐标};
+  \draw[arrow,purple!70!black] (canvas)--(ui);
+  \draw[arrow,purple!70!black] (ui)--(stretch);
+
+  \node[draw=red!70!black,fill=red!4,rounded corners,align=center,
+        below=7mm of stretch,minimum width=78mm] (boundary)
+    {显示变换不得回写为 \(l_1,l_2,\mathbf r_{\mathrm{tool}}\)；\\
+     DPI 不是 MU 到毫米的机械标定};
+\end{tikzpicture}

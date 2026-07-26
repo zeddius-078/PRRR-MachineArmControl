@@ -6,24 +6,27 @@
 
 \section{机构与末端术语}
 
-\subsection{RRR 与 PRR}
+\subsection{PRRR、P 锁定与主动 RRR 链}
 
 \textbf{正式定义：}
-R 表示旋转关节（revolute joint），P 表示移动关节（prismatic joint）。
-平面 RRR 机构有三个独立旋转广义坐标；PRR 则有一个独立平移量和两个旋转量。
+R 表示转动关节（revolute joint），P 表示移动关节（prismatic joint）。
+PRRR 结构族包含一个平移关节和三个转动关节；当 P 满足
+\(s_1(t)=s_1^0\) 时，主动运动链退化为 RRR，但 P 仍是结构定义的一部分。
 
 \textbf{直观理解：}
-判断机构不能只看项目名字，而要看代码究竟在改变 ``角度''还是 ``直线位移''。
+判断一个工作模式，既要看结构定义，也要看代码当前究竟在改变“角度”还是“直线位移”。
+基础 Demo 把底座停在固定位置，Arm1 工程 Demo 才沿 Dock A--B 轴移动。
 
 \textbf{与动画的关系：}
-RRR 通过旋转组合产生末端位移；若错误地当作 PRR，会把视觉上的 ``伸出''误解为真实伸缩
-关节，导致公式、速度和工作空间全部错误。
+基础模式通过三个转角组合产生末端伸出；Arm1 跨 Dock 时才使用真实 P 轴平移。
+若把视觉上的径向伸出误解为 P 轴伸缩，会导致公式、速度和工作空间全部错误。
 
 \textbf{代码映射：}
-\code{Joint2.Rotation}、\code{Joint3.Rotation}、\code{Joint4.Rotation}。
+\code{Joint2/3/4.Rotation} 对应 \(q_2,q_3,q_4\)；
+\code{TransferBaseAxis} 与 \code{Arm1BaseMover} 对应 \(s_1\)。
 
 \textbf{常见误解：}
-``PRRR-Arm''是项目名称，不是当前控制器构型的数学证明。
+项目名表达结构族，但不能单独证明 P 轴方向、数量或某个 Demo 是否激活 P。
 
 \subsection{Joint、Link 与逻辑骨架}
 
@@ -117,6 +120,65 @@ Visual Kit 是封装一套机械臂视觉素材，以及
 
 \textbf{常见误解：}
 Visual Kit 不是运动学模型，也不能用图片像素自动决定真实连杆长度。
+
+\section{Godot 坐标与显示术语}
+
+\subsection{World、Canvas 与 Node2D}
+
+\textbf{正式定义：}
+World 是本文机械对象共用的场地参考；Canvas 是 Godot 绘制二维
+\code{CanvasItem} 的逻辑平面；Node2D 的父子 \code{Transform2D} 把局部点累积到 Canvas。
+
+\textbf{直观理解：}
+World 像设备总装图上的统一场地，Canvas 像 Godot 的二维绘图纸，Node2D 则是绘图纸上
+可以带着子零件一起移动和旋转的局部坐标夹具。
+
+\textbf{与动画的关系：}
+关节角和逻辑长度先决定机械姿态，Node2D 再把该姿态传播到视觉子节点。
+
+\textbf{代码映射：}
+\code{Node2D.GlobalTransform}、\code{ToGlobal()}、\code{ToLocal()}。
+
+\textbf{常见误解：}
+Canvas 坐标数值可以与 MU 相同，但它不是自动标定后的毫米。
+
+\subsection{Viewport 与 Camera2D}
+
+\textbf{正式定义：}
+Viewport 是 Godot 接收并渲染 Canvas 内容的观察区域；Camera2D 改变该 Viewport 的
+Canvas 观察变换。
+
+\textbf{直观理解：}
+机械臂和工位留在原地，Camera2D 像摄影机移动或变焦，只改变观众看到的范围。
+
+\textbf{与动画的关系：}
+相机缩放会改变屏幕上的视觉尺寸，但不应改变 FK、IK、TCP 或工位 Marker 的机械关系。
+
+\textbf{代码映射：}
+\code{transfer_mask_demo.tscn} 的 \code{Camera2D}；基础 Procedural 场景未声明 Camera2D。
+
+\textbf{常见误解：}
+Camera2D 缩放不是修改机械臂连杆长度。
+
+\subsection{Window Stretch 与 DPI}
+
+\textbf{正式定义：}
+Window Stretch 规定逻辑 Viewport 如何适配窗口；DPI 描述显示密度及操作系统的显示缩放
+环境。当前项目没有用 DPI 建立 MU 到物理长度的标定。
+
+\textbf{直观理解：}
+Stretch 像把同一张图适配到不同大小的窗口，DPI 像屏幕一英寸能排多少显示点；两者都不
+等于机械尺上的毫米刻度。
+
+\textbf{与动画的关系：}
+它们可能改变机械臂在屏幕上看起来有多大，但不应改变动作路径和关节姿态。
+
+\textbf{代码映射：}
+\code{project.godot} 当前设计视口为 \(1920\times1080\)，未显式覆盖 Stretch Mode。
+
+\textbf{常见误解：}
+“一 MU 与一个窗口像素数值相同”只在单位观察和缩放条件下成立，不能推广为“一 MU 恒等于
+一个物理像素”或“一 MU 等于一毫米”。
 
 \section{工程系统术语}
 
@@ -232,7 +294,7 @@ IK 有解不等于解满足关节限位，也不等于轨迹连续。
 \subsection{正弯折/负弯折分支}
 
 \textbf{正式定义：}
-二连杆余弦定理产生 \(q_2\) 的两个符号分支，本文称正弯折和负弯折。
+二连杆余弦定理产生中间转角 \(q_3\) 的两个符号分支，本文称正弯折和负弯折。
 
 \textbf{直观理解：}
 同一个末端位置，手肘可以朝两侧弯。
@@ -244,7 +306,7 @@ IK 有解不等于解满足关节限位，也不等于轨迹连续。
 \code{PhysicalBendSign()}、\code{preferredBendSign}。
 
 \textbf{常见误解：}
-多圈角中 \(q_2\) 的数值正负不一定等于物理弯折侧，应看 \(\sin q_2\)。
+多圈角中 \(q_3\) 的数值正负不一定等于物理弯折侧，应看 \(\sin q_3\)。
 
 \subsection{多圈等价解与角度展开}
 
@@ -290,9 +352,9 @@ wafer 吸走。
 \textbf{正式定义：}
 雅可比矩阵降秩的姿态。在当前平面 RRR 位姿映射中，
 \[
-  \det\bm J=L_1L_2\sin q_2,
+  \det\bm J_R=L_1L_2\sin q_3,
 \]
-所以 \(q_2=k\pi\) 为奇异位形。
+所以 \(q_3=k\pi\) 为奇异位形。
 
 \textbf{直观理解：}
 机械臂伸直或完全折叠时，某些方向上的末端小运动需要非常大的关节角变化。
@@ -306,10 +368,11 @@ TCP 轨迹可能看起来平滑，但关节会突然高速转动、抖动或换�
 \textbf{常见误解：}
 减速只能降低通过风险，不能自动恢复丢失的自由度。
 
-\subsection{\texorpdfstring{\(|\sin q_2|\)}{|sin q2|} 与最小奇异值}
+\subsection{\texorpdfstring{\(|\sin q_3|\)}{|sin q3|} 与最小奇异值}
 
 \textbf{正式定义：}
-\(\mu=|\sin q_2|\) 是当前二连杆腕点的轻量奇异度；\(\sigma_{\min}(\bar{\bm J})\) 是尺度
+\(\mu=|\sin q_3|\) 是当前二连杆腕点的轻量奇异度；
+\(\sigma_{\min}(\bar{\bm J}_R)\) 是尺度
 归一化雅可比最小奇异值。
 
 \textbf{直观理解：}

@@ -88,6 +88,26 @@
 必须与 TCP、姿态、IK 状态验收解耦。&
 在 Acquire/Release 事件前检查残差与求解状态。\\
 
+\code{PlanarArmKinematics.Forward()}、\code{ComputeEndEffectorPosition()} &
+按 \(q_2,q_3,q_4\)、两段逻辑长度和 \code{ToolLocalOffset} 计算 TCP。&
+共享内核字段 \code{Theta1/2/3} 是链序号，论文符号与项目 Joint2/3/4 对齐。&
+用随机姿态和场景 Marker 做 FK 残差对照。\\
+
+\code{ToolLocalOffset}、\code{PickupGlobalPosition} &
+分别表示 Joint4 到 TCP 的局部偏移和当前承片点全局位置。&
+不能用 EndEffector 纹理宽度或 Sprite 中心替代。&
+验证腕点反算和非零工具偏移。\\
+
+\code{Node2D.GlobalTransform}、\code{ToLocal/ToGlobal} &
+完成 Node2D 父子局部坐标到 Canvas 的变换。&
+Camera2D、Viewport 和 DPI 属于后续显示链，不改变运动学参数。&
+改变观察变换并检查 FK 数值保持不变。\\
+
+\code{TransferBaseAxis} &
+由 Dock A/B 建立一维 P 轴，检查水平性、轴外误差和行程范围。&
+当前只支持一个受约束水平轴，不表示 X/Y/Z 多轴平台。&
+验证 \(s_1=0,L_P\) 端点和轴外拒绝。\\
+
 \code{TransferStationMotionPlanner} &
 TransferMask Arm1 的独立三次 Radial/Transition/Inline 规划器和 96 点 LUT。&
 复用分段思想与运动学内核，但未共用最新五次规划器。&

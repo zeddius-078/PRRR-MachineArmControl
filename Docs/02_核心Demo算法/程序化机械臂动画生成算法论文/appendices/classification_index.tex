@@ -18,7 +18,7 @@
 \endhead
 \bottomrule
 \endfoot
-单臂机构为固定基座平面 RRR &
+基础单臂为 P 锁定的 PRRR 工作模式，主动链为固定基座 RRR &
 Joint2/3/4 均写 \code{Rotation}；IK 使用二连杆腕点加第三工具旋转\\
 TCP 是承片中心 &
 \code{ToolLocalOffset()} 合并 EndEffector 安装偏移和 \code{PickupLocalOffset}\\
@@ -74,7 +74,7 @@ model unit 为逻辑长度 &
 逻辑骨架独立于图片 &
 纹理边界、透明留白和 Sprite Offset 不进入运动学\\
 工具偏移是刚性向量 &
-允许二维 \([d_x,d_y]^\trans\)，不假设必须水平\\
+允许二维 \([r_x,r_y]^\trans\)，不假设必须水平\\
 动作前后静止 &
 用于分析时间律端点导数；不代表中间段边界全部停车\\
 TransferMask 是程序化仿真 &

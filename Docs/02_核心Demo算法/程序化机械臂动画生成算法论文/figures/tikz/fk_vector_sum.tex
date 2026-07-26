@@ -1,0 +1,35 @@
+\begin{tikzpicture}[
+  font=\small,
+  >=Latex,
+  axis/.style={-{Latex[length=1.8mm]},thick},
+  vector/.style={-{Latex[length=2mm]},line width=1.25pt},
+  joint/.style={circle,draw=black,fill=white,minimum size=4.5mm,inner sep=0pt}
+]
+  \coordinate (W) at (0,0);
+  \coordinate (B) at (2.1,0.7);
+  \coordinate (J3) at (5.0,2.55);
+  \coordinate (J4) at (8.1,1.75);
+  \coordinate (TCP) at (10.7,3.0);
+
+  \draw[axis] (W)--++(1.2,0) node[right]{\(x_W\)};
+  \draw[axis] (W)--++(0,1.2) node[above]{\(y_W\)};
+  \draw[vector,red!70!black] (W)--(B)
+    node[midway,below]{\(\mathbf p_B(s_1)\)};
+  \draw[vector,blue!60!black] (B)--(J3)
+    node[pos=0.46,above left]{\(\mathbf R(q_2)[l_1,0]^\trans\)};
+  \draw[vector,blue!60!black] (J3)--(J4)
+    node[midway,above=3pt]{\(\mathbf R(q_2+q_3)[l_2,0]^\trans\)};
+  \draw[vector,green!45!black] (J4)--(TCP)
+    node[midway,below right]{\(\mathbf R(\phi)\mathbf r_{\mathrm{tool}}\)};
+  \draw[vector,dashed,black] (W)--(TCP)
+    node[pos=0.32,below=2pt]{\(\mathbf p_{\mathrm{TCP}}\)};
+
+  \node[joint] at (B) {};
+  \node[joint] at (J3) {};
+  \node[joint] at (J4) {};
+  \node[joint,fill=green!20] at (TCP) {};
+  \node[below] at (B) {Joint2};
+  \node[above] at (J3) {Joint3};
+  \node[below] at (J4) {Joint4};
+  \node[above] at (TCP) {TCP};
+\end{tikzpicture}

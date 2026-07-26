@@ -117,7 +117,7 @@ B_y'(\xi),B_x'(\xi)
 \subsection{在线 IK 的帧率依赖}
 
 \sourcefact 对 Cartesian 段，\code{ApplyPose()} 在每个显示帧调用 \code{SolveIk()}。
-\code{SolveContinuousIk()} 以当前 \((q_1,q_2,q_3)\) 为参考，在两个物理弯折分支和多圈表示
+\code{SolveContinuousIk()} 以当前 \((q_2,q_3,q_4)\) 为参考，在两个物理弯折分支和多圈表示
 中贪心选择最近候选。
 
 因此路径规划阶段的采样验证和播放阶段的 IK 不是同一条预存关节数组。较大 \(\Delta t_k\)
@@ -257,9 +257,9 @@ Extend 到达终点即切换 \code{\_carryingWafer}；Dwell 默认停留
 \sourcefact 保存关节姿态的段直接写
 
 \[
-\texttt{Joint2.Rotation}=q_1^G,\quad
-\texttt{Joint3.Rotation}=q_2^G,\quad
-\texttt{Joint4.Rotation}=q_3^G.
+\texttt{Joint2.Rotation}=q_2^G,\quad
+\texttt{Joint3.Rotation}=q_3^G,\quad
+\texttt{Joint4.Rotation}=q_4^G.
 \]
 
 Cartesian 段先求 IK 再写入同一组节点。Node2D 父子变换将姿态传播到 EndEffector 与 TCP

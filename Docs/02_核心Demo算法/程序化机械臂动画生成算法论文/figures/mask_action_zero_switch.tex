@@ -9,15 +9,15 @@
 ]
   \node[box] (source) {源工位\\Station Pose};
   \node[box,right=of source] (retract) {反向局部路径\\Inline/Transition/Radial};
-  \node[az,right=of retract] (az0) {Source Action Zero\\\(s_{b,0},q_{1,0},q_2^0,q_3^0\)};
-  \node[az,below=13mm of az0] (az1) {Target Action Zero\\\(s_{b,1},q_{1,1},q_2^0,q_3^0\)};
+  \node[az,right=of retract] (az0) {Source Action Zero\\\(s_{1,0},q_{2,0},q_3^0,q_4^0\)};
+  \node[az,below=13mm of az0] (az1) {Target Action Zero\\\(s_{1,1},q_{2,1},q_3^0,q_4^0\)};
   \node[box,left=of az1] (extend) {正向局部路径\\Radial/Transition/Inline};
   \node[box,left=of extend] (target) {目标工位\\Station Pose};
 
   \draw[arrow] (source)--(retract);
   \draw[arrow] (retract)--(az0);
   \draw[arrow] (az0)--node[right,align=left]
-    {\(s_b,q_1\) 同步\\\(q_2,q_3\) 固定}(az1);
+    {\(s_1,q_2\) 同步\\\(q_3,q_4\) 固定}(az1);
   \draw[arrow] (az1)--(extend);
   \draw[arrow] (extend)--(target);
 

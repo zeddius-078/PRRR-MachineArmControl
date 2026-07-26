@@ -14,7 +14,7 @@
 
   \draw[gray!70,line width=1.2pt] (0,-0.45)--(5.2,-0.45);
   \draw[<->,orange!80!black,line width=1.2pt] (0,-0.9)--($(B)+(0,-0.9)$)
-    node[midway,below]{基座平移 \(s_b\)};
+    node[midway,below]{基座平移 \(s_1\)};
   \node[draw,fill=gray!12,minimum width=14mm,minimum height=6mm] at (B) {};
 
   \draw[link] (B)--(J2)--(J3);
@@ -28,13 +28,13 @@
   \draw[frame,red!70!black] (O)--++(0,1.2) node[above]{\(y_W\)};
   \node[below left] at (O) {\(\Sigma_W\)};
 
-  \draw[frame,purple!70!black] (B)--++(1.1,0) node[right]{\(x_0\)};
-  \draw[frame,purple!70!black] (B)--++(0,1.1) node[above]{\(y_0\)};
-  \node[below] at (B) {\(\bm p_b(s_b)\)};
+  \draw[frame,purple!70!black] (B)--++(1.1,0) node[right]{\(x_B\)};
+  \draw[frame,purple!70!black] (B)--++(0,1.1) node[above]{\(y_B\)};
+  \node[below] at (B) {\(\bm p_B(s_1)\)};
 
   \draw[->,orange!80!black] ($(B)+(0.75,0)$)
     arc[start angle=0,end angle=38,radius=0.75];
-  \node[orange!80!black] at ($(B)+(1.0,0.45)$) {\(q_1\)};
+  \node[orange!80!black] at ($(B)+(1.0,0.45)$) {\(q_2\)};
   \node[blue!55!black] at (5.0,1.0) {\(L_1\)};
   \node[blue!55!black] at (6.9,1.45) {\(L_2\)};
   \node[green!45!black] at (8.6,1.55) {\(\bm r_{\mathrm{tool}}\)};

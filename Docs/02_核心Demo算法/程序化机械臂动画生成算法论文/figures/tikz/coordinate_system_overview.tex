@@ -1,0 +1,88 @@
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Latex,
+  joint/.style={circle,draw=black,fill=white,minimum size=4.5mm,inner sep=0pt},
+  link/.style={line width=2.5pt,draw=blue!58!black},
+  tool/.style={line width=2pt,draw=green!45!black},
+  axis/.style={-{Latex[length=1.5mm]},line width=0.8pt},
+  vector/.style={-{Latex[length=2mm]},line width=1pt},
+  rail/.style={line width=1.2pt,draw=gray!70}
+]
+  \coordinate (W) at (0.1,0);
+  \coordinate (DA) at (1.45,0.90);
+  \coordinate (B) at (4.0,1.15);
+  \coordinate (DB) at (5.35,0.90);
+  \coordinate (J3) at (7.0,3.45);
+  \coordinate (J4) at (10.15,2.75);
+  \coordinate (T) at (11.25,3.12);
+  \coordinate (TCP) at (13.0,3.82);
+  \coordinate (K) at (14.85,3.82);
+
+  % 世界坐标系、导轨和移动基座。
+  \draw[axis,black] (W)--++(1.05,0) node[right]{\(x_W\)};
+  \draw[axis,black] (W)--++(0,1.05) node[above]{\(y_W\)};
+  \node[below left] at (W) {\(\Sigma_W\)};
+  \draw[rail] (1.10,0.78)--(5.65,0.78);
+  \draw[dashed,gray] ($(DA)+(0,-0.12)$)--++(0,0.48);
+  \draw[dashed,gray] ($(DB)+(0,-0.12)$)--++(0,0.48);
+  \node[above=2mm] at (DA) {Dock A};
+  \node[above=2mm] at (DB) {Dock B};
+  \draw[vector,orange!85!black,<->] ($(DA)+(0,-0.58)$)--($(B)+(0,-0.58)$)
+    node[midway,below=2pt,fill=white,inner sep=1pt]{\(s_1\mathbf e_P\)};
+  \node[draw,fill=gray!12,minimum width=13mm,minimum height=6mm] at (B) {};
+  \draw[vector,red!70!black,dashed] (W)--(B)
+    node[pos=0.43,above=1pt,fill=white,inner sep=1pt]{\(\mathbf p_B\)};
+
+  % 串联转动链、工具和承片点。
+  \draw[link] (B)--(J3)--(J4);
+  \draw[tool] (J4)--(T)--(TCP);
+  \node[joint] at (B) {};
+  \node[joint] at (J3) {};
+  \node[joint] at (J4) {};
+  \node[joint,fill=green!12] at (T) {};
+  \node[joint,fill=green!24] at (TCP) {};
+  \node[draw=purple!65!black,fill=purple!5,minimum width=9mm,minimum height=18mm]
+    at (K) {工位};
+
+  % 关键长度和位置向量。
+  \node[blue!60!black,above left] at ($(B)!0.5!(J3)$) {\(l_1\)};
+  \node[blue!60!black,above] at ($(J3)!0.5!(J4)$) {\(l_2\)};
+  \draw[vector,green!45!black] (J4)--(TCP)
+    node[midway,below=4pt,fill=white,inner sep=1pt]{\(\mathbf r_{\mathrm{tool}}\)};
+  \draw[vector,black,dashed] (W)--(TCP)
+    node[pos=0.70,below=2pt]{\(\mathbf p_{\mathrm{TCP}}\)};
+  \draw[vector,purple!70!black] (TCP)--(K) node[midway,above]{对位};
+
+  % 基座、关节和工具随动坐标系。
+  \draw[axis,red!70!black] (B)--++(0.72,0) node[right]{\(x_B\)};
+  \draw[axis,red!70!black] (B)--++(0,0.72) node[above]{\(y_B\)};
+  \node[below=4mm] at (B) {\(\Sigma_B,\Sigma_2\)};
+
+  \draw[axis,orange!85!black,rotate around={-12:(J3)}]
+    (J3)--++(0.85,0) node[right]{\(x_3\)};
+  \draw[axis,orange!85!black,rotate around={-12:(J3)}]
+    (J3)--++(0,0.75) node[above]{\(y_3\)};
+  \node[above=4mm] at (J3) {\(\Sigma_3\)};
+
+  \draw[axis,teal!70!black,rotate around={20:(J4)}]
+    (J4)--++(0.82,0) node[right]{\(x_4\)};
+  \draw[axis,teal!70!black,rotate around={20:(J4)}]
+    (J4)--++(0,0.72) node[above]{\(y_4\)};
+  \node[below=3mm] at (J4) {\(\Sigma_4\)};
+
+  \draw[axis,green!45!black,rotate around={20:(T)}]
+    (T)--++(0.70,0) node[right]{\(x_T\)};
+  \draw[axis,green!45!black,rotate around={20:(T)}]
+    (T)--++(0,0.60) node[above]{\(y_T\)};
+  \node[below=3mm] at (T) {\(\Sigma_T\)};
+  \node[above=2mm] at (TCP) {\(\Sigma_{\mathrm{TCP}}\)};
+
+  % 工位坐标系。
+  \draw[axis,purple!70!black] (K)--++(0.95,0) node[right]{\(\mathbf e_m\)};
+  \draw[axis,purple!70!black] (K)--++(0,0.85) node[above]{\(\mathbf e_t\)};
+  \node[below=2mm] at (K) {\(\Sigma_K\)};
+
+  \node[orange!85!black,fill=white,inner sep=1pt] at (4.58,2.10) {\(q_2\)};
+  \node[orange!85!black,fill=white,inner sep=1pt] at (7.82,3.07) {\(q_3\)};
+  \node[orange!85!black,fill=white,inner sep=1pt] at (10.72,2.38) {\(q_4\)};
+\end{tikzpicture}

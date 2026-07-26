@@ -3,17 +3,23 @@
 
 \section{本章假设}
 
-\modelassumption 本章全部公式在数学基座坐标系 \(\Sigma_0\) 中推导；\(y\) 轴向上、逆时针
-为正。写回 Godot 前按式 \eqref{eq:model-to-godot} 转换角度符号。
+\modelassumption 本章在机械世界坐标系 \(\Sigma_W\) 中给出统一 PRRR 公式，并在
+\(\Sigma_B\) 中讨论固定基座退化形式；\(y\) 轴向上、逆时针为正。写回 Godot 前按
+式 \eqref{eq:model-to-godot} 转换原点、\(y\) 轴和角度符号。
 
-\modelassumption \(L_1>0,L_2>0\)，工具偏移 \(\bm d=[d_x,d_y]^\trans\) 为刚性常量。
+\modelassumption \(L_1>0,L_2>0\)，工具偏移
+\(\bm r_{\mathrm{tool}}=[r_x,r_y]^\trans\) 为 Joint4 到 TCP 的刚性局部向量。
 工具姿态 \(\phi\) 按 \(2\pi\) 周期等价，但用于动画的关节角保持连续展开值。
+
+\modelassumption P 轴是由单位向量 \(\bm e_P\) 标定的直线。
+基础单臂满足 \(s_1=s_1^0\)，TransferMask Arm1 才在有限行程内改变 \(s_1\)。
 
 \section{推导}
 
 \subsection{齐次变换}
 
-定义平面旋转与齐次平移：
+齐次变换解决的问题是：把“子坐标系中的点”统一转换到“父坐标系中”。先定义二维旋转和
+带平移的齐次变换
 
 \begin{equation}
 \label{eq:rotation2d}
@@ -23,105 +29,172 @@
 \sin\theta& \cos\theta
 \end{bmatrix},
 \qquad
-\bm H(\bm R,\bm p)=
+\bm T(\theta,d_x,d_y)=
 \begin{bmatrix}
-\bm R&\bm p\\
-\bm 0^\trans&1
+\cos\theta&-\sin\theta&d_x\\
+\sin\theta& \cos\theta&d_y\\
+0&0&1
 \end{bmatrix}.
 \end{equation}
 
-从 Joint2 依次到 TCP 的变换取为
+\begin{figure}[htbp]
+\centering
+\resizebox{0.78\textwidth}{!}{\input{figures/tikz/se2_single_transform}}
+\caption{二维齐次变换中旋转与平移的几何意义}
+\label{fig:se2-single-transform}
+\end{figure}
+
+\Cref{fig:se2-single-transform} 中，\(\bm d=[d_x,d_y]^\trans\) 只移动子坐标原点，
+\(\bm R(\theta)\) 决定子坐标轴相对父坐标轴的方向。对齐次点
+\({}^{B}\widetilde{\bm p}\)，有
+\({}^{A}\widetilde{\bm p}=\bm T(\theta,d_x,d_y){}^{B}\widetilde{\bm p}\)。
+
+基座沿标定轴的位置定义为
+
+\begin{equation}
+\label{eq:base-prismatic-position}
+\bm p_B(s_1)
+=
+\bm p_B^0+s_1\bm e_P,
+\qquad
+\|\bm e_P\|_2=1.
+\end{equation}
+
+从机械世界依次到 TCP 的单步变换为
 
 \begin{align}
 \label{eq:t01}
-{}^0\bm T_1
+{}^W\bm T_B(s_1)
 &=
-\bm H\!\left(
-\bm R(q_1),
-\bm R(q_1)
-\begin{bmatrix}L_1\\0\end{bmatrix}
-\right),\\
-{}^1\bm T_2
-&=
-\bm H\!\left(
-\bm R(q_2),
-\bm R(q_2)
-\begin{bmatrix}L_2\\0\end{bmatrix}
-\right),\\
+\begin{bmatrix}
+\bm I_2&\bm p_B(s_1)\\
+\bm 0^\trans&1
+\end{bmatrix},\\
+{}^B\bm T_2
+&=\bm T(q_2,0,0),\\
 {}^2\bm T_3
-&=
-\bm H\!\left(\bm R(q_3),\bm 0\right),\\
-{}^3\bm T_P
-&=
-\bm H\!\left(\bm I,\bm d\right).
+&=\bm T(q_3,L_1,0),\\
+{}^3\bm T_4
+&=\bm T(q_4,L_2,0),\\
+{}^4\bm T_{\mathrm{TCP}}
+&=\bm T(0,r_x,r_y).
 \end{align}
 
 完整变换为
 
 \begin{equation}
 \label{eq:full-transform}
-{}^0\bm T_P
+{}^W\bm T_{\mathrm{TCP}}
 =
-{}^0\bm T_1\,
-{}^1\bm T_2\,
+{}^W\bm T_B\,
+{}^B\bm T_2\,
 {}^2\bm T_3\,
-{}^3\bm T_P.
+{}^3\bm T_4\,
+{}^4\bm T_{\mathrm{TCP}}.
 \end{equation}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/tikz/prrr_transform_chain}}
+\caption{PRRR 机械臂从基座平移到 TCP 的齐次变换链}
+\label{fig:prrr-transform-chain}
+\end{figure}
+
+式 \eqref{eq:full-transform} 的乘法顺序与 Node2D 父子链一致：先确定基座，再依次叠加
+Joint2、Joint3、Joint4 和工具偏移。矩阵写在左侧并不表示动画按五个阶段执行；它只表示
+同一时刻各局部坐标之间的空间关系\cite{siciliano2009robotics,lynch2017modern}。
+采用齐次变换组织晶圆搬运机器人关节坐标和末端位姿，也是相关运动学研究中的常见做法
+\cite{zhu2021wafer_kinematics}；本文公式仍以当前节点链和代码参数为最终事实来源。
 
 \subsection{正运动学}
 
 记
 
 \[
-q_{12}=q_1+q_2,
+q_{23}=q_2+q_3,
 \qquad
-\phi=q_1+q_2+q_3.
+\phi=q_2+q_3+q_4.
 \]
 
-展开式 \eqref{eq:full-transform} 得 TCP 位置：
+正运动学回答“已知基座位置和三个关节角，TCP 在哪里”。展开式
+\eqref{eq:full-transform}，得到机械世界中的 TCP 位置：
 
 \begin{equation}
 \label{eq:fk-general}
-\bm p=
-\begin{bmatrix}
-L_1\cos q_1+L_2\cos q_{12}\\
-L_1\sin q_1+L_2\sin q_{12}
-\end{bmatrix}
+\bm p_{\mathrm{TCP}}
+=
+\bm p_B(s_1)
 +
-\bm R(\phi)\bm d.
+\bm R(q_2)
+\begin{bmatrix}L_1\\0\end{bmatrix}
++
+\bm R(q_{23})
+\begin{bmatrix}L_2\\0\end{bmatrix}
++
+\bm R(\phi)\bm r_{\mathrm{tool}}.
 \end{equation}
 
-即
+式中 \(s_1,L_1,L_2,r_x,r_y\) 的单位为 MU，角度单位为 rad。其机械含义是：从基座位置
+出发，依次加上第一主臂向量、第二主臂向量和已经旋转到工具全局方向的 TCP 偏移。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.90\textwidth}{!}{\input{figures/tikz/fk_vector_sum}}
+\caption{PRRR 正运动学的向量逐段叠加}
+\label{fig:fk-vector-sum}
+\end{figure}
+
+若 \(\bm p_B(s_1)=[p_{B,x},p_{B,y}]^\trans\)，则标量形式为
 
 \begin{align}
 \label{eq:fk-x}
-x&=L_1\cos q_1+L_2\cos q_{12}
-  +d_x\cos\phi-d_y\sin\phi,\\
+x&=p_{B,x}+L_1\cos q_2+L_2\cos q_{23}
+  +r_x\cos\phi-r_y\sin\phi,\\
 \label{eq:fk-y}
-y&=L_1\sin q_1+L_2\sin q_{12}
-  +d_x\sin\phi+d_y\cos\phi.
+y&=p_{B,y}+L_1\sin q_2+L_2\sin q_{23}
+  +r_x\sin\phi+r_y\cos\phi.
 \end{align}
 
-当前源码中 \(\bm d=[262,0]^\trans\,\si{\modelunit}\)，但公式保留二维工具偏移，以支持斜向 TCP
-或未来不同片叉。
+\sourcefact 当前基础源码中
+\(\bm r_{\mathrm{tool}}=[262,0]^\trans\,\si{\modelunit}\)，但公式保留二维工具偏移，
+以支持斜向 TCP 或不同片叉。令 \(s_1=s_1^0\) 且在 \(\Sigma_B\) 中取
+\(\bm p_B=\bm 0\)，式 \eqref{eq:fk-general} 就退化为基础单臂的固定基座公式。
 
 \subsection{腕点反算}
 
-已知目标 TCP 位姿 \((\bm p_d,\phi_d)\)，腕点目标为
+逆运动学不能直接把 TCP 当成第二主臂末端。已知目标 TCP 位姿
+\((\bm p_{\mathrm{TCP}}^d,\phi_d)\)，先从目标中减去已经旋转到工具方向的局部偏移，
+得到 Joint4 腕点目标
 
 \begin{equation}
 \label{eq:wrist-inverse}
 \bm p_w
 =
-\bm p_d-\bm R(\phi_d)\bm d.
+\bm p_{\mathrm{TCP}}^d
+-
+\bm R(\phi_d)\bm r_{\mathrm{tool}}.
 \end{equation}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.82\textwidth}{!}{\input{figures/tikz/tcp_wrist_geometry}}
+\caption{TCP 目标、工具偏移与 Joint4 腕点的几何关系}
+\label{fig:tcp-wrist-geometry}
+\end{figure}
+
+如 \cref{fig:tcp-wrist-geometry} 所示，\(\bm r_{\mathrm{tool}}\) 的起点是 Joint4 腕点，
+不是 EndEffector 图片中心或纹理边界。再把腕点转到当前基座原点：
+
+\[
+\bm \rho_w=\bm p_w-\bm p_B(s_1).
+\]
 
 令
 
 \[
-r=\|\bm p_w\|_2,
+r=\|\bm \rho_w\|_2,
 \qquad
-\alpha=\operatorname{atan2}(p_{w,y},p_{w,x}).
+\alpha=\operatorname{atan2}(\rho_{w,y},\rho_{w,x}).
 \]
 
 腕点可达的必要且充分条件为
@@ -150,7 +223,7 @@ L_1+L_2-\varepsilon_r.
 \label{eq:cosine-law}
 D
 =
-\cos q_2
+\cos q_3
 =
 \frac{r^2-L_1^2-L_2^2}{2L_1L_2}.
 \end{equation}
@@ -159,7 +232,7 @@ D
 
 \begin{equation}
 \label{eq:q2-branches}
-q_2^{(\eta)}
+q_3^{(\eta)}
 =
 \operatorname{atan2}
 \left(
@@ -180,33 +253,33 @@ D
 由于 Godot 坐标的 \(y\) 轴反射，Godot 角度中的视觉弯折符号与本文数学角符号相反。
 代码注释必须说明采用的是哪一个坐标系的符号。
 
-给定 \(q_2\)，第一关节角为
+给定 \(q_3\)，Joint2 的转角为
 
 \begin{equation}
 \label{eq:q1-ik}
-q_1
+q_2
 =
 \alpha
 -
 \operatorname{atan2}
 \left(
-L_2\sin q_2,
-L_1+L_2\cos q_2
+L_2\sin q_3,
+L_1+L_2\cos q_3
 \right).
 \end{equation}
 
-第三关节闭合目标工具姿态：
+Joint4 闭合目标工具姿态：
 
 \begin{equation}
 \label{eq:q3-ik}
-q_3
+q_4
 =
-\phi_d-q_1-q_2.
+\phi_d-q_2-q_3.
 \end{equation}
 
 \subsection{多圈等价解和连续展开}
 
-对任意整数 \(k_1,k_2,k_3\in\mathbb Z\)，
+对任意整数 \(k_2,k_3,k_4\in\mathbb Z\)，
 
 \begin{equation}
 \label{eq:equivalent-turns}
@@ -216,11 +289,11 @@ q_3
 +
 2\pi
 \begin{bmatrix}
-k_1\\k_2\\k_3
+k_2\\k_3\\k_4
 \end{bmatrix}
 \end{equation}
 
-具有相同的物理关节方向；工具姿态也只增加 \(2\pi(k_1+k_2+k_3)\)，在平面方向上等价。
+具有相同的物理关节方向；工具姿态也只增加 \(2\pi(k_2+k_3+k_4)\)，在平面方向上等价。
 关节限位决定哪些多圈解可接受。
 
 把主值角 \(\theta\) 展开到参考角 \(\theta_{\mathrm{ref}}\) 附近：
@@ -275,48 +348,61 @@ e_{\mathrm{proj}}
 定义
 
 \[
-a(\phi)=d_x\sin\phi+d_y\cos\phi,
+a(\phi)=r_x\sin\phi+r_y\cos\phi,
 \qquad
-b(\phi)=d_x\cos\phi-d_y\sin\phi.
+b(\phi)=r_x\cos\phi-r_y\sin\phi.
 \]
 
 由式 \eqref{eq:fk-x}--\eqref{eq:fk-y} 对关节角求导，得到位姿雅可比
 
 \begin{equation}
 \label{eq:jacobian}
-\bm J(\bm q)=
+\bm J_R(\bm q_{\mathrm{fixed}})=
 \begin{bmatrix}
--L_1\sin q_1-L_2\sin q_{12}-a &
--L_2\sin q_{12}-a &
+-L_1\sin q_2-L_2\sin q_{23}-a &
+-L_2\sin q_{23}-a &
 -a\\
- L_1\cos q_1+L_2\cos q_{12}+b &
- L_2\cos q_{12}+b &
+ L_1\cos q_2+L_2\cos q_{23}+b &
+ L_2\cos q_{23}+b &
  b\\
  1&1&1
 \end{bmatrix}.
 \end{equation}
 
-列变换后可得
+该矩阵只对应三个转动关节。若 Arm1 的 P 轴同时参与运动，移动基座雅可比为
+
+\begin{equation}
+\label{eq:mobile-jacobian}
+\bm J_{\mathrm{mobile}}
+=
+\begin{bmatrix}
+e_{P,x}\\e_{P,y}\\0
+\end{bmatrix}
+\Bigg|\,
+\bm J_R.
+\end{equation}
+
+对 \(\bm J_R\) 做列变换可得
 
 \begin{equation}
 \label{eq:jacobian-det}
-\det\bm J
+\det\bm J_R
 =
-L_1L_2\sin q_2.
+L_1L_2\sin q_3.
 \end{equation}
 
 在 \(L_1,L_2>0\) 时，严格奇异条件为
 
 \begin{equation}
 \label{eq:singularity}
-q_2=k\pi,\qquad k\in\mathbb Z.
+q_3=k\pi,\qquad k\in\mathbb Z.
 \end{equation}
 
 轻量奇异度定义为
 
 \begin{equation}
 \label{eq:light-singularity}
-\mu(\bm q)=|\sin q_2|.
+\mu(\bm q)=|\sin q_3|.
 \end{equation}
 
 \(\mu\) 适合当前平面二连杆腕点的快速诊断；它不能完整描述所有任务方向的速度放大。
@@ -324,12 +410,12 @@ q_2=k\pi,\qquad k\in\mathbb Z.
 
 \begin{equation}
 \label{eq:normalized-jacobian}
-\bar{\bm J}
+\bar{\bm J}_R
 =
-\diag(\ell_c^{-1},\ell_c^{-1},1)\bm J
+\diag(\ell_c^{-1},\ell_c^{-1},1)\bm J_R
 \end{equation}
 
-的最小奇异值 \(\sigma_{\min}(\bar{\bm J})\)，其中 \(\ell_c\) 是特征长度。该归一化避免把
+的最小奇异值 \(\sigma_{\min}(\bar{\bm J}_R)\)，其中 \(\ell_c\) 是特征长度。该归一化避免把
 位置单位和角度单位直接混入同一个阈值。
 
 \section{代码映射}
@@ -345,10 +431,12 @@ q_2=k\pi,\qquad k\in\mathbb Z.
 \midrule
 式 \eqref{eq:fk-general} & \code{ComputeEndEffectorPosition()}, \code{Forward()} &
 共享内核支持二维工具偏移\\
+式 \eqref{eq:base-prismatic-position} & \code{TransferBaseAxis}, \code{TryWriteArm1BasePosition()} &
+基础 Demo 锁定 \(s_1\)，Arm1 沿 Dock A--B 轴改变 \(s_1\)\\
 式 \eqref{eq:wrist-inverse} & \code{SolveIk()}, \code{PlanarArmKinematics.Solve()} &
 目标是 TCP，不是 EndEffector 根节点\\
 式 \eqref{eq:q2-branches} & \code{bendAbs}, 分支循环 &
-物理分支应使用 \(\sin q_2\) 判定\\
+物理分支应使用 \(\sin q_3\) 判定；共享内核字段名仍为 \code{Theta2}\\
 式 \eqref{eq:unwrap} & \code{UnwrapNear()} &
 运行时需保存连续展开角\\
 定义 \ref{def:projection-residual} & \code{PlanarIkResult.ProjectionResidual} &
@@ -364,11 +452,11 @@ q_2=k\pi,\qquad k\in\mathbb Z.
 \begin{enumerate}[label=\arabic*)]
   \item 随机生成满足限位的姿态，用 FK 得到精确 TCP，再用 IK 回算并检查残差；
   \item 分别验证正弯折和负弯折分支；
-  \item 在 \(q_2\rightarrow0\) 与 \(q_2\rightarrow\pi\) 时检查
-        \(\det\bm J\rightarrow0\)；
+  \item 在 \(q_3\rightarrow0\) 与 \(q_3\rightarrow\pi\) 时检查
+        \(\det\bm J_R\rightarrow0\)；
   \item 对不可达外环、内环和退化方向验证投影原因、有效目标和残差；
   \item 用有限差分验证式 \eqref{eq:jacobian}：
-        \(\Delta\bm x/\Delta t\approx\bm J\Delta\bm q/\Delta t\)；
+        \(\Delta\bm x/\Delta t\approx\bm J_R\Delta\bm q_{\mathrm{fixed}}/\Delta t\)；
   \item 对多圈等价解验证 FK 位姿等价且关节限位判定正确。
 \end{enumerate}
 
@@ -378,5 +466,5 @@ q_2=k\pi,\qquad k\in\mathbb Z.
 \improvement \cref{chap:architecture} 将使用候选枚举与动态规划，但该方法仍是离散采样近似，
 不能替代连续最优控制证明。
 
-\modelassumption 式 \eqref{eq:jacobian} 只描述平面位置和姿态速度，不包含动力学、柔性和
+\modelassumption 式 \eqref{eq:jacobian} 和 \eqref{eq:mobile-jacobian} 只描述平面位置和姿态速度，不包含动力学、柔性和
 接触约束。即使 \(\sigma_{\min}\) 足够大，也不能推导真实电机力矩一定满足上限。

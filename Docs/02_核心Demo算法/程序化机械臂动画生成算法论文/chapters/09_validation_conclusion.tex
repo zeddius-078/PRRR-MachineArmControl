@@ -22,8 +22,8 @@ C\# 重构或工业约束控制已经进入生产代码。
 \toprule
 结论 & 类别 & 证据\\
 \midrule
-单臂机构是固定基座平面 RRR & 源码事实与推导 &
-三个独立 Rotation、父子 Joint 链和二连杆腕点 IK\\
+基础单臂是 P 锁定的 PRRR 工作模式，主动链为固定基座 RRR & 源码事实与推导 &
+基座平移为常量、三个独立 Rotation、父子 Joint 链和二连杆腕点 IK\\
 TCP 是承片中心而非片叉根节点 & 源码事实 &
 \code{PickupLocalOffset} 进入工具偏移、FK 和 IK\\
 单臂路径包含 Radial/五次 Transition/Inline & 源码事实 &

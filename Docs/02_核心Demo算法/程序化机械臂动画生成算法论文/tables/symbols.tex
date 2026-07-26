@@ -23,12 +23,17 @@
 \si{\modelunit}, rad &
 Godot 全局坐标经式 \eqref{eq:model-to-godot} 的逆变换得到\\
 
-\(\Sigma_0\) & 基座坐标系 / base frame &
+\(\Sigma_C,\Sigma_V,\Sigma_D\) & Godot Canvas、Viewport 与设备坐标 &
+分别表示 Node2D 逻辑画布、观察视口和最终设备像素；不进入机械运动学。&
+逻辑单位、pixel &
+\code{GlobalTransform}、\code{Camera2D}、根 \code{Window}\\
+
+\(\Sigma_B\) & 基座坐标系 / base frame &
 固定基座时原点位于 Joint2；移动基座时原点随 Mover 沿标定轴移动。&
 \si{\modelunit}, rad &
 \code{Joint2.GlobalPosition}、\code{TransferBaseAxis}\\
 
-\(\Sigma_1,\Sigma_2,\Sigma_3\) & 连杆坐标系 / link frames &
+\(\Sigma_2,\Sigma_3,\Sigma_4\) & 关节/连杆坐标系 / joint and link frames &
 分别固连于项目 Joint2、Joint3、Joint4；局部 \(x\) 轴沿零位连杆方向。&
 \si{\modelunit}, rad &
 \code{Joint2}、\code{Joint3}、\code{Joint4}\\
@@ -38,46 +43,56 @@ Godot 全局坐标经式 \eqref{eq:model-to-godot} 的逆变换得到\\
 \si{\modelunit}, rad &
 \code{EndEffector.Position}\\
 
-\(\Sigma_P\) & 承片点坐标系 / pickup frame &
+\(\Sigma_{\mathrm{TCP}}\) & 承片点坐标系 / TCP frame &
 原点位于 TCP，即被搬运片状物料的承载中心。&
 \si{\modelunit}, rad &
 \code{PickupLocalOffset}\\
 
-\(\Sigma_S\) & 工位坐标系 / station frame &
+\(\Sigma_K\) & 工位坐标系 / station frame &
 原点位于工位目标 Marker，主轴为进出方向 \(\bm e_m\)。&
 \si{\modelunit}, rad &
 \code{TransferStationNode}\\
 
-\(\bm q=[q_1,q_2,q_3]^\trans\) &
+\(\bm p_B(s_1)\) & 基座位置 / base position &
+\(\bm p_B(s_1)=\bm p_B^0+s_1\bm e_P\)；基础单臂中 \(s_1\) 为常量。&
+\si{\modelunit} &
+\code{BaseOrigin.GlobalPosition}、\code{Arm1BaseMover}\\
+
+\(\bm q_{\mathrm{fixed}}=[q_2,q_3,q_4]^\trans\) &
 关节变量 / joint coordinates &
-固定基座 RRR 的连续展开角；依次映射项目 Joint2、Joint3、Joint4。&
+P 锁定工作模式的连续展开角；依次映射项目 Joint2、Joint3、Joint4。&
 rad &
 \code{PlanarJointPose.Theta1--Theta3}\\
 
-\(\bm q_m\) &
+\(\bm q_{\mathrm{mobile}}\) &
 移动基座广义坐标 &
 Arm1 的受约束基座平移加三转动关节；
-\(\bm q_m=[s_b,q_1,q_2,q_3]^\trans\)。&
+\(\bm q_{\mathrm{mobile}}=[s_1,q_2,q_3,q_4]^\trans\)。&
 \si{\modelunit}, rad &
 \code{TransferBaseAxis}、\code{TransferArm1ActionZeroPlan}\\
 
-\(s_b\) & 基座位移 / base travel &
-基座从 Dock A 沿单位轴 \(\bm e_b\) 的有界位移，\(0\le s_b\le L_b\)。&
+\(s_1\) & 基座位移 / prismatic base travel &
+基座从 Dock A 沿单位轴 \(\bm e_P\) 的有界位移，\(0\le s_1\le L_P\)。&
 \si{\modelunit} &
 \code{SampleMover()}\\
+
+\(\bm e_P,L_P\) & P 轴方向与行程 &
+\(\bm e_P\) 是 Dock A 指向 Dock B 的单位向量，\(L_P\) 为标定轴长度。&
+1，\si{\modelunit} &
+\code{TransferBaseAxis}\\
 
 \(L_1,L_2\) & 主连杆长度 / link lengths &
 Joint2--Joint3 与 Joint3--Joint4 的逻辑距离，均为正数。&
 \si{\modelunit} &
 \code{Link1Length}、\code{Link2Length}\\
 
-\(\bm d=[d_x,d_y]^\trans\) & 工具偏移 / tool offset &
+\(\bm r_{\mathrm{tool}}=[r_x,r_y]^\trans\) & 工具偏移 / tool offset &
 Joint4 腕点到 TCP 的工具局部向量。&
 \si{\modelunit} &
 \code{ToolLocalOffset()}\\
 
 \(\phi\) & 工具姿态角 / tool angle &
-\(\phi=q_1+q_2+q_3\)，逆时针为正。&
+\(\phi=q_2+q_3+q_4\)，逆时针为正。&
 rad &
 \code{toolAngle}、\code{PoseSample.Angle}\\
 
@@ -142,7 +157,7 @@ TCP 位置路径的累计距离，\(s\in[0,L]\)。&
 混合单位 &
 当前源码未显式构造\\
 
-\(\mu=|\sin q_2|\) & 轻量奇异度 &
+\(\mu=|\sin q_3|\) & 轻量奇异度 &
 二连杆腕点的无量纲奇异性指标，\(\mu\in[0,1]\)。&
 1 &
 由 \code{Theta2} 计算\\
