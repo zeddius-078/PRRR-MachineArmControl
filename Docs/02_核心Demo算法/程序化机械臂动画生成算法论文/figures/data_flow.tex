@@ -1,0 +1,29 @@
+\begin{tikzpicture}[
+  node distance=7mm and 8mm,
+  box/.style={rectangle,rounded corners,draw=blue!55!black,fill=blue!4,
+              minimum width=36mm,minimum height=9mm,align=center},
+  decision/.style={diamond,aspect=2,draw=orange!70!black,fill=orange!5,align=center},
+  arrow/.style={-{Latex[length=2.5mm]},thick}
+]
+  \node[box] (station) {工位参数与结构定义};
+  \node[box,below=of station] (geometry) {几何路径\\径向 / Bézier / 直排};
+  \node[box,below=of geometry] (lut) {段内弧长 LUT};
+  \node[box,below=of lut] (time) {时间参数化与固定时间步};
+  \node[box,right=of time] (ik) {整轨迹 IK 候选与动态规划};
+  \node[box,above=of ik] (validate) {速度、加速度、跃度\\残差、限位、奇异度};
+  \node[decision,above=of validate] (ok) {约束满足?};
+  \node[box,above=of ok] (trajectory) {不可变关节轨迹表};
+  \node[box,above=of trajectory] (player) {MotionExecutor 播放};
+  \node[box,left=of player] (rig) {SingleArmRig\\写回 Joint Node2D};
+
+  \draw[arrow] (station)--(geometry);
+  \draw[arrow] (geometry)--(lut);
+  \draw[arrow] (lut)--(time);
+  \draw[arrow] (time)--(ik);
+  \draw[arrow] (ik)--(validate);
+  \draw[arrow] (validate)--(ok);
+  \draw[arrow] (ok)--node[right]{是}(trajectory);
+  \draw[arrow] (trajectory)--(player);
+  \draw[arrow] (player)--(rig);
+  \draw[arrow] (ok.east) -- ++(1.4,0) |- node[pos=0.2,right]{否：放大时长} (time.east);
+\end{tikzpicture}

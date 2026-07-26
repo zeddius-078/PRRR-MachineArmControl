@@ -1,0 +1,107 @@
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}
+                  >{\raggedright\arraybackslash}p{0.25\textwidth}
+                  >{\raggedright\arraybackslash}p{0.23\textwidth}
+                  >{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\caption{当前代码到数学职责及后续迁移的全局映射}
+\label{tab:global-code-map}\\
+\toprule
+代码类型或函数 & 当前实现 & 数学边界/问题 & 建议与测试\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+代码类型或函数 & 当前实现 & 数学边界/问题 & 建议与测试\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+\code{PathSegment} &
+保存直线、五次 Bézier 或关节插值段，并携带长度表和姿态端点。&
+仍同时承载几何、姿态和关节段语义。&
+抽取不可变几何值对象；做端点、有限值和反向采样测试。\\
+
+\code{BuildPath()} &
+按工位几何构造 Radial、Transition、Inline 候选。&
+与单场景字段仍较接近。&
+抽取 \code{SingleArmPathPlanner}；用当前场景黄金样本回归。\\
+
+\code{TryBuildOptimizedTransition()} &
+搜索径向角、切线交点和裁切组合；优先 C 形，必要时单拐点降级。&
+启发式候选评分不是全局最优证明。&
+输出候选拒绝原因、曲率和可达性报告。\\
+
+\code{QuinticBezier()} &
+六控制点五次曲线；非退化边界与相邻直线满足 \(G^2\)。&
+参数连续性不随之自动达到 \(C^1/C^2\)。&
+验证端点、导数方向、曲率和退化情形。\\
+
+\code{BuildArcLengthLut()} &
+五次段 128 份、关节段 96 份，直线段直接映射。&
+离散误差随曲率和采样数变化。&
+增加弧长收敛与距离反查误差测试。\\
+
+\code{ParameterAtDistance()} &
+在累计长度表中二分并线性反插局部参数。&
+得到近似弧长参数，不是解析精确值。&
+报告最大位置误差并允许自适应细分。\\
+
+\code{ArcLengthMotionProfile} &
+以全局路径长度生成半余弦加速、匀速、半余弦减速距离律。&
+当前不沿曲率、奇异度和关节极限主动变速。&
+保留演示默认；工业扩展增加路径速度上限场。\\
+
+\code{SamplePathByDistance()} &
+先按全局距离选段，再用段内 LUT 反查位置和姿态。&
+在线 Cartesian IK 仍受历史解和帧率影响。&
+动作开始前预采样关节轨迹；比较 60/240 FPS。\\
+
+\code{QuinticSmoothStep()} &
+用于部分姿态和关节端点插值。&
+不能替代 TCP 全局弧长时间律。&
+分别测试姿态端点导数和位置速度。\\
+
+\code{SolveIk()} &
+计算正/负弯折两分支；运行时会投影不可达腕点。&
+投影可能把失败伪装成可执行近似解。&
+返回 \code{Exact}/\allowbreak\code{Projected}/\allowbreak\code{Invalid}
+和残差；默认拒绝投影执行。\\
+
+\code{SolveContinuousIk()} &
+按上一帧展开角贪心选择最近分支。&
+非整轨迹全局最优，且可能依赖采样历史。&
+提供离线动态规划选支并做反向一致性测试。\\
+
+\code{ApplyPose()} &
+把连续关节角写入三个 \code{Node2D.Rotation}。&
+职责清晰，数学到 Godot 的符号映射需固定。&
+用 FK 回读 TCP 并校验坐标反射。\\
+
+\code{_Process()} &
+按渲染帧时间查询轨迹并推进状态机。&
+掉帧时会跨过中间诊断样本，但终点由时间查询决定。&
+播放预采样轨迹；事件使用时间区间越界检测。\\
+
+\code{RefreshWafer()} &
+根据持片状态把 wafer 全局位置写到 TCP 或工位。&
+必须与 TCP、姿态、IK 状态验收解耦。&
+在 Acquire/Release 事件前检查残差与求解状态。\\
+
+\code{TransferStationMotionPlanner} &
+TransferMask Arm1 的独立三次 Radial/Transition/Inline 规划器和 96 点 LUT。&
+复用分段思想与运动学内核，但未共用最新五次规划器。&
+保留工程基线；另做策略接口和同工位对照测试。\\
+
+\code{TransferArm1ActionZeroPlan} &
+同步插值基座 Mover 和 Joint2；固定 Joint3、Joint4。&
+只适用于已校准 Action Zero 切换。&
+检查轴外误差、最短角和固定关节漂移。\\
+
+\code{TransferPolarMotionPath} &
+Arm2 源径向、定半径回转、目标径向互锁。&
+不是 Arm1 移动基座模型。&
+分别测试三段边界和正反路径。\\
+
+\end{longtable}
+\normalsize

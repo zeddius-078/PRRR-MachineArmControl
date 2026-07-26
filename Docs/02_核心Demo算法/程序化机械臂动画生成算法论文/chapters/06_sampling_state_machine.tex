@@ -1,0 +1,312 @@
+\chapter{动画采样、反向轨迹与状态机}
+\label{chap:sampling}
+
+\section{本章假设}
+
+\modelassumption 连续理论轨迹 \(\bm q(t)\) 与 Godot 在离散渲染时刻写回的序列
+\(\{\bm q(t_k)\}\) 分开讨论。路径规划正确不等于离散播放已经覆盖全部峰值和事件。
+
+\modelassumption 当前控制器以累计真实时间查询轨迹；固定 FPS headless 是验证输入，不表示
+生产渲染帧一定恒定。
+
+\section{推导}
+
+\subsection{当前时间推进}
+
+\sourcefact \code{\_Process(delta)} 在 Extend 和 Retract 状态中执行
+
+\begin{equation}
+\label{eq:state-time-update}
+t_k=t_{k-1}+\Delta t_k,
+\qquad
+u_k=
+\operatorname{clamp}
+\left(
+\frac{t_k}{T},0,1
+\right).
+\end{equation}
+
+\(\Delta t_k\) 是实际帧间隔，通常不恒定。因此当前方式是累计时间驱动、渲染帧触发的
+变步长查询。总时长主要由时间而不是帧数决定，但掉帧会增大相邻显示姿态和在线 IK 查询
+间距。
+
+\subsection{全局距离和段定位}
+
+\sourcefact \code{SamplePath(u)} 先把归一化进度还原为物理时间
+
+\[
+t=uT,
+\]
+
+再由 \code{ArcLengthMotionProfile.DistanceAtElapsed()} 得到
+
+\begin{equation}
+\label{eq:source-distance-sampling}
+s=\sigma(t)\in[0,L].
+\end{equation}
+
+若累计段长为
+
+\[
+S_i=\sum_{j=0}^{i}L_j,
+\]
+
+则选择满足 \(S_{i-1}\le s\le S_i\) 的段，并计算段内距离
+
+\begin{equation}
+\label{eq:source-local-distance}
+s_i=s-S_{i-1}.
+\end{equation}
+
+最后通过式 \eqref{eq:arc-lut-inverse} 得到曲线参数 \(\xi_i\)。这与旧版直接令
+\(\xi_i=s_i/L_i\) 不同：当前五次 Bézier 和关节径向段均使用段内 LUT。
+
+\subsection{三种段求值方式}
+
+\sourcefact \code{PathSegment} 的执行语义分为：
+
+\begin{enumerate}[label=\arabic*)]
+  \item \code{HasJointPose=true}：线性插值三个保存的关节端点，再通过 FK 得到 TCP；
+  \item \code{CurveKind=QuinticBezier}：由六个控制点求 TCP；
+  \item 普通 Cartesian 直线：在两个 TCP 端点间线性插值。
+\end{enumerate}
+
+对保存关节端点的段，
+
+\begin{equation}
+\label{eq:joint-segment-sample}
+\bm q(\xi)
+=(1-\xi)\bm q_A+\xi\bm q_B,
+\qquad
+\bm p(\xi)=\FK(\bm q(\xi)).
+\end{equation}
+
+这说明其几何并不是 \(\bm p_A\) 与 \(\bm p_B\) 的 Cartesian 直线；LUT 必须由 FK 采样
+生成。
+
+\subsection{位置与姿态}
+
+优化 Transition 的位置使用五次 Bézier。若
+\code{FollowPathTangent} 开启，工具角取
+
+\begin{equation}
+\label{eq:path-tangent-orientation}
+\phi(\xi)
+=
+\operatorname{atan2}
+\left(
+B_y'(\xi),B_x'(\xi)
+\right).
+\end{equation}
+
+若导数退化或使用 Legacy 姿态模式，则
+
+\begin{equation}
+\label{eq:legacy-orientation}
+\phi(\xi)
+=
+\operatorname{LerpAngle}
+\left(
+\phi_A,\phi_B,h_5(\xi)
+\right).
+\end{equation}
+
+当前优化候选会拒绝内部导数过小，因此切向模式通常可直接求值。位置弧长和姿态角是两个
+物理量；共享路径完成进度只是同步手段，不代表二者具有同一速度约束。
+
+\subsection{在线 IK 的帧率依赖}
+
+\sourcefact 对 Cartesian 段，\code{ApplyPose()} 在每个显示帧调用 \code{SolveIk()}。
+\code{SolveContinuousIk()} 以当前 \((q_1,q_2,q_3)\) 为参考，在两个物理弯折分支和多圈表示
+中贪心选择最近候选。
+
+因此路径规划阶段的采样验证和播放阶段的 IK 不是同一条预存关节数组。较大 \(\Delta t_k\)
+可能跨过更细采样下可见的关节变化；几何相同也不能严格推出不同帧率得到逐项相同的中间
+关节历史。
+
+\subsection{固定时间步预采样改进}
+
+\improvement 在动作播放前选定 \(\Delta t>0\)：
+
+\begin{equation}
+\label{eq:sample-times}
+t_k=\min(k\Delta t,T),
+\qquad
+k=0,\ldots,N,
+\qquad
+N=\left\lceil\frac{T}{\Delta t}\right\rceil.
+\end{equation}
+
+每条记录至少保存
+
+\[
+\left(
+t_k,s_k,\bm x_k,\bm q_k,
+\dot{\bm q}_k,\ddot{\bm q}_k,\dddot{\bm q}_k,
+\mu_k,\text{phase}_k
+\right).
+\]
+
+``离线''指在本次动作播放前于内存中完成，不要求导出永久文件。
+
+\subsection{运行时插值与误差}
+
+对 \(t\in[t_k,t_{k+1}]\)，定义
+
+\begin{equation}
+\label{eq:sample-interpolation-alpha}
+\alpha
+=
+\frac{t-t_k}{t_{k+1}-t_k}.
+\end{equation}
+
+连续展开的关节角可线性插值：
+
+\begin{equation}
+\label{eq:joint-linear-interpolation}
+\bm q(t)
+=(1-\alpha)\bm q_k+\alpha\bm q_{k+1}.
+\end{equation}
+
+若 \(\|\ddot{\bm p}\|\le a_{\max}\)，线性插值单区间位置误差满足
+
+\begin{equation}
+\label{eq:linear-interpolation-error}
+e_{\mathrm{lin}}
+\le
+\frac{a_{\max}}{8}\Delta t^2.
+\end{equation}
+
+播放预展开角时不能重新调用最短角插值，否则多圈轨迹可能被折回错误方向。
+
+\subsection{正向与反向路径}
+
+当前半余弦速度规律关于总时长对称：
+
+\begin{equation}
+\label{eq:symmetric-distance-law}
+\sigma(T-t)=L-\sigma(t).
+\end{equation}
+
+Retract 以 \(u_R=1-u\) 调用同一 \code{SamplePath()}，因此几何位置按相反路程返回。
+但 Cartesian 段会重新运行在线 IK，不能证明关节轨迹严格倒放。
+
+若 Extend 已生成
+
+\[
+\mathcal Q_E=\{\bm q_0,\bm q_1,\ldots,\bm q_N\},
+\]
+
+推荐直接构造
+
+\begin{equation}
+\label{eq:reverse-samples}
+\mathcal Q_R
+=
+\{\bm q_N,\bm q_{N-1},\ldots,\bm q_0\}.
+\end{equation}
+
+则
+
+\begin{align}
+\label{eq:reverse-derivatives}
+\bm q_R(t)&=\bm q_E(T-t),\\
+\dot{\bm q}_R(t)&=-\dot{\bm q}_E(T-t),\\
+\ddot{\bm q}_R(t)&=\ddot{\bm q}_E(T-t),\\
+\dddot{\bm q}_R(t)&=-\dddot{\bm q}_E(T-t).
+\end{align}
+
+\subsection{状态机与 wafer 归属}
+
+\sourcefact 当前状态机为
+
+\[
+\text{Idle}\rightarrow\text{Extend}\rightarrow\text{Dwell}
+\rightarrow\text{Retract}\rightarrow\text{Idle}.
+\]
+
+Extend 到达终点即切换 \code{\_carryingWafer}；Dwell 默认停留
+\(\qty{0.35}{\second}\)；Retract 完成后回到 Home，自动循环再等待
+\(\qty{0.8}{\second}\)。wafer 没有更换父节点，\code{RefreshWafer()} 通过全局位置实现
+视觉归属。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/state_machine}
+\caption{推荐的带终点验收和失败状态的动作状态机}
+\label{fig:state-machine}
+\end{figure}
+
+\improvement Acquire/Release 前应验证
+
+\begin{equation}
+\label{eq:wafer-event-guard}
+\|\bm p_{\mathrm{TCP}}-\bm p_{\mathrm{target}}\|_2
+\le\varepsilon_p,
+\qquad
+|\operatorname{wrap}(\phi-\phi_d)|
+\le\varepsilon_\phi,
+\qquad
+\mathrm{IKStatus}=\mathrm{Exact}.
+\end{equation}
+
+失败时保持当前姿态和 wafer 归属并进入 Failed，而不是用投影姿态继续完成业务事件。
+
+\subsection{Godot 节点写回}
+
+\sourcefact 保存关节姿态的段直接写
+
+\[
+\texttt{Joint2.Rotation}=q_1^G,\quad
+\texttt{Joint3.Rotation}=q_2^G,\quad
+\texttt{Joint4.Rotation}=q_3^G.
+\]
+
+Cartesian 段先求 IK 再写入同一组节点。Node2D 父子变换将姿态传播到 EndEffector 与 TCP
+\cite{godot_node2d}。参考控制器不使用 Tween 驱动关节；Tween 只存在于独立实验层。
+
+\section{代码映射}
+
+\begin{table}[htbp]
+\centering
+\caption{采样和状态机代码映射}
+\label{tab:sampling-map}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.23\textwidth}
+                            >{\raggedright\arraybackslash}p{0.30\textwidth}X}
+\toprule
+主题 & 当前代码 & 后续改进\\
+\midrule
+累计时间 & \code{\_Process(delta)} & 继续按时间查询，不按帧数推进\\
+全局距离 & \code{PathDistanceAtElapsed} & 可增加局部曲率速度上限\\
+段内参数 & \code{SegmentParameterAtDistance} & 自适应 LUT 误差控制\\
+关节径向段 & \code{SegmentPosition/HasJointPose} & 预存并验证关节样本\\
+Cartesian IK & \code{ApplyPose/SolveContinuousIk} & 播放前整轨迹选支\\
+倒放 & \code{SamplePath(1-t)} & 倒序关节轨迹表\\
+wafer & \code{RefreshWafer} & 终点验收后切换\\
+失败状态 & 当前无独立 Failed & 显式状态和错误报告\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 用 60/240 FPS 和人工长帧序列比较终点、事件顺序和 watchdog；
+  \item 验证 \(\sigma(t)\)、段内距离和 LUT 参数均单调且首末精确；
+  \item 对切向姿态验证导数方向，对 Legacy 姿态验证 \(h_5\) 端点；
+  \item 记录在线 IK 最大关节步长和弯折分支；
+  \item 验证式 \eqref{eq:reverse-samples} 的逐项关节倒序；
+  \item Pause 期间时间和 TCP 不推进，Resume 不重启；
+  \item 投影或残差失败不得触发 wafer Acquire/Release。
+\end{enumerate}
+
+\section{局限性}
+
+\sourcefact 最新实现已经将几何、弧长和全局时间规律分开，但 Cartesian IK 和业务事件仍在
+播放阶段执行。当前成功 smoke 只能证明测试覆盖路径通过，不能替代整条连续轨迹证明。
+
+\modelassumption 固定 FPS 是验证条件，不是运动学单位。把逻辑移动速度写成 ``px/s''不会
+使 Camera、Viewport 或 DPI 自动进入 FK/IK。
+
+\improvement 预采样的首要价值是使 IK 分支、约束报告和反向关节轨迹可复现；它不保证掉帧
+时视觉上不跳帧，也不自动解决碰撞或动力学。

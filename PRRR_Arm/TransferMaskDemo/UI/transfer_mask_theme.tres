@@ -1,0 +1,39 @@
+[gd_resource type="Theme" load_steps=2 format=3 uid="uid://bw1drcrewq8bt"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_progress_item"]
+content_margin_left = 6.0
+content_margin_top = 5.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.035, 0.12, 0.14, 0.46)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.88, 0.9, 0.24)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[resource]
+default_font_size = 16
+Button/colors/font_color = Color(0.94, 0.98, 1, 1)
+CheckButton/colors/font_color = Color(0.94, 0.98, 1, 1)
+Label/colors/font_color = Color(0.94, 0.98, 1, 1)
+StationProgressItem/base_type = &"Panel"
+StationProgressItem/colors/check_color = Color(0.035, 0.12, 0.14, 1)
+StationProgressItem/colors/completed_color = Color(0.22, 0.9, 0.55, 1)
+StationProgressItem/colors/in_progress_color = Color(0.3, 0.72, 1, 1)
+StationProgressItem/colors/neutral_color = Color(0.905882, 0.913725, 0.933333, 1)
+StationProgressItem/constants/arc_points = 48
+StationProgressItem/constants/arc_start_degrees = -90
+StationProgressItem/constants/check_drop_percent = 30
+StationProgressItem/constants/check_span_percent = 58
+StationProgressItem/constants/check_width = 3
+StationProgressItem/constants/dwelling_ring_gap = 4
+StationProgressItem/constants/indicator_center_x = 24
+StationProgressItem/constants/indicator_center_y = 25
+StationProgressItem/constants/indicator_radius = 12
+StationProgressItem/constants/indicator_width = 3
+StationProgressItem/styles/panel = SubResource("StyleBox_progress_item")

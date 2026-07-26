@@ -1,6 +1,6 @@
 [gd_scene load_steps=10 format=3 uid="uid://dwdtjbshmgfnw"]
 
-[ext_resource type="Script" uid="uid://b0b2rq4g11rar" path="res://PRRR_Arm/TransWafer_demo/TransWaferDemoController.cs" id="1_controller"]
+[ext_resource type="Script" uid="uid://b0b2rq4g11rar" path="res://Scripts/Demos/Transfer/MultiArm/TransWaferDemoController.cs" id="1_controller"]
 [ext_resource type="Texture2D" uid="uid://e6800apq5vx" path="res://PRRR_Arm/TransWafer_demo/Based.png" id="2_base"]
 [ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="3_joint"]
 [ext_resource type="Texture2D" uid="uid://0p37f7twn76i" path="res://PRRR_Arm/TransWafer_demo/Arm1.png" id="4_arm1"]

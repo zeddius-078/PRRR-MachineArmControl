@@ -1,0 +1,294 @@
+\chapter{增量算法架构与 C\# 迁移}
+\label{chap:architecture}
+
+\section{本章假设}
+
+\modelassumption 论文不原地重构旧 Demo。最新 \code{ProceduralTransferController} 作为
+运动事实参考，\code{SingleArmAdaptation} 作为 UI 素材适配与分层实验；后续公共能力先在
+独立 C\# 模块中验证，再决定是否迁移。
+
+\modelassumption 技术路径固定为 Godot 4.5 Mono、C\# 与 .NET 8，不新增 GDScript
+算法实现，不把论文建议自动视为运行代码授权。
+
+\section{推导}
+
+\subsection{两套当前实现的互补关系}
+
+\sourcefact 最新参考 Demo 已具备：
+
+\begin{itemize}
+  \item 径向角、交点和裁切候选搜索；
+  \item 五次 \(G^2\) 条件过渡；
+  \item 曲率、单调性、自交与 IK 可行性筛选；
+  \item 分段弧长 LUT 和距离反查；
+  \item 半余弦全局弧长速度规律；
+  \item Extend/Dwell/Retract 程序化播放。
+\end{itemize}
+
+\sourcefact \code{SingleArmAdaptation} 已具备：
+
+\begin{itemize}
+  \item \code{PlanarArmKinematics}：共享 FK/IK、限位与投影状态；
+  \item \code{SingleArmRig}：逻辑 Joint、TCP、WaferSocket 和姿态写回；
+  \item \code{ArmVisualAdapter}：Visual Kit 锚点和两点映射；
+  \item \code{AnimationProfile}：集中时长、速度、缓动与停顿；
+  \item \code{MotionExecutor}：播放、暂停、继续、重置和信号；
+  \item \code{SingleArmDemo}：程序化演示编排。
+\end{itemize}
+
+但是实验层的 \code{SingleArmPathSegment} 仍只保存端点和关节端点，没有五次 Bézier
+控制点；\code{MotionExecutor} 使用全局 Tween 并在线求值。反之，参考 Demo 的最新路径
+算法仍位于大型控制器内部，尚未成为可复用纯 C\# 规划器。
+
+\subsection{推荐职责与数据流}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/data_flow}
+\caption{几何、时间、IK、验证与 Godot 播放的推荐数据流}
+\label{fig:data-flow}
+\end{figure}
+
+推荐只增加两个算法职责：
+
+\begin{itemize}
+  \item \code{SingleArmPathPlanner}：从结构和工位参数生成与时间无关的几何路径；
+  \item \code{SingleArmTrajectoryPlanner}：弧长、时间、整轨迹 IK 与约束报告。
+\end{itemize}
+
+Rig 只写逻辑关节，Visual Kit 不进入路径数据，MotionExecutor 只查询不可变轨迹。
+
+\subsection{几何路径数据}
+
+\improvement 路径段需要容纳当前已验证的五次过渡：
+
+\begin{lstlisting}[caption={建议的最小几何路径数据},label={lst:path-segment}]
+public enum ArmPathGeometryKind
+{
+    JointCoupled,
+    Line,
+    QuinticBezier
+}
+
+public readonly struct ArmPathSegment
+{
+    public ArmPathGeometryKind GeometryKind { get; }
+    public SingleArmMotionPhase Phase { get; }
+    public Vector2 P0 { get; }
+    public Vector2 P1 { get; }
+    public Vector2 P2 { get; }
+    public Vector2 P3 { get; }
+    public Vector2 P4 { get; }
+    public Vector2 P5 { get; }
+    public PlanarJointPose JointStart { get; }
+    public PlanarJointPose JointEnd { get; }
+    public float ToolAngleStart { get; }
+    public float ToolAngleEnd { get; }
+    public bool FollowPathTangent { get; }
+}
+\end{lstlisting}
+
+该结构不引用 Node、Sprite、Marker2D、Tween 或工位场景。设计时长属于 Profile，不放进
+几何控制点。
+
+\subsection{规划结果与失败状态}
+
+\begin{lstlisting}[caption={建议的轨迹状态与样本},label={lst:trajectory-sample}]
+public enum TrajectoryPlanStatus
+{
+    Success,
+    InvalidInput,
+    NoGeometricCandidate,
+    Unreachable,
+    ProjectedTargetRejected,
+    JointLimitViolation,
+    SingularityRejected,
+    ConstraintViolation,
+    NumericalFailure
+}
+
+public readonly struct ArmTrajectorySample
+{
+    public float Time { get; }
+    public float PathDistance { get; }
+    public PlanarJointPose JointPose { get; }
+    public Vector2 TcpPosition { get; }
+    public float ToolAngle { get; }
+    public PlanarJointPose JointVelocity { get; }
+    public PlanarJointPose JointAcceleration { get; }
+    public PlanarJointPose JointJerk { get; }
+    public float SingularityMetric { get; }
+    public SingleArmMotionPhase Phase { get; }
+}
+\end{lstlisting}
+
+规划报告还应保存：最大 TCP 残差、各关节峰值、最小可达裕量、最小奇异度、投影状态、
+候选筛选统计、LUT 误差和最终持续时间。
+
+\subsection{整轨迹 IK 动态规划}
+
+当前参考控制器逐帧贪心选支。若第 \(k\) 个采样点的合法候选集合为
+
+\[
+C_k=\{\bm q_{k,1},\ldots,\bm q_{k,M_k}\},
+\]
+
+节点代价定义为
+
+\begin{equation}
+\label{eq:dp-node-cost}
+C_{\mathrm{node}}(\bm q)
+=
+w_r e_p(\bm q)^2
++
+\frac{w_s}{(\mu(\bm q)+\epsilon_s)^2}
++
+C_{\mathrm{limit}}(\bm q),
+\end{equation}
+
+边代价为
+
+\begin{equation}
+\label{eq:dp-edge-cost}
+C_{\mathrm{edge}}(\bm q_i,\bm q_j)
+=
+\left\|
+\bm W_q(\bm q_j-\bm q_i)
+\right\|_2^2
++
+w_f I_{\mathrm{flip}}.
+\end{equation}
+
+动态规划递推：
+
+\begin{equation}
+\label{eq:dp-recursion}
+D_{k,j}
+=
+C_{\mathrm{node}}(\bm q_{k,j})
++
+\min_i
+\left[
+D_{k-1,i}
++
+C_{\mathrm{edge}}(\bm q_{k-1,i},\bm q_{k,j})
+\right].
+\end{equation}
+
+\input{algorithms/ik_dynamic_programming}
+
+\sourcefact 当前共享 \code{PlanarArmKinematics.Solve()} 返回一个按参考姿态评分的候选。
+\improvement 可增加 \code{EnumerateCandidates()}，并保留现有 \code{Solve()} 作为兼容包装，
+避免改变旧调用方语义。
+
+\subsection{受约束预采样}
+
+\input{algorithms/trajectory_planner}
+
+当前参考 Demo 的弧长 LUT 和半余弦时间律可直接作为初始实现输入；不需要退回旧三次曲线
+或重新发明总长度缓存。若关节导数超限，使用式 \eqref{eq:time-scale-iteration} 放大时间，
+重新采样直到通过或显式失败。播放阶段不得重新选择 IK 分支。
+
+\subsection{奇异穿越策略}
+
+\improvement Cartesian 段默认拒绝严重奇异或重新规划。对于已经明确给定
+\(1:-2:1\) 关节轨迹的径向段，可标记
+\code{AllowPlannedJointSpaceCrossing}，前提是整段关节限位和导数验证通过。
+
+该许可只说明 ``播放一条已验证的关节轨迹''，不表示奇异性消失，更不能自动传播到
+Transition 或 Inline。
+
+\subsection{AnimationProfile 增量}
+
+\improvement 在保持现有字段兼容的前提下增加：
+
+\begin{lstlisting}[caption={AnimationProfile 的建议增量字段},label={lst:profile-fields}]
+TimeLawKind TcpTimeLaw;
+float MotionRampDurationSeconds;
+float MaxJointAccelerationDegPerSecond2;
+float MaxJointJerkDegPerSecond3;
+float MaxTcpAccelerationUnitsPerSecond2;
+float MaxTcpJerkUnitsPerSecond3;
+float SamplePeriodSeconds;
+float LightweightSingularityThreshold;
+float StrictSingularityThreshold;
+\end{lstlisting}
+
+\code{TimeLawKind} 至少区分
+\code{HalfCosineArcLength}、\code{QuinticScaling} 和
+\code{JerkLimitedSCurve}。Tween Transition/Ease 只用于兼容播放模式，不能叠加到已经
+预计算的时间律上形成双重缓动。
+
+\subsection{状态、任务和几何枚举分离}
+
+\improvement 分别定义：
+
+\begin{itemize}
+  \item 播放状态：Idle、Playing、Paused、Completed、Failed、Cancelled；
+  \item 传片阶段：Home、Extend、PickDwell、Retract、Transfer、PlaceDwell；
+  \item 几何段类型：Centered、Radial、Transition、Inline。
+\end{itemize}
+
+``Paused''不与 ``Radial''处于同一枚举层次，工位路由也不进入几何求值器。
+
+\subsection{复杂度}
+
+若时间采样数为 \(N\)，平均合法 IK 候选数为 \(M\)，动态规划时间复杂度为
+
+\begin{equation}
+\label{eq:dp-complexity}
+O(NM^2),
+\end{equation}
+
+空间复杂度为 \(O(NM)\)。均匀时间轨迹的运行时查询可做到 \(O(1)\) 索引和关节插值。
+
+\subsection{增量实施顺序}
+
+\begin{enumerate}[label=\textbf{阶段 \Alph*:},leftmargin=5em]
+  \item 从最新参考控制器提取五次路径值类型、候选筛选与 LUT，不改变其算法；
+  \item 让 SingleArmAdaptation 路径段保存六控制点和切向姿态模式；
+  \item 先用当前贪心 IK 在播放前生成完整关节表，使运行时不再求 IK；
+  \item 增加候选枚举和整轨迹动态规划；
+  \item 增加关节速度、加速度、跃度和奇异度约束迭代；
+  \item 把 wafer Acquire/Release 放到终点验收之后；
+  \item 运行纯数学、headless、Visual Kit 和旧场景回归。
+\end{enumerate}
+
+\section{代码映射}
+
+\input{tables/code_mapping}
+
+\section{验证方法}
+
+\subsection{纯数学与数值测试}
+
+\begin{itemize}
+  \item 五次端点一二阶导数、曲率与 LUT 反查误差；
+  \item 所有样本时间、距离和参数单调且值有限；
+  \item FK 后 TCP 残差不超过 \(\varepsilon_p\)；
+  \item 投影解默认返回 \code{ProjectedTargetRejected}；
+  \item 动态规划不发生无必要分支翻转；
+  \item Extend 与 Retract 满足式 \eqref{eq:reverse-samples}；
+  \item 速度、加速度和跃度峰值在 Profile 容差内。
+\end{itemize}
+
+\subsection{Godot headless 测试}
+
+\begin{itemize}
+  \item 60/240 FPS、长帧和暂停恢复得到相同最终状态；
+  \item Cancel、Unreachable 和 Failed 不改变 wafer 归属；
+  \item Baseline 与 Calibration Visual Kit 得到相同逻辑轨迹；
+  \item Default 与 Slow Precision 只改变时间，不改变几何；
+  \item 参考单臂和 TransferMask 场景继续独立启动。
+\end{itemize}
+
+\section{局限性}
+
+\improvement 动态规划仍是离散候选和离散时间网格上的最优，不是连续全局最优控制。
+更高采样密度降低遗漏风险，但增加规划时间。
+
+\sourcefact 最新参考 Demo 已实现五次过渡、LUT 和半余弦时间律；这些能力不应继续列为
+``尚未实现''。尚未实现的是公共规划器提取、整轨迹 IK、主动关节导数约束和确定性播放。
+
+\modelassumption 位置和姿态共用完成时间，但具有独立单位和约束。任何混合 Jacobian
+指标都必须按特征长度归一化。

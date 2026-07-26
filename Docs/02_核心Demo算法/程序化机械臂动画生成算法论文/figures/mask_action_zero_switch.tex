@@ -1,0 +1,28 @@
+\begin{tikzpicture}[
+  font=\small,
+  node distance=8mm and 10mm,
+  box/.style={rectangle,rounded corners,draw=blue!55!black,fill=blue!5,
+              minimum width=31mm,minimum height=10mm,align=center},
+  az/.style={rectangle,rounded corners,draw=orange!75!black,fill=orange!8,
+             minimum width=34mm,minimum height=11mm,align=center},
+  arrow/.style={-{Latex[length=2.4mm]},thick}
+]
+  \node[box] (source) {源工位\\Station Pose};
+  \node[box,right=of source] (retract) {反向局部路径\\Inline/Transition/Radial};
+  \node[az,right=of retract] (az0) {Source Action Zero\\\(s_{b,0},q_{1,0},q_2^0,q_3^0\)};
+  \node[az,below=13mm of az0] (az1) {Target Action Zero\\\(s_{b,1},q_{1,1},q_2^0,q_3^0\)};
+  \node[box,left=of az1] (extend) {正向局部路径\\Radial/Transition/Inline};
+  \node[box,left=of extend] (target) {目标工位\\Station Pose};
+
+  \draw[arrow] (source)--(retract);
+  \draw[arrow] (retract)--(az0);
+  \draw[arrow] (az0)--node[right,align=left]
+    {\(s_b,q_1\) 同步\\\(q_2,q_3\) 固定}(az1);
+  \draw[arrow] (az1)--(extend);
+  \draw[arrow] (extend)--(target);
+
+  \node[draw=gray!70,dashed,fit=(source)(retract)(az0),
+        label=above:{源工位撤回}] {};
+  \node[draw=gray!70,dashed,fit=(az1)(extend)(target),
+        label=below:{目标工位伸出}] {};
+\end{tikzpicture}

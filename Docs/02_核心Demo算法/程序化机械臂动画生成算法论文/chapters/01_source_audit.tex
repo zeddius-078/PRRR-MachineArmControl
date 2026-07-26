@@ -1,0 +1,217 @@
+\chapter{源码审计与研究边界}
+\label{chap:source-audit}
+
+\section{本章假设}
+
+\modelassumption 本文把当前工作树中的
+\code{Scripts/Demos/Transfer/Procedural/ProceduralTransferController.cs}
+视为单臂参考实现，其 SHA-256 为
+\code{6B1B6D9DBCC1D28A201CAA20A9A7E48E}\allowbreak
+\code{795F542D57E7A371BBCEABC0F1F0D423}。
+对应场景 \code{procedural_transfer_demo.tscn} 的 SHA-256 为
+\code{69A2AB31FC106B61991D17A264DE0FF7}\allowbreak
+\code{C644C4A7F7AB8C00940AC5337B2045F7}。
+哈希用于固定论文事实基线，不表示算法已经满足工业控制认证。
+\cite{prrr_controller_2026,prrr_procedural_scene_2026}
+\nocite{prrr_kinematics_2026,prrr_arc_profile_2026}
+
+\modelassumption 项目中的 ``PRRR-Arm'' 是仓库名称，不直接等价于标准机器人学中的 PRRR
+关节序列。机构只能由节点层级、独立广义坐标和运动学方程判定。
+
+\section{推导}
+
+\subsection{审计对象和数据流}
+
+\sourcefact 当前控制器仍是面向 Demo 的单类编排器，但内部已经形成较清晰的数据阶段：
+
+\begin{enumerate}[label=\arabic*)]
+  \item Inspector 参数、节点引用与工位预设；
+  \item \code{PathSegment}、\code{PoseSample}、\code{InlineJunctionPlan} 数据；
+  \item 工位参数约束和对心/非对心路径分流；
+  \item 径向角、切线交点与两侧裁切候选搜索；
+  \item 五次 Bézier 控制柄搜索、几何约束和 IK 可行性评分；
+  \item 分段弧长查找表和全局弧长速度规划；
+  \item 在线连续 IK、状态机、关节节点写回、wafer 与调试显示。
+\end{enumerate}
+
+用户参数变化后，主要调用链为
+
+\begin{equation}
+\label{eq:source-call-chain}
+\begin{aligned}
+\texttt{ClampStationParameters}
+&\rightarrow \texttt{BuildPath}
+\rightarrow \texttt{RebuildPathLengthCache}\\
+&\rightarrow \texttt{ArcLengthMotionProfile.TryCreate}.
+\end{aligned}
+\end{equation}
+
+动作运行时的主要调用链为
+
+\begin{equation}
+\label{eq:source-runtime-chain}
+\begin{aligned}
+\texttt{\_Process}
+&\rightarrow \texttt{SamplePath}
+\rightarrow \texttt{SegmentParameterAtDistance}\\
+&\rightarrow \texttt{SampleSegment}
+\rightarrow \texttt{ApplyPose}.
+\end{aligned}
+\end{equation}
+
+Cartesian 段在 \code{ApplyPose()} 中继续执行
+
+\begin{equation}
+\label{eq:source-ik-chain}
+\texttt{SolveIk}
+\rightarrow
+\texttt{SolveContinuousIk}
+\rightarrow
+(q_1,q_2,q_3)
+\rightarrow
+\texttt{Joint.Rotation}.
+\end{equation}
+
+\subsection{机械构型判断}
+
+\sourcefact 可执行节点链为
+
+\[
+\text{Joint2}
+\rightarrow
+\text{Joint3}
+\rightarrow
+\text{Joint4}
+\rightarrow
+\text{EndEffector}
+\rightarrow
+\text{TCP}.
+\]
+
+三个 Joint 节点均由 \code{Rotation} 驱动；没有任何一个关节位移作为独立伸缩变量。
+Joint3、Joint4 的局部位置给出两段主连杆长度，逆运动学使用二连杆余弦定理求腕点，再由
+第三旋转关节闭合工具姿态。因此当前单臂是固定基座平面 RRR 串联机构，详细证明见
+\cref{chap:model-frames,chap:kinematics}。
+
+\subsection{路径构建事实}
+
+\sourcefact 对心工位由 \code{Centered} 单段关节耦合路径表示。非对心工位默认进入
+\code{TangentIntersectionOptimized} 模式，真实步骤为：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 以工位 Inline 起点方向为径向角搜索中心；
+  \item 对候选径向线和工位外向直线求交点；
+  \item 搜索径向侧与 Inline 侧裁切量；
+  \item 由 \(1:-2:1\) 关节耦合求径向终点；
+  \item 构造六控制点的五次 Bézier 过渡；
+  \item 检查导数退化、单调性、提前进入工位、自交、曲率和反曲点；
+  \item 在线采样 IK，检查精确可达性、弯折分支和最大关节步长；
+  \item 对路径长度、曲率、关节行程、可达余量等加权评分；
+  \item 优先选择零反曲 C 形候选；全部失败后才允许单拐点候选；
+  \item 优化失败时按配置回退 Legacy，或生成原地保持的失败路径。
+\end{enumerate}
+
+该过程不是一个闭式最优解，而是带硬约束过滤的离散候选搜索。其数学结构见
+\cref{chap:path-geometry}。
+
+\subsection{弧长与时间事实}
+
+\sourcefact 每个 PathSegment 都建立累计弧长数组：
+
+\begin{itemize}
+  \item 五次 Bézier：128 个离散区间；
+  \item 保存关节端点的径向段：96 个离散区间；
+  \item 普通直线：1 个区间。
+\end{itemize}
+
+\code{SegmentParameterAtDistance()} 通过二分查找和区间线性插值完成
+``段内距离 \(\rightarrow\) 曲线参数''反解。全路径的累计距离由共享
+\code{ArcLengthMotionProfile} 给出，采用半余弦加速、可选匀速和半余弦减速。
+因此旧论文中 ``只有段总长度、无弧长 LUT''和 ``cubic smoothstep 驱动整条 TCP
+路径''均已不再成立。
+
+\subsection{状态机与物料归属}
+
+\sourcefact 状态机仍为
+
+\[
+\text{Idle}\rightarrow\text{Extend}\rightarrow\text{Dwell}
+\rightarrow\text{Retract}\rightarrow\text{Idle}.
+\]
+
+Extend 正向查询弧长轨迹；Dwell 锁定路径终点；Retract 以 \(1-t\) 查询同一几何路径。
+到达 Extend 终点后，控制器立即切换 \code{\_carryingWafer}。wafer 不执行
+\code{Reparent()}，而是通过每帧写入全局位置实现视觉跟随。
+
+\subsection{当前仍存在的数学与工程边界}
+
+\sourcefact 最新重构已解决旧版的部分参数混用问题，但仍有以下边界：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 五次过渡在非退化条件下达到 \(G^2\)，不能无条件写成 \(C^1/C^2\)；
+  \item 弧长 LUT 是离散折线近似，没有随误差自适应加密；
+  \item Cartesian 段仍在运行时以历史姿态进行贪心连续 IK；
+  \item \code{SolveIk()} 仍会把不可达腕点投影到可达环；
+  \item 规划候选阶段会拒绝投影解，但运行状态机没有统一的 Exact/Projected/Failed
+        业务状态；
+  \item 当前主动时间规律主要约束 TCP 标量弧长速度，没有形成完整的关节速度、加速度、
+        跃度联合约束；
+  \item Retract 反向查询同一几何路径，但 Cartesian IK 会重新求解，不能证明关节样本
+        严格逐项倒序；
+  \item wafer 归属切换前没有统一执行 TCP 残差、姿态残差和 IK 状态门控。
+\end{enumerate}
+
+\section{代码映射}
+
+\begin{table}[htbp]
+\centering
+\caption{最新单臂源码模块与论文主题映射}
+\label{tab:audit-map}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.29\textwidth}X
+                            >{\raggedright\arraybackslash}p{0.27\textwidth}}
+\toprule
+源码区域 & 当前职责 & 论文对应章节\\
+\midrule
+\code{BuildPath/TryPlanOptimizedInlineJunction} &
+工位分流、候选搜索与路径提交 & \cref{chap:path-geometry}\\
+\code{TryBuildG2BezierControls} &
+五次过渡控制柄与曲率候选 & \cref{chap:path-geometry}\\
+\code{RebuildPathLengthCache} &
+段内弧长 LUT & \cref{chap:path-geometry,chap:sampling}\\
+\code{ArcLengthMotionProfile} &
+半余弦弧长速度规律 & \cref{chap:time}\\
+\code{SolveIk/SolveContinuousIk} &
+投影、腕点 IK 与贪心连续解 & \cref{chap:kinematics}\\
+\code{SamplePath/SampleSegment} &
+距离反查、姿态和关节采样 & \cref{chap:sampling}\\
+\code{\_Process} &
+Extend/Dwell/Retract 与节点写回 & \cref{chap:sampling}\\
+\code{RefreshWafer} &
+wafer 视觉归属 & \cref{chap:sampling}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 完整阅读字段、嵌套类型、路径构建、采样、IK、状态机和 Godot 写回；
+  \item 将场景节点、Inspector 值和控制器 NodePath 交叉核验；
+  \item 以可执行语句优先于历史注释和旧论文；
+  \item 记录源码与场景哈希；
+  \item 运行纯 .NET 测试和 Godot 4.5 Mono headless smoke；
+  \item 把每项数学结论映射回当前仍存在的类型或函数。
+\end{enumerate}
+
+\section{局限性}
+
+\sourcefact 本文分析的是程序化动画，不是带质量、惯量、摩擦、驱动力矩、传感器与闭环
+控制器的真实设备模型。本文的速度、加速度和跃度属于运动学轨迹量，不能自动证明电机、
+电气或结构安全。
+
+\modelassumption 本文使用 model unit（MU）作为逻辑长度单位，不宣称其等于毫米。
+源码 UI 中的 ``px/s'' 是 Godot Canvas 数值；只有画布比例和显示变换均为单位映射时，
+数值才与最终显示像素一致。
+
+\improvement 整轨迹 IK、主动关节导数约束和显式物料事件门控仍应在独立实验中验证。
+论文刷新不授权修改、覆盖或统一迁移现有 Demo。

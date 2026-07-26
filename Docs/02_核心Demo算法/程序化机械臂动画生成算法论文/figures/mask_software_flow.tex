@@ -1,0 +1,37 @@
+\begin{tikzpicture}[
+  font=\scriptsize,
+  node distance=5mm and 7mm,
+  type/.style={rectangle,rounded corners,draw=blue!55!black,fill=blue!5,
+               minimum width=31mm,minimum height=8mm,align=center},
+  data/.style={rectangle,draw=green!45!black,fill=green!6,
+               minimum width=28mm,minimum height=8mm,align=center},
+  arrow/.style={-{Latex[length=2.1mm]},thick}
+]
+  \node[data] (scene) {Scene Marker\\Dock/Station/Action Zero};
+  \node[type,right=of scene] (station) {TransferStationNode};
+  \node[type,right=of station] (route) {TransferRouteDefinition};
+
+  \node[type,below=of station] (controller) {TransferMaskDemoController\\状态机与 wafer};
+  \node[type,below left=of controller] (baseaxis) {TransferBaseAxis\\移动轴约束};
+  \node[type,below=of controller] (planner) {TransferStationMotionPlanner\\Arm1 局部路径};
+  \node[type,below right=of controller] (az) {TransferArm1ActionZeroPlan\\跨工位切换};
+
+  \node[type,below=of planner] (path) {TransferStationMotionPath\\三次曲线 + LUT};
+  \node[type,left=of path] (polar) {TransferPolarMotionPath\\Arm2 极坐标互锁};
+  \node[type,right=of path] (ik) {PlanarArmKinematics\\FK/IK/连续解};
+  \node[data,below=of path] (nodes) {Base Mover + Joint2/3/4\\Godot 节点写回};
+
+  \draw[arrow] (scene)--(station);
+  \draw[arrow] (station)--(route);
+  \draw[arrow] (station)--(controller);
+  \draw[arrow] (route)--(controller);
+  \draw[arrow] (controller)--(baseaxis);
+  \draw[arrow] (controller)--(planner);
+  \draw[arrow] (controller)--(az);
+  \draw[arrow] (controller)--(polar);
+  \draw[arrow] (planner)--(path);
+  \draw[arrow] (path)--(ik);
+  \draw[arrow] (polar)--(ik);
+  \draw[arrow] (az)--(nodes);
+  \draw[arrow] (ik)--(nodes);
+\end{tikzpicture}

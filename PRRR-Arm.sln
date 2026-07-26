@@ -2,6 +2,8 @@
 # Visual Studio 2012
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PRRR-Arm", "PRRR-Arm.csproj", "{AE170C06-7885-495F-AC65-C7FCB1379295}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PRRR-Arm.Tests", "Tests\PRRR-Arm.Tests\PRRR-Arm.Tests.csproj", "{AF557EC4-1C04-47A6-BF6F-055BF078D027}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 	Debug|Any CPU = Debug|Any CPU
@@ -15,5 +17,9 @@ Global
 		{AE170C06-7885-495F-AC65-C7FCB1379295}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
 		{AE170C06-7885-495F-AC65-C7FCB1379295}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
 		{AE170C06-7885-495F-AC65-C7FCB1379295}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+		{AF557EC4-1C04-47A6-BF6F-055BF078D027}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AF557EC4-1C04-47A6-BF6F-055BF078D027}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AF557EC4-1C04-47A6-BF6F-055BF078D027}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AF557EC4-1C04-47A6-BF6F-055BF078D027}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 EndGlobal

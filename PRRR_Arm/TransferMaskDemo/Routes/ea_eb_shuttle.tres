@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TransferRouteDefinition" load_steps=6 format=3 uid="uid://4vbutavn5ieq"]
+
+[ext_resource type="Script" uid="uid://b4m8qx2p6lane" path="res://Scripts/Demos/Transfer/Mask/TransferRouteDefinition.cs" id="1_route"]
+[ext_resource type="Script" uid="uid://c2f7ylan4m6wv" path="res://Scripts/Demos/Transfer/Mask/TransferRouteStep.cs" id="2_step"]
+
+[sub_resource type="Resource" id="Resource_shuttle_0"]
+script = ExtResource("2_step")
+Station = 2
+
+[sub_resource type="Resource" id="Resource_shuttle_1"]
+script = ExtResource("2_step")
+Station = 3
+ArrivalArm = 1
+
+[sub_resource type="Resource" id="Resource_shuttle_2"]
+script = ExtResource("2_step")
+Station = 2
+ArrivalArm = 1
+
+[resource]
+script = ExtResource("1_route")
+DisplayName = "EA / EB shuttle"
+Steps = Array[ExtResource("2_step")]([SubResource("Resource_shuttle_0"), SubResource("Resource_shuttle_1"), SubResource("Resource_shuttle_2")])

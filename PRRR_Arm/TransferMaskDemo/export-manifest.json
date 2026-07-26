@@ -1,0 +1,28 @@
+{
+  "source": {
+    "fileKey": "3KRD95EGoM5i88JiPGfXP4",
+    "pageNodeId": "157:2",
+    "masterNodeId": "239:4",
+    "masterName": "EQ-01 Master / Vertical / 1600x1000",
+    "scale": 1,
+    "unit": "px"
+  },
+  "constraints": {
+    "canvas": [1600, 1000],
+    "station": [96, 96],
+    "maskMaterial": [48, 48],
+    "stationFill": "#E7E9EE",
+    "maxVisibleStroke": 1
+  },
+  "files": [
+    {"name": "00_Full_Preview.png", "nodeId": "239:4", "width": 1600, "height": 1000},
+    {"name": "01_BG_Chamber.png", "nodeId": "243:5", "width": 511, "height": 461},
+    {"name": "02_BG_EFEM.png", "nodeId": "243:10", "width": 535, "height": 260},
+    {"name": "03_BG_FOUP.png", "nodeId": "243:14", "width": 270, "height": 130},
+    {"name": "04_BG_RadialGuide.png", "nodeId": "278:17075", "width": 1600, "height": 1000},
+    {"name": "05_BG_Gate_Upper.png", "nodeId": "262:17382", "width": 70, "height": 18},
+    {"name": "06_BG_Gate_Lower.png", "nodeId": "262:17386", "width": 70, "height": 18},
+    {"name": "07_Station_96_Neutral.png", "nodeId": "293:64", "width": 96, "height": 96},
+    {"name": "08_Mask_48.png", "nodeId": "293:66", "width": 48, "height": 48}
+  ]
+}

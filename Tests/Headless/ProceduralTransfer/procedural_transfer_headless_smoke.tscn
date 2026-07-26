@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Procedural/ProceduralTransferHeadlessSmoke.cs" id="1_smoke"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/Procedural_transfer_Demo/procedural_transfer_demo.tscn" id="2_demo"]
+
+[node name="ProceduralTransferHeadlessSmoke" type="Node"]
+script = ExtResource("1_smoke")
+
+[node name="ProceduralTransferDemo" parent="." instance=ExtResource("2_demo")]

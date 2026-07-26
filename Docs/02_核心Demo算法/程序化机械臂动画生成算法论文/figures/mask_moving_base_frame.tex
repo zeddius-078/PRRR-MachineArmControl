@@ -1,0 +1,47 @@
+\begin{tikzpicture}[
+  font=\small,
+  >=Latex,
+  joint/.style={circle,draw=black,fill=white,minimum size=5mm,inner sep=0pt},
+  frame/.style={->,thick},
+  link/.style={line width=2.5pt,draw=blue!55!black}
+]
+  \coordinate (O) at (0,0);
+  \coordinate (D0) at (2.0,0);
+  \coordinate (B) at (4.2,0);
+  \coordinate (J2) at (6.0,1.4);
+  \coordinate (J3) at (7.8,0.8);
+  \coordinate (TCP) at (9.5,1.7);
+
+  \draw[gray!70,line width=1.2pt] (0,-0.45)--(5.2,-0.45);
+  \draw[<->,orange!80!black,line width=1.2pt] (0,-0.9)--($(B)+(0,-0.9)$)
+    node[midway,below]{基座平移 \(s_b\)};
+  \node[draw,fill=gray!12,minimum width=14mm,minimum height=6mm] at (B) {};
+
+  \draw[link] (B)--(J2)--(J3);
+  \draw[line width=2.2pt,green!45!black] (J3)--(TCP);
+  \node[joint] at (B) {};
+  \node[joint] at (J2) {};
+  \node[joint] at (J3) {};
+  \node[joint,fill=green!15] at (TCP) {};
+
+  \draw[frame,red!70!black] (O)--++(1.2,0) node[right]{\(x_W\)};
+  \draw[frame,red!70!black] (O)--++(0,1.2) node[above]{\(y_W\)};
+  \node[below left] at (O) {\(\Sigma_W\)};
+
+  \draw[frame,purple!70!black] (B)--++(1.1,0) node[right]{\(x_0\)};
+  \draw[frame,purple!70!black] (B)--++(0,1.1) node[above]{\(y_0\)};
+  \node[below] at (B) {\(\bm p_b(s_b)\)};
+
+  \draw[->,orange!80!black] ($(B)+(0.75,0)$)
+    arc[start angle=0,end angle=38,radius=0.75];
+  \node[orange!80!black] at ($(B)+(1.0,0.45)$) {\(q_1\)};
+  \node[blue!55!black] at (5.0,1.0) {\(L_1\)};
+  \node[blue!55!black] at (6.9,1.45) {\(L_2\)};
+  \node[green!45!black] at (8.6,1.55) {\(\bm r_{\mathrm{tool}}\)};
+  \node[above] at (TCP) {TCP};
+
+  \draw[dashed,gray] (D0)--++(0,1.8);
+  \node[below] at (D0) {Dock A};
+  \draw[dashed,gray] (5.0,0)--++(0,1.8);
+  \node[below] at (5.0,0) {Dock B};
+\end{tikzpicture}

@@ -1,0 +1,34 @@
+\begin{tikzpicture}[
+  font=\small,
+  >=Latex,
+  point/.style={circle,draw=black,fill=white,minimum size=4.5mm,inner sep=0pt}
+]
+  \coordinate (B) at (0,0);
+  \coordinate (H) at (1.7,0.7);
+  \coordinate (R) at (4.0,1.65);
+  \coordinate (I) at (6.7,2.7);
+  \coordinate (S) at (9.5,2.7);
+
+  \draw[->,gray!65] (B)--++(10.2,0) node[right]{\(x\)};
+  \draw[->,gray!65] (B)--++(0,3.8) node[above]{\(y\)};
+  \draw[line width=3pt,blue!60!black] (H)--(R)
+    node[midway,below]{Radial};
+  \draw[line width=3pt,orange!80!black]
+    (R) .. controls (4.7,1.95) and (5.8,2.7) .. (I)
+    node[midway,above left]{Transition};
+  \draw[line width=3pt,green!50!black] (I)--(S)
+    node[midway,above]{Inline};
+
+  \node[point,fill=gray!15,label=below left:{Base}] at (B) {};
+  \node[point,label=above:{Action Zero}] at (H) {};
+  \node[point,label=below:{Radial End}] at (R) {};
+  \node[point,label=above:{Inline Start}] at (I) {};
+  \node[point,fill=green!15,label=above:{Station/TCP}] at (S) {};
+
+  \draw[->,purple!70!black,thick] ($(S)+(-1.1,-0.5)$)--($(S)+(-0.1,-0.5)$)
+    node[midway,below]{\(\bm e_m\)};
+  \draw[dashed,gray] (B)--(R);
+  \draw[dashed,gray] (I)--(S);
+  \node[align=center] at (5.1,-0.8)
+    {局部路径只解决单个工位的取放片；跨工位切换由 Action Zero 层负责};
+\end{tikzpicture}

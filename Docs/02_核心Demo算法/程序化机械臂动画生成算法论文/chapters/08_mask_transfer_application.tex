@@ -1,0 +1,604 @@
+\chapter{移动基座机械臂在掩膜传输装备中的工程应用}
+\label{chap:mask-transfer-application}
+
+\section{本章假设}
+
+\modelassumption 本章讨论的是 \code{TransferMaskDemo} 的程序化仿真，不是已制造设备的
+硬件验收。场景中的 ``Mask''与 C\# 字段 \code{Wafer} 都表示被搬运的片状物料；本文不据此
+推断真实掩膜版或晶圆的质量、尺寸、洁净度和工艺节拍。
+
+\modelassumption 长度继续使用 model unit（MU）。数学坐标采用 \(x\) 向右、\(y\) 向上、
+逆时针为正；场景 Marker 先由式 \eqref{eq:model-to-godot} 的逆变换转换，再进入公式。
+
+\sourcefact 本章工程事实基线为：
+
+\begin{itemize}
+  \item \code{TransferMaskDemoController.cs}：
+        \code{78F9047E6BE68086C30828997CC1FA4}\allowbreak
+        \code{07A236C9A21286D4710E39EBB1513B619}；
+  \item \code{transfer_mask_demo.tscn}：
+        \code{A3FE41BCB28A0DC78B998D8E7896F307}\allowbreak
+        \code{1B1B0BC618257E719C6814268971C76A}。
+\end{itemize}
+\nocite{prrr_mask_controller_2026,prrr_mask_scene_2026,prrr_mask_planner_2026,
+prrr_mask_route_2026}
+
+\section{推导}
+
+\subsection{工程背景与系统组成}
+
+SEMI E101 把 Equipment Front End Module（EFEM，设备前端模块）描述为工厂物料搬运系统
+与工艺设备之间处理载具和基板的功能接口\cite{semi_e101_efem}。FOUP 是
+Front Opening Unified Pod（前开式统一晶圆盒）；SEMI E47.1 的范围包括用于运输和存储
+\SI{300}{\milli\meter} 晶圆的 FOUP 机械接口\cite{semi_e471_foup}。
+
+在本项目中，这些术语只用于解释仿真布局：
+
+\begin{itemize}
+  \item F01、F02 表示 FOUP/装载侧工位；
+  \item EA、EB 表示 EFEM 内部工位；
+  \item S03 是前端与真空腔体之间可由两台机械臂访问的交接工位；
+  \item S04--S09 是腔体周边工位；
+  \item Arm1 位于 EFEM 一侧，基座可沿 Dock A--Dock B 导轨平移；
+  \item Arm2 位于腔体中心附近，基座固定。
+\end{itemize}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]
+  {../../../PRRR_Arm/TransferMaskDemo/00_Full_Preview.png}
+\caption{TransferMaskDemo 系统布局（项目示意图，Canvas 单位为像素数值，不用于制造）}
+\label{fig:mask-system-layout}
+\end{figure}
+
+\Cref{fig:mask-system-layout} 是项目已有矢量风格预览的 PNG 导出。它说明拓扑和工位层次，
+不提供真实 CAD 尺寸或碰撞包络。
+
+\subsection{从单臂基础模型到工程系统}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/mask_single_vs_engineering}}
+\caption{固定基座单臂与 TransferMask 工程模型对比}
+\label{fig:mask-single-vs-engineering}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{单臂基础模型与 TransferMask 工程模型}
+\label{tab:single-engineering-compare}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.21\textwidth}
+                            >{\raggedright\arraybackslash}p{0.31\textwidth}X}
+\toprule
+项目 & 单臂基础模型 & TransferMask 工程模型\\
+\midrule
+基座 & 固定 & Arm1 沿 A--B 轴移动；Arm2 固定\\
+机械臂数量 & 1 & 2\\
+工位 & 单个参数化目标 & 多工位、Dock、能力和路由\\
+局部路径 & Radial/五次 Transition/Inline &
+Arm1 Radial/三次 Transition/Inline；Arm2 极坐标分段\\
+跨工位 & 不涉及 & Action Zero 切换或固定半径回转\\
+新增约束 & 可达性、连续性 & 基座轴、工位权限、路由、互锁、wafer 归属\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\sourcefact 工程 Demo 不是另一套无关机械臂。Arm1 和 Arm2 的内部关节链仍复用
+\code{PlanarArmKinematics} 的平面 RRR 模型；新增的是基座轴、工位与路由约束。
+
+\subsection{移动基座机械臂运动学}
+
+\subsubsection{广义坐标和项目名称映射}
+
+Arm1 的广义坐标定义为
+
+\begin{equation}
+\label{eq:moving-generalized-coordinate}
+\bm q_m
+=
+\begin{bmatrix}
+s_b&q_1&q_2&q_3
+\end{bmatrix}^{\trans}.
+\end{equation}
+
+其中 \(s_b\) 是基座沿标定导轨的物理路程；\(q_1,q_2,q_3\) 分别对应项目 Joint2、
+Joint3、Joint4。为避免项目编号造成误读，\cref{tab:moving-joint-map} 固定映射。
+
+\begin{table}[htbp]
+\centering
+\caption{移动基座数学变量与项目字段映射}
+\label{tab:moving-joint-map}
+\begin{tabular}{lll}
+\toprule
+数学变量 & 场景节点 & C\# 值\\
+\midrule
+\(s_b\) & Arm1 基座 Mover & \code{TransferBaseAxis/SampleMover}\\
+\(q_1\) & Joint2 & \code{PlanarJointPose.Theta1}/\code{SourceJ2}\\
+\(q_2\) & Joint3 & \code{PlanarJointPose.Theta2}/\code{FixedJ3}\\
+\(q_3\) & Joint4 & \code{PlanarJointPose.Theta3}/\code{FixedJ4}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\code{TransferArm1ActionZeroPlan.SourceJ2} 中的 ``J2''是项目 Joint2，不是本文 \(q_2\)。
+
+\subsubsection{基座轴}
+
+设 Dock A、Dock B 的数学坐标分别为 \(\bm p_A,\bm p_B\)，定义
+
+\begin{equation}
+\label{eq:base-axis}
+L_b=\|\bm p_B-\bm p_A\|_2,
+\qquad
+\bm e_b=\frac{\bm p_B-\bm p_A}{L_b},
+\end{equation}
+
+\begin{equation}
+\label{eq:base-position}
+\bm p_m(s_b)=\bm p_A+s_b\bm e_b,
+\qquad
+0\le s_b\le L_b.
+\end{equation}
+
+若 Mover 原点和 Joint2 基座原点存在固定标定偏移
+\(\bm r_{0m}\)，则
+
+\begin{equation}
+\label{eq:base-offset-from-mover}
+\bm p_0(s_b)=\bm p_m(s_b)+\bm r_{0m}.
+\end{equation}
+
+\sourcefact 当前 Dock A/B 的 Godot 坐标为 \((983,724)\) 与 \((1088,724)\)，所以
+\(L_b=\qty{105}{\modelunit}\)，导轨在数学坐标中沿 \(+x\) 方向。
+\code{TransferBaseAxis.TryCreate()} 要求导轨非零且在 Godot 中水平；
+\code{TryConstrain()} 同时检查轴外残差和 A--B 范围。
+
+\subsubsection{末端位置}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{\input{figures/mask_moving_base_frame}}
+\caption{Arm1 移动基座坐标系和广义坐标}
+\label{fig:mask-moving-base-frame}
+\end{figure}
+
+Arm1 TCP 正运动学为
+
+\begin{equation}
+\label{eq:moving-base-fk}
+\bm p_{\mathrm e}
+=
+\bm p_0(s_b)
++
+\bm R(q_1)
+\begin{bmatrix}L_1\\0\end{bmatrix}
++
+\bm R(q_1+q_2)
+\begin{bmatrix}L_2\\0\end{bmatrix}
++
+\bm R(q_1+q_2+q_3)\bm r_{\mathrm{tool}}.
+\end{equation}
+
+\sourcefact TransferMask 的两台机械臂均使用
+
+\[
+L_1=L_2=\qty{101}{\modelunit},
+\qquad
+\bm r_{\mathrm{tool}}=[157,0]^\trans\si{\modelunit},
+\]
+
+其中 Joint4 到 EndEffector 为 \(\qty{116}{\modelunit}\)，EndEffector 到承片点为
+\(\qty{41}{\modelunit}\)。固定基座是 \(s_b=\mathrm{const}\) 的特例。Arm1 只增加沿
+\(\bm e_b\) 的一个受约束平移自由度，不是允许基座在平面任意移动。
+
+\subsection{Action Zero 与跨工位切换}
+
+Action Zero 是单个工位局部路径的共同安全起点/终点。它不是设备长期空闲时的 Park 姿态，
+也不是工位最终取放片姿态。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/mask_action_zero_switch}}
+\caption{局部取放片与 Action Zero 跨工位切换}
+\label{fig:mask-action-zero-switch}
+\end{figure}
+
+设源、目标 Action Zero 为
+
+\[
+\bm q_{0}^{A}
+=
+\begin{bmatrix}q_{1,0}&q_2^0&q_3^0\end{bmatrix}^{\trans},
+\quad
+\bm q_{1}^{A}
+=
+\begin{bmatrix}q_{1,1}&q_2^0&q_3^0\end{bmatrix}^{\trans}.
+\]
+
+目标 Joint2 先展开到源角附近：
+
+\begin{equation}
+\label{eq:action-zero-angle-delta}
+\Delta q_1
+=
+\operatorname{unwrap}(q_{1,0},q_{1,1})-q_{1,0}.
+\end{equation}
+
+基座和 Joint2 分别需要
+
+\begin{equation}
+\label{eq:action-zero-duration}
+T_b
+=
+T_{b,\mathrm{full}}
+\frac{|s_{b,1}-s_{b,0}|}{L_b},
+\qquad
+T_q
+=
+\frac{|\Delta q_1|}{\dot q_{1,\max}},
+\qquad
+T=\max(T_b,T_q).
+\end{equation}
+
+当前执行进度为 cubic smoothstep
+\(\sigma=h_3(t/T)\)。运动规律为
+
+\begin{align}
+\label{eq:action-zero-base-motion}
+s_b(t)
+&=(1-\sigma)s_{b,0}+\sigma s_{b,1},\\
+\label{eq:action-zero-joint-motion}
+q_1(t)
+&=q_{1,0}+\sigma\Delta q_1,\\
+\label{eq:action-zero-fixed-joints}
+q_2(t)&=q_2^0,\qquad q_3(t)=q_3^0.
+\end{align}
+
+\sourcefact \code{TransferArm1ActionZeroPlan.TryCreate()} 先验证源/目标 Joint3、Joint4 与
+canonical Action Zero 在容差内，再生成计划；冲突时显式失败，不自动降级到 Legacy。
+当前场景 Arm1 canonical TCP 半径为 \(\qty{104.7186}{\modelunit}\)，要求负弯折且最小
+幅值 \(150^\circ\)。
+
+保持 \(q_2,q_3\) 固定有三点作用：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 保持统一折叠构型，避免跨工位时换 IK 分支；
+  \item 把基座导轨和 Joint2 回转的职责变成可验证的两个自由度；
+  \item 到达目标 Action Zero 后再执行局部路径，避免在大范围搬运中同时展开片叉。
+\end{enumerate}
+
+若直接线性插值 \(q_1,q_2,q_3\) 和基座，不仅会破坏 canonical 折叠，还可能在路径未知时
+放大 TCP 摆动。因此 ``所有关节一起 Lerp''不是通用跨工位规划。
+
+\subsection{工位几何参数化}
+
+设该工位对应基座点为 \(\bm p_b\)，目标点为 \(\bm p_s\)，Inline 起点为 \(\bm p_i\)。
+定义
+
+\begin{equation}
+\label{eq:station-motion-axis}
+\bm e_m
+=
+\frac{\bm p_s-\bm p_i}
+{\|\bm p_s-\bm p_i\|_2},
+\qquad
+\bm e_t=
+\begin{bmatrix}-e_{m,y}\\e_{m,x}\end{bmatrix}.
+\end{equation}
+
+工位参数为
+
+\begin{align}
+\label{eq:station-axis-distance}
+d_{\mathrm{axis}}
+&=(\bm p_s-\bm p_b)\cdot\bm e_m,\\
+\label{eq:station-offset}
+d_{\mathrm{offset}}
+&=(\bm p_s-\bm p_b)\cdot\bm e_t,\\
+\label{eq:station-inline-stroke}
+l_{\mathrm{inline}}
+&=(\bm p_s-\bm p_i)\cdot\bm e_m.
+\end{align}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.94\textwidth}{!}{\input{figures/mask_station_parameters}}
+\caption{工位 Axis Distance、Offset 和 Inline Stroke}
+\label{fig:mask-station-parameters}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{当前 Marker 换算到数学坐标后的 Arm1 工位参数}
+\label{tab:mask-station-values}
+\begin{tabular}{lrrrrl}
+\toprule
+工位 & Dock & \(d_{\mathrm{axis}}\) & \(d_{\mathrm{offset}}\) &
+\(l_{\mathrm{inline}}\) & 路径\\
+\midrule
+F01 & A & 168.00 & 0.00 & 60.00 & Centered\\
+F02 & B & 167.00 & 0.00 & 60.00 & Centered\\
+EA  & A & 200.00 & -62.00 & 12.00 & 三段\\
+EB  & B & 305.00 & +64.00 & 60.00 & 三段\\
+S03 & A & 192.67 & \(\approx0\) & 60.21 & Centered\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+以 EA 为例，场景 Godot 坐标为
+
+\[
+\bm p_b^G=(983,724),\quad
+\bm p_s^G=(783,662),\quad
+\bm p_i^G=(795,662).
+\]
+
+经 \(y\) 反射并以基座为原点：
+
+\[
+\bm p_s^M=(-200,62),\qquad
+\bm p_i^M=(-188,62),
+\]
+
+\[
+\bm e_m=(-1,0),\qquad
+\bm e_t=(0,-1).
+\]
+
+故
+
+\[
+d_{\mathrm{axis}}=200,\qquad
+d_{\mathrm{offset}}=-62,\qquad
+l_{\mathrm{inline}}=12.
+\]
+
+若直接在 Godot 的 \(y\) 向下坐标中套用经典左法向公式，Offset 符号会反转。本文表格统一
+使用数学坐标；绝对侧向距离仍为 \(\qty{62}{\modelunit}\)。
+
+\subsection{Arm1 局部 Radial/Transition/Inline}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{\input{figures/mask_station_local_path}}
+\caption{Arm1 单工位局部路径分段}
+\label{fig:mask-station-local-path}
+\end{figure}
+
+\sourcefact \code{TransferStationMotionPlanner} 的当前策略为：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 根据 Station 的 Base Anchor、Home TCP 与 Inline Start 构造局部几何；
+  \item 对心工位使用单段 \(1:-2:1\) 关节耦合；
+  \item 非对心工位使用 Radial、三次 Bézier Transition 与 Inline；
+  \item 每段建立弧长 LUT，曲线与关节段均使用 96 个区间；
+  \item Cartesian 样本通过共享 \code{PlanarArmKinematics} 做精确 IK；
+  \item 投影、残差超限或关节步长过大时拒绝路径；
+  \item 正向伸出和缩回以同一路径的正反进度执行。
+\end{enumerate}
+
+必须区分：该规划器复用了单臂的分段思想、径向耦合、共享运动学与弧长速度资产，但
+Transition 仍是独立三次 Bézier，控制柄由弦长比例生成。它没有复用
+\cref{chap:path-geometry} 的径向角搜索和五次 \(G^2\) 优化器，不能写成 ``代码完全共用''。
+
+\subsection{Arm1 与 Arm2 的不同策略}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{\input{figures/mask_arm_responsibility}}
+\caption{Arm1、Arm2 的工位范围和交接职责}
+\label{fig:mask-arm-responsibility}
+\end{figure}
+
+\subsubsection{Arm1：移动基座}
+
+\sourcefact Arm1 服务 F01、F02、EA、EB、S03：
+
+\begin{itemize}
+  \item 工位 Base Anchor 必须精确匹配 Dock A 或 Dock B；
+  \item 同 Dock 切换时基座位移为零，可只回转 Joint2；
+  \item 跨 Dock 切换时基座平移与 Joint2 同步；
+  \item Joint3、Joint4 在 constrained Action Zero 中保持 canonical；
+  \item 到达目标 Action Zero 后才开始局部工位路径。
+\end{itemize}
+
+\subsubsection{Arm2：固定基座极坐标互锁}
+
+\sourcefact Arm2 基座固定于 Godot \((1000,293)\)，当前 Action Zero TCP 位于
+\((1174.6055,293)\)，安全回转半径为 \(\qty{174.6055}{\modelunit}\)；场景最低反折弯
+校验阈值为 \(169.9^\circ\)，运行标定为约 \(170^\circ\)。
+\code{TransferPolarMotionPath} 把跨工位运动分为：
+
+\[
+\text{SourceRadial}
+\rightarrow
+\text{Rotation}
+\rightarrow
+\text{TargetRadial}.
+\]
+
+设固定基座为 \(\bm p_c\)，源/目标方位为 \(\theta_s,\theta_d\)，源/目标半径为
+\(r_s,r_d\)，安全半径为 \(r_0\)。三段分别为
+
+\begin{align}
+\label{eq:arm2-source-radial}
+\bm p_1(\lambda)
+&=\bm p_c+
+\bigl[(1-\lambda)r_0+\lambda r_s\bigr]\bm e(\theta_s),\\
+\label{eq:arm2-rotation}
+\bm p_2(\lambda)
+&=\bm p_c+
+r_0\bm e(\theta_s+\lambda\Delta\theta),\\
+\label{eq:arm2-target-radial}
+\bm p_3(\lambda)
+&=\bm p_c+
+\bigl[(1-\lambda)r_0+\lambda r_d\bigr]\bm e(\theta_d),
+\end{align}
+
+其中
+
+\[
+\bm e(\theta)=
+\begin{bmatrix}\cos\theta\\\sin\theta\end{bmatrix},
+\qquad
+\Delta\theta=\operatorname{wrap}(\theta_d-\theta_s).
+\]
+
+径向段要求切向步长不超过互锁容差；回转段要求半径步长不超过容差。若一次采样同时产生
+显著径向与切向运动，\code{TryValidateStep()} 拒绝执行。这与 Arm1 的移动基座模型不同。
+
+\subsection{路由和状态机}
+
+\sourcefact 完整路由资源为
+
+\[
+\mathrm{F01}
+\xrightarrow{\mathrm{Arm1}}\mathrm{EA}
+\xrightarrow{\mathrm{Arm1}}\mathrm{EB}
+\xrightarrow{\mathrm{Arm1}}\mathrm{S03}
+\xrightarrow{\mathrm{Arm2}}\mathrm{S08}
+\xrightarrow{\mathrm{Arm2}}\mathrm{S07}
+\xrightarrow{\mathrm{Arm2}}\mathrm{S06}
+\xrightarrow{\mathrm{Arm2}}\mathrm{S03}
+\xrightarrow{\mathrm{Arm1}}\mathrm{F01}.
+\]
+
+S03 的 \code{AccessibleArms} 同时包含 Arm1 与 Arm2，因此承担交接。S07 是
+Inbound/Return 路由的唯一 Turnaround 标记。每条路由腿的阶段为
+
+\[
+\begin{aligned}
+\text{ExtendToPick}
+&\rightarrow \text{PickDwell}
+\rightarrow \text{RetractFromPick}\\
+&\rightarrow \text{HomeTransfer}
+\rightarrow \text{ExtendToPlace}\\
+&\rightarrow \text{PlaceDwell}
+\rightarrow \text{RetractFromPlace}.
+\end{aligned}
+\]
+
+控制器另有长期空闲 \code{ReturnToGlobalDefault}，它返回 Arm1 Park A；该全局默认姿态与
+工位 Action Zero 职责不同。
+
+\subsection{软件结构和类关系}
+
+\begin{figure}[p]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/mask_software_flow}}
+\caption{TransferMask 类关系与运行数据流}
+\label{fig:mask-software-flow}
+\end{figure}
+
+\Cref{fig:mask-software-flow} 同时是本章类图。数据由场景 Marker 和 Route Resource 进入
+控制器；Path/Plan 类型生成可采样运动；共享运动学求关节；唯一写入口约束基座和 Joint。
+\code{Path2D} 对 Arm2 主要提供路由拓扑与端点校验，实际运动由
+\code{TransferPolarMotionPath} 生成。
+
+\subsection{验证证据与结果边界}
+
+\begin{table}[htbp]
+\centering
+\caption{第二阶段当前工作树的验证证据（2026-07-26）}
+\label{tab:mask-validation-evidence}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.29\textwidth}
+                            >{\raggedright\arraybackslash}p{0.23\textwidth}X}
+\toprule
+证据 & 当前结果 & 解释\\
+\midrule
+.NET 纯测试 & 96/96 通过 & 当前工作树重新执行\\
+最新单臂 headless & 通过 & 五次路径、LUT 和状态机 smoke\\
+TransferMask 60 FPS & 通过 & 10 自动循环，当前场景\\
+TransferMask 240 FPS & 未通过 &
+本轮在连续重启阶段 watchdog 超时；第一阶段曾停在全局默认返回阶段，失败位置不稳定\\
+TransferMask Legacy & 通过 & 1 自动循环\\
+2026-07-25 验证文档 & 历史通过记录 & 使用旧 Action Zero 标定，不冒充当前实测\\
+Inline Planner CSV & 41 条数据行、失败 0 & 既有 2026-07-25 单臂验证记录\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+240 FPS 失败只能说明当前自动验收门槛未满足。两次失败停在不同测试阶段，可能涉及
+watchdog 的真实墙钟预算、固定帧推进成本、连续重启等待或状态机完成条件；在没有进一步
+诊断前，不能直接写成轨迹数学错误，也不能删除失败证据。
+
+\section{代码映射}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}
+                  >{\raggedright\arraybackslash}p{0.31\textwidth}
+                  >{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\caption{工程机械概念与 C\# 类型映射}
+\label{tab:mask-code-map}\\
+\toprule
+数学或机械概念 & 代码类型/函数 & 工程作用\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+数学或机械概念 & 代码类型/函数 & 工程作用\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+基座轴 \(\bm p_m(s_b)\) &
+\code{TransferBaseAxis} &
+Dock A/B 标定、插值、轴外和范围约束\\
+工位 Marker &
+\code{TransferStationNode} &
+能力、Base Anchor、Home TCP、Inline Start 和放片方向\\
+工位路由 &
+\code{TransferRouteDefinition/Step} &
+保存工位顺序、执行机械臂和 Turnaround\\
+Arm1 局部路径 &
+\code{TransferStationMotionPlanner} &
+生成 Centered 或 Radial/三次 Transition/Inline\\
+Arm1 路径采样 &
+\code{TransferStationMotionPath} &
+分段、弧长 LUT、姿态和关节样本\\
+Arm1 跨工位 &
+\code{TransferArm1ActionZeroPlan} &
+基座+Joint2 同步，Joint3/4 固定\\
+Arm2 Action Zero &
+\code{TransferArm2ActionZeroCalibration} &
+校验安全回转半径和反折弯幅值\\
+Arm2 极坐标路径 &
+\code{TransferPolarMotionPath} &
+源径向、定半径回转、目标径向互锁\\
+运动学内核 &
+\code{PlanarArmKinematics} &
+FK、IK、投影状态、多圈与连续解\\
+总流程 &
+\code{TransferMaskDemoController} &
+路由腿、状态机、wafer、节点写回和诊断\\
+\end{longtable}
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 重新计算控制器、场景和路由 Resource 哈希；
+  \item 从 Marker 复算 \cref{tab:mask-station-values}；
+  \item 检查 Arm1 基座每个样本位于 A--B 轴内，轴外误差不超过容差；
+  \item 同 Dock 工位验证基座位移为零，跨 Dock 验证平移和 Joint2 同步；
+  \item 验证 constrained Action Zero 全程
+        \(\Delta q_2=\Delta q_3=0\)；
+  \item 对 F01/F02/S03 验证纯 Centered，对 EA/EB 验证三段路径；
+  \item 对 Arm2 验证径向段方位不变、回转段半径不变；
+  \item 验证正向与反向局部路径端点、TCP 残差、wafer 归属和多循环重复性；
+  \item 分别运行 60/240 FPS、Pause/Resume、Reset、Legacy 和长期空闲返回；
+  \item 将本轮日志、历史日志和待实测项目分栏，禁止反推或伪造数值。
+\end{enumerate}
+
+\section{局限性}
+
+\sourcefact TransferMask 的 Arm1 规划器仍是独立三次 Bézier 实现，没有继承最新单臂的
+径向角优化和五次 \(G^2\) 控制柄搜索。两者共享算法思想和运动学内核，不是同一个类。
+
+\sourcefact 当前 Demo 没有真实碰撞体、多机械臂时空冲突求解、动力学、真空工艺互锁或
+真实硬件 I/O。现有 \code{Path2D} 也不能被解释为 Arm2 的实际执行轨迹。
+
+\modelassumption 工位 Marker 是当前仿真的校准真值，不是测量不确定度已知的机械标定。
+修改 Marker 后必须重新规划和运行回归。
+
+\improvement 工程扩展的下一步应先解决 240 FPS watchdog 证据和统一诊断记录，再评估是否
+把最新单臂五次规划器提取为 Arm1 可复用模块。不得为了 ``代码统一''直接替换当前已验证的
+TransferMask 三次规划器。

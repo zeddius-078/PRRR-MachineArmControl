@@ -1,0 +1,382 @@
+\chapter{正逆运动学、工作空间与奇异性}
+\label{chap:kinematics}
+
+\section{本章假设}
+
+\modelassumption 本章全部公式在数学基座坐标系 \(\Sigma_0\) 中推导；\(y\) 轴向上、逆时针
+为正。写回 Godot 前按式 \eqref{eq:model-to-godot} 转换角度符号。
+
+\modelassumption \(L_1>0,L_2>0\)，工具偏移 \(\bm d=[d_x,d_y]^\trans\) 为刚性常量。
+工具姿态 \(\phi\) 按 \(2\pi\) 周期等价，但用于动画的关节角保持连续展开值。
+
+\section{推导}
+
+\subsection{齐次变换}
+
+定义平面旋转与齐次平移：
+
+\begin{equation}
+\label{eq:rotation2d}
+\bm R(\theta)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta& \cos\theta
+\end{bmatrix},
+\qquad
+\bm H(\bm R,\bm p)=
+\begin{bmatrix}
+\bm R&\bm p\\
+\bm 0^\trans&1
+\end{bmatrix}.
+\end{equation}
+
+从 Joint2 依次到 TCP 的变换取为
+
+\begin{align}
+\label{eq:t01}
+{}^0\bm T_1
+&=
+\bm H\!\left(
+\bm R(q_1),
+\bm R(q_1)
+\begin{bmatrix}L_1\\0\end{bmatrix}
+\right),\\
+{}^1\bm T_2
+&=
+\bm H\!\left(
+\bm R(q_2),
+\bm R(q_2)
+\begin{bmatrix}L_2\\0\end{bmatrix}
+\right),\\
+{}^2\bm T_3
+&=
+\bm H\!\left(\bm R(q_3),\bm 0\right),\\
+{}^3\bm T_P
+&=
+\bm H\!\left(\bm I,\bm d\right).
+\end{align}
+
+完整变换为
+
+\begin{equation}
+\label{eq:full-transform}
+{}^0\bm T_P
+=
+{}^0\bm T_1\,
+{}^1\bm T_2\,
+{}^2\bm T_3\,
+{}^3\bm T_P.
+\end{equation}
+
+\subsection{正运动学}
+
+记
+
+\[
+q_{12}=q_1+q_2,
+\qquad
+\phi=q_1+q_2+q_3.
+\]
+
+展开式 \eqref{eq:full-transform} 得 TCP 位置：
+
+\begin{equation}
+\label{eq:fk-general}
+\bm p=
+\begin{bmatrix}
+L_1\cos q_1+L_2\cos q_{12}\\
+L_1\sin q_1+L_2\sin q_{12}
+\end{bmatrix}
++
+\bm R(\phi)\bm d.
+\end{equation}
+
+即
+
+\begin{align}
+\label{eq:fk-x}
+x&=L_1\cos q_1+L_2\cos q_{12}
+  +d_x\cos\phi-d_y\sin\phi,\\
+\label{eq:fk-y}
+y&=L_1\sin q_1+L_2\sin q_{12}
+  +d_x\sin\phi+d_y\cos\phi.
+\end{align}
+
+当前源码中 \(\bm d=[262,0]^\trans\,\si{\modelunit}\)，但公式保留二维工具偏移，以支持斜向 TCP
+或未来不同片叉。
+
+\subsection{腕点反算}
+
+已知目标 TCP 位姿 \((\bm p_d,\phi_d)\)，腕点目标为
+
+\begin{equation}
+\label{eq:wrist-inverse}
+\bm p_w
+=
+\bm p_d-\bm R(\phi_d)\bm d.
+\end{equation}
+
+令
+
+\[
+r=\|\bm p_w\|_2,
+\qquad
+\alpha=\operatorname{atan2}(p_{w,y},p_{w,x}).
+\]
+
+腕点可达的必要且充分条件为
+
+\begin{equation}
+\label{eq:wrist-annulus}
+|L_1-L_2|
+\le r\le
+L_1+L_2.
+\end{equation}
+
+源码为避免边界数值问题引入 \(\varepsilon_r>0\)，实际求解环为
+
+\begin{equation}
+\label{eq:wrist-annulus-eps}
+|L_1-L_2|+\varepsilon_r
+\le r\le
+L_1+L_2-\varepsilon_r.
+\end{equation}
+
+\subsection{二连杆余弦定理与弯折分支}
+
+由余弦定理：
+
+\begin{equation}
+\label{eq:cosine-law}
+D
+=
+\cos q_2
+=
+\frac{r^2-L_1^2-L_2^2}{2L_1L_2}.
+\end{equation}
+
+若 \(|D|\le1\)，存在两个物理弯折分支：
+
+\begin{equation}
+\label{eq:q2-branches}
+q_2^{(\eta)}
+=
+\operatorname{atan2}
+\left(
+\eta\sqrt{1-D^2},
+D
+\right),
+\qquad
+\eta\in\{+1,-1\}.
+\end{equation}
+
+本文固定术语：
+
+\begin{itemize}
+  \item \(\eta=+1\)：正弯折分支；
+  \item \(\eta=-1\)：负弯折分支。
+\end{itemize}
+
+由于 Godot 坐标的 \(y\) 轴反射，Godot 角度中的视觉弯折符号与本文数学角符号相反。
+代码注释必须说明采用的是哪一个坐标系的符号。
+
+给定 \(q_2\)，第一关节角为
+
+\begin{equation}
+\label{eq:q1-ik}
+q_1
+=
+\alpha
+-
+\operatorname{atan2}
+\left(
+L_2\sin q_2,
+L_1+L_2\cos q_2
+\right).
+\end{equation}
+
+第三关节闭合目标工具姿态：
+
+\begin{equation}
+\label{eq:q3-ik}
+q_3
+=
+\phi_d-q_1-q_2.
+\end{equation}
+
+\subsection{多圈等价解和连续展开}
+
+对任意整数 \(k_1,k_2,k_3\in\mathbb Z\)，
+
+\begin{equation}
+\label{eq:equivalent-turns}
+\bm q'
+=
+\bm q
++
+2\pi
+\begin{bmatrix}
+k_1\\k_2\\k_3
+\end{bmatrix}
+\end{equation}
+
+具有相同的物理关节方向；工具姿态也只增加 \(2\pi(k_1+k_2+k_3)\)，在平面方向上等价。
+关节限位决定哪些多圈解可接受。
+
+把主值角 \(\theta\) 展开到参考角 \(\theta_{\mathrm{ref}}\) 附近：
+
+\begin{equation}
+\label{eq:unwrap}
+\operatorname{unwrap}
+(\theta_{\mathrm{ref}},\theta)
+=
+\theta_{\mathrm{ref}}
++
+\operatorname{wrap}_{(-\pi,\pi]}
+(\theta-\theta_{\mathrm{ref}}).
+\end{equation}
+
+\sourcefact 当前共享内核枚举两个分支和有限多圈等价解，再以到参考姿态的角度差评分。
+参考控制器则在每帧使用上一帧姿态进行贪心连续选择。
+
+\subsection{精确解、投影、失败和残差}
+
+\begin{definition}[精确解]
+若目标腕点满足式 \eqref{eq:wrist-annulus-eps}，候选姿态满足关节限位，且 FK 后 TCP
+残差不超过阈值，则状态为 \(\mathrm{Exact}\)。
+\end{definition}
+
+\begin{definition}[不可达投影]
+把不可达腕点沿其方向移动到可达环边界，得到有效目标
+\(\bm p_{\mathrm{eff}}\)。投影是数值降级策略，不等价于到达原目标。
+\end{definition}
+
+\begin{definition}[投影残差]
+\label{def:projection-residual}
+\[
+e_{\mathrm{proj}}
+=
+\|\bm p_{\mathrm{requested}}-\bm p_{\mathrm{eff}}\|_2.
+\]
+它度量原始任务目标与实际求解目标之间的差异。
+\end{definition}
+
+\begin{definition}[显式失败]
+若业务要求 TCP 精确取放片，则任何 \(\mathrm{Projected}\)、关节限位违规、非有限输入或
+残差超限都应返回失败状态，并禁止 wafer 归属切换。
+\end{definition}
+
+\sourcefact 参考控制器把不可达腕点投影后继续计算；实验层
+\code{SingleArmRig.TrySolveTcp()} 已改为只接受 \(\mathrm{Exact}\)。
+\improvement 推荐保留投影作为预览或诊断能力，但必须返回投影原因和残差，不能伪装为成功。
+
+\subsection{雅可比与奇异性}
+
+定义
+
+\[
+a(\phi)=d_x\sin\phi+d_y\cos\phi,
+\qquad
+b(\phi)=d_x\cos\phi-d_y\sin\phi.
+\]
+
+由式 \eqref{eq:fk-x}--\eqref{eq:fk-y} 对关节角求导，得到位姿雅可比
+
+\begin{equation}
+\label{eq:jacobian}
+\bm J(\bm q)=
+\begin{bmatrix}
+-L_1\sin q_1-L_2\sin q_{12}-a &
+-L_2\sin q_{12}-a &
+-a\\
+ L_1\cos q_1+L_2\cos q_{12}+b &
+ L_2\cos q_{12}+b &
+ b\\
+ 1&1&1
+\end{bmatrix}.
+\end{equation}
+
+列变换后可得
+
+\begin{equation}
+\label{eq:jacobian-det}
+\det\bm J
+=
+L_1L_2\sin q_2.
+\end{equation}
+
+在 \(L_1,L_2>0\) 时，严格奇异条件为
+
+\begin{equation}
+\label{eq:singularity}
+q_2=k\pi,\qquad k\in\mathbb Z.
+\end{equation}
+
+轻量奇异度定义为
+
+\begin{equation}
+\label{eq:light-singularity}
+\mu(\bm q)=|\sin q_2|.
+\end{equation}
+
+\(\mu\) 适合当前平面二连杆腕点的快速诊断；它不能完整描述所有任务方向的速度放大。
+更严格的指标是尺度归一化雅可比
+
+\begin{equation}
+\label{eq:normalized-jacobian}
+\bar{\bm J}
+=
+\diag(\ell_c^{-1},\ell_c^{-1},1)\bm J
+\end{equation}
+
+的最小奇异值 \(\sigma_{\min}(\bar{\bm J})\)，其中 \(\ell_c\) 是特征长度。该归一化避免把
+位置单位和角度单位直接混入同一个阈值。
+
+\section{代码映射}
+
+\begin{table}[htbp]
+\centering
+\caption{运动学公式与代码映射}
+\label{tab:kinematics-map}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.23\textwidth}
+                            >{\raggedright\arraybackslash}p{0.26\textwidth}X}
+\toprule
+数学对象 & 参考/共享代码 & 说明\\
+\midrule
+式 \eqref{eq:fk-general} & \code{ComputeEndEffectorPosition()}, \code{Forward()} &
+共享内核支持二维工具偏移\\
+式 \eqref{eq:wrist-inverse} & \code{SolveIk()}, \code{PlanarArmKinematics.Solve()} &
+目标是 TCP，不是 EndEffector 根节点\\
+式 \eqref{eq:q2-branches} & \code{bendAbs}, 分支循环 &
+物理分支应使用 \(\sin q_2\) 判定\\
+式 \eqref{eq:unwrap} & \code{UnwrapNear()} &
+运行时需保存连续展开角\\
+定义 \ref{def:projection-residual} & \code{PlanarIkResult.ProjectionResidual} &
+参考控制器未向状态机显式传播\\
+式 \eqref{eq:light-singularity} & 当前可由 \code{Theta2} 计算 &
+应在源码注释中说明只是轻量指标\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 随机生成满足限位的姿态，用 FK 得到精确 TCP，再用 IK 回算并检查残差；
+  \item 分别验证正弯折和负弯折分支；
+  \item 在 \(q_2\rightarrow0\) 与 \(q_2\rightarrow\pi\) 时检查
+        \(\det\bm J\rightarrow0\)；
+  \item 对不可达外环、内环和退化方向验证投影原因、有效目标和残差；
+  \item 用有限差分验证式 \eqref{eq:jacobian}：
+        \(\Delta\bm x/\Delta t\approx\bm J\Delta\bm q/\Delta t\)；
+  \item 对多圈等价解验证 FK 位姿等价且关节限位判定正确。
+\end{enumerate}
+
+\section{局限性}
+
+\sourcefact 参考控制器的连续 IK 是逐帧贪心，不保证整条轨迹总代价最小。
+\improvement \cref{chap:architecture} 将使用候选枚举与动态规划，但该方法仍是离散采样近似，
+不能替代连续最优控制证明。
+
+\modelassumption 式 \eqref{eq:jacobian} 只描述平面位置和姿态速度，不包含动力学、柔性和
+接触约束。即使 \(\sigma_{\min}\) 足够大，也不能推导真实电机力矩一定满足上限。

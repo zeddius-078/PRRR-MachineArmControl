@@ -1,0 +1,23 @@
+\begin{tikzpicture}[
+  node distance=10mm and 14mm,
+  state/.style={rectangle,rounded corners,draw=blue!55!black,fill=blue!4,
+                minimum width=25mm,minimum height=9mm,align=center},
+  event/.style={rectangle,draw=green!45!black,fill=green!5,
+                minimum width=28mm,minimum height=9mm,align=center},
+  arrow/.style={-{Latex[length=2.5mm]},thick}
+]
+  \node[state] (idle) {Idle};
+  \node[state,right=of idle] (extend) {Extend};
+  \node[event,right=of extend] (verify) {终点残差与\\IK 状态验证};
+  \node[state,right=of verify] (dwell) {Dwell};
+  \node[state,below=of dwell] (retract) {Retract};
+  \node[state,left=of retract] (failed) {Failed};
+
+  \draw[arrow] (idle)--node[above]{StartCycle}(extend);
+  \draw[arrow] (extend)--node[above]{到达终点}(verify);
+  \draw[arrow] (verify)--node[above]{成功：Acquire/Release}(dwell);
+  \draw[arrow] (verify)--node[below left]{失败}(failed);
+  \draw[arrow] (dwell)--node[right]{停留完成}(retract);
+  \draw[arrow] (retract)-|node[pos=0.25,below]{回到 Home}(idle);
+  \draw[arrow] (failed)-|node[pos=0.25,below]{Reset}(idle);
+\end{tikzpicture}

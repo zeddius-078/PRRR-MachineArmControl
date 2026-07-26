@@ -1,0 +1,31 @@
+\begin{tikzpicture}[
+  font=\small,
+  node distance=7mm and 11mm,
+  box/.style={rectangle,rounded corners,draw=blue!55!black,fill=blue!5,
+              minimum width=32mm,minimum height=9mm,align=center},
+  station/.style={rectangle,draw=green!45!black,fill=green!6,
+                  minimum width=19mm,minimum height=8mm,align=center},
+  arrow/.style={-{Latex[length=2.3mm]},thick}
+]
+  \node[box] (arm1) {Arm1\\移动基座 RRR};
+  \node[station,above right=of arm1] (f01) {F01/F02};
+  \node[station,right=of arm1] (ea) {EA/EB};
+  \node[station,below right=of arm1] (s03a) {S03};
+  \draw[arrow,blue!60!black] (arm1)--(f01);
+  \draw[arrow,blue!60!black] (arm1)--(ea);
+  \draw[arrow,blue!60!black] (arm1)--(s03a);
+  \node[align=left,below=16mm of arm1]
+    {Dock A/B\\局部三段路径\\Action Zero 平移+回转};
+
+  \node[box] (arm2) at (9.1,0) {Arm2\\固定基座 RRR};
+  \node[station,above left=of arm2] (s06) {S06};
+  \node[station,left=of arm2] (s07) {S07/S08};
+  \node[station,below left=of arm2] (s03b) {S03};
+  \draw[arrow,purple!65!black] (arm2)--(s06);
+  \draw[arrow,purple!65!black] (arm2)--(s07);
+  \draw[arrow,purple!65!black] (arm2)--(s03b);
+  \node[align=left,below=16mm of arm2]
+    {源径向\\定半径回转\\目标径向互锁};
+
+  \draw[<->,orange!80!black,line width=1.3pt] (s03a)--node[above]{wafer 交接工位}(s03b);
+\end{tikzpicture}

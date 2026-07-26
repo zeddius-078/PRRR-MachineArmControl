@@ -1,0 +1,523 @@
+\documentclass[UTF8,12pt,openany,fontset=windows]{ctexrep}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\geometry{a4paper,top=2.5cm,bottom=2.5cm,left=2.8cm,right=2.6cm,headheight=15pt}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  pdftitle={PRRR 单叉晶圆机械手路径规划数学证明},
+  pdfauthor={Codex}
+}
+\definecolor{HeadingBlue}{RGB}{31,78,121}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small 单叉 PRRR 晶圆机械手路径规划数学证明}
+\fancyfoot[C]{\small 第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\ctexset{
+  chapter={
+    format=\centering\heiti\zihao{3},
+    name={第,章},
+    number=\chinese{chapter},
+    beforeskip=0pt,
+    afterskip=24pt
+  },
+  section={
+    format=\heiti\zihao{4}\color{HeadingBlue},
+    beforeskip=18pt,
+    afterskip=8pt
+  },
+  subsection={
+    format=\heiti\zihao{-4},
+    beforeskip=12pt,
+    afterskip=6pt
+  }
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\linespread{1.45}
+\numberwithin{equation}{chapter}
+\newtheorem{definition}{定义}[chapter]
+\newtheorem{assumption}{假设}[chapter]
+\newtheorem{lemma}{引理}[chapter]
+\newtheorem{theorem}{定理}[chapter]
+\newtheorem{proposition}{命题}[chapter]
+\newtheorem{corollary}{推论}[chapter]
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\cross}{\operatorname{cross}}
+\newcommand{\EndEffectorSpeed}{\texttt{EndEffectorSpeed}\allowbreak\texttt{PxPerSecond}}
+
+\begin{document}
+
+\setcounter{chapter}{1}
+\chapter{单叉 PRRR 晶圆机械手路径规划数学证明}
+
+\begin{center}
+  \large 面向 Godot+C\# 程序化动画演示的径向、过渡、直排统一轨迹证明
+\end{center}
+
+\vspace{1em}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{>{\bfseries}p{3.2cm}p{10.2cm}}
+\toprule
+文档性质 & 数学证明章节 / 后续代码实现依据 \\
+适用对象 & \texttt{ProceduralTransferController} 单叉单片程序化搬运 Demo \\
+版本日期 & 2026-07-24 \\
+核心问题 & 消除三段路径可见拐点、段界卡顿与不必要的过慢速度 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{研究对象与问题陈述}
+
+本章研究对象为平面 PRRR 型单臂单叉晶圆机械手的程序化搬运动画。
+目标不是仅生成一条视觉上可达的路径，而是在数学上保证路径段连接处具有足够连续性，
+工位直排段严格沿工位轴向，径向段保持机构不变量，并使时间参数化满足接近匀速的演示要求。
+
+现有问题表现为：径向段、过渡段和直排段之间存在可见折点；折点附近速度发生突变或卡顿；
+为满足统一的人工关节速度上限而过度拉长总时长，造成动画过慢。
+以下证明给出代码实现必须满足的数学条件。
+
+\section{符号约定与基本假设}
+
+\begin{definition}[坐标系]
+设机械手基座中心为 $O$，Godot 全局坐标系中的二维位置记为
+$\vect{p}\in\RR^2$。工位进入方向为单位向量 $\vect{m}$，
+工位侧向为单位向量 $\vect{s}$，且 $\vect{m}^{\mathsf T}\vect{s}=0$。
+\end{definition}
+
+\begin{definition}[关节变量]
+设三个转动关节变量为
+$\vect{q}=[\theta_2,\theta_3,\theta_4]^{\mathsf T}$。
+两段主臂长度分别为 $L_1,L_2$，当前 Demo 中 $L_1=L_2=L$。
+片叉承片点相对 Joint4 的工具局部偏置为 $\vect{r}_T$。
+\end{definition}
+
+\begin{align}
+\phi(\vect{q}) &= \theta_2+\theta_3+\theta_4, \label{eq:tool-angle}\\
+\vect{p}(\vect{q})
+  &= \vect{O}
+   +L_1\vect{u}(\theta_2)
+   +L_2\vect{u}(\theta_2+\theta_3)
+   +R(\phi)\vect{r}_T, \label{eq:forward-kinematics}\\
+\vect{u}(\alpha) &= [\cos\alpha,\ \sin\alpha]^{\mathsf T}.
+\end{align}
+
+式~\eqref{eq:forward-kinematics} 表示承片点而不是 Joint4 或 EndEffector 根节点。
+后续路径规划的目标点均指承片点。
+
+\section{径向伸缩不变量}
+
+\begin{assumption}[等长主臂]
+单叉 Demo 取 $L_1=L_2=L$。若未来改为不等长主臂，
+本节的严格直线径向伸缩结论不再自动成立，必须重新推导。
+\end{assumption}
+
+\begin{definition}[径向关节参数]
+径向段采用单参数 $\sigma$ 表示关节变化：
+\begin{equation}
+\vect{q}(\sigma)=
+\begin{bmatrix}
+\theta_2^0+\sigma\\
+\theta_3^0-2\sigma\\
+\theta_4^0+\sigma
+\end{bmatrix}.
+\label{eq:radial-joints}
+\end{equation}
+\end{definition}
+
+\begin{lemma}[工具姿态不变量]
+按式~\eqref{eq:radial-joints} 运动时，片叉姿态角 $\phi$ 保持不变。
+\end{lemma}
+\begin{proof}
+将式~\eqref{eq:radial-joints} 代入式~\eqref{eq:tool-angle}，有
+\begin{align}
+\phi(\sigma)
+&=(\theta_2^0+\sigma)+(\theta_3^0-2\sigma)+(\theta_4^0+\sigma)\\
+&=\theta_2^0+\theta_3^0+\theta_4^0=\phi(0).
+\end{align}
+因此径向段中工具姿态角恒定。
+\end{proof}
+
+\begin{theorem}[径向段承片点沿固定直线运动]
+在 $L_1=L_2=L$ 且工具姿态角恒定的条件下，
+式~\eqref{eq:radial-joints} 产生的腕点沿固定方向直线运动；
+承片点相对腕点只发生固定姿态平移，因此承片点也沿同一固定直线运动。
+\end{theorem}
+\begin{proof}
+腕点相对基座的位置为
+\begin{align}
+\vect{w}(\sigma)-\vect{O}
+  &=L\vect{u}(\theta_2^0+\sigma)
+   +L\vect{u}(\theta_2^0+\theta_3^0-\sigma) \label{eq:wrist-sum}\\
+  &=2L\cos\left(\frac{\theta_3^0}{2}-\sigma\right)
+    \vect{u}\left(\theta_2^0+\frac{\theta_3^0}{2}\right).
+\label{eq:wrist-radial}
+\end{align}
+可用复平面恒等式
+$e^{i\alpha}+e^{-i\alpha}=2\cos\alpha$ 从式~\eqref{eq:wrist-sum}
+直接得到式~\eqref{eq:wrist-radial}。
+后式中的方向
+$\theta_2^0+\theta_3^0/2$ 与 $\sigma$ 无关，仅径向标量长度变化。
+由工具姿态不变量可知 $R(\phi)\vect{r}_T$ 恒定，
+故承片点轨迹为该直线加固定平移，仍为固定直线。
+\end{proof}
+
+\begin{corollary}[径向段实现约束]
+径向段不得通过任意 IK 插值生成，必须优先使用
+式~\eqref{eq:radial-joints} 的关节空间参数化；
+否则会破坏径向直线不变量和关节变化均匀性。
+\end{corollary}
+
+\section{工位几何与直排约束}
+
+设工位轴向距离为 $a$，侧向偏置为 $\ell$，
+则工位槽位承片中心和直排安全起点分别为
+\begin{align}
+\vect{p}_T &= \vect{O}+a\vect{m}+\ell\vect{s}, \label{eq:station-target}\\
+\vect{p}_I &= \vect{p}_T-h\vect{m},\qquad h>0. \label{eq:inline-start}
+\end{align}
+直排路径定义为
+\begin{equation}
+\vect{\gamma}_I(\lambda)=\vect{p}_I+\lambda h\vect{m},
+\qquad \lambda\in[0,1].
+\label{eq:inline-path}
+\end{equation}
+
+\begin{theorem}[直排段轴向必要条件]
+若工位要求片叉直进直出，则
+$\vect{\gamma}'_I(\lambda)\parallel\vect{m}$，且横向投影
+$\vect{s}^{\mathsf T}\vect{\gamma}_I(\lambda)$ 在整个直排段保持常数。
+\end{theorem}
+\begin{proof}
+由式~\eqref{eq:inline-path} 得
+$\vect{\gamma}'_I(\lambda)=h\vect{m}$。
+又因 $\vect{s}^{\mathsf T}\vect{m}=0$，
+\begin{equation}
+\vect{s}^{\mathsf T}\vect{\gamma}_I(\lambda)
+=\vect{s}^{\mathsf T}\vect{p}_I
++\lambda h\vect{s}^{\mathsf T}\vect{m}
+=\vect{s}^{\mathsf T}\vect{p}_I.
+\end{equation}
+若直排段存在横向位移，则上述投影不再为常数，
+片叉将在工位口附近斜向进入，违反直进直出约束。
+\end{proof}
+
+\section{五次贝塞尔的 \texorpdfstring{$G^2$}{G2} 过渡条件}
+
+非对心工位需要在径向终点 $\vect{A}$ 与直排起点 $\vect{B}$ 之间构造过渡段。
+为同时匹配两端直线的切向和零曲率，采用五次贝塞尔曲线
+\begin{equation}
+\vect{\gamma}_B(t)
+=\sum_{i=0}^{5}\binom{5}{i}(1-t)^{5-i}t^i\vect{P}_i,
+\qquad t\in[0,1].
+\label{eq:quintic-bezier}
+\end{equation}
+控制点取为
+\begin{align}
+\vect{P}_0&=\vect{A},&
+\vect{P}_1&=\vect{A}+h_0\vect{e}_R,&
+\vect{P}_2&=\vect{A}+2h_0\vect{e}_R,\nonumber\\
+\vect{P}_5&=\vect{B},&
+\vect{P}_4&=\vect{B}-h_1\vect{m},&
+\vect{P}_3&=\vect{B}-2h_1\vect{m},
+\label{eq:bezier-controls}
+\end{align}
+其中 $\vect{e}_R$ 为真实径向末端切向，$h_0,h_1>0$。
+五次贝塞尔端点导数满足
+\begin{align}
+\vect{\gamma}'_B(0)&=5h_0\vect{e}_R,&
+\vect{\gamma}'_B(1)&=5h_1\vect{m}, \label{eq:bezier-first}\\
+\vect{\gamma}''_B(0)
+  &=20(\vect{P}_2-2\vect{P}_1+\vect{P}_0)=\vect{0},&
+\vect{\gamma}''_B(1)
+  &=20(\vect{P}_5-2\vect{P}_4+\vect{P}_3)=\vect{0}.
+\label{eq:bezier-second}
+\end{align}
+
+\begin{theorem}[五次控制点构造的 \texorpdfstring{$G^2$}{G2} 性]
+按式~\eqref{eq:bezier-controls} 构造控制点时，
+过渡段与径向、直排两条零曲率直线在端点处位置连续、切向连续且曲率连续。
+\end{theorem}
+\begin{proof}
+式~\eqref{eq:bezier-first} 表明过渡段起点切向严格平行于
+$\vect{e}_R$，终点切向严格平行于 $\vect{m}$，故满足 $G^1$ 连续。
+平面参数曲线曲率为
+\begin{equation}
+\kappa(t)=
+\frac{\cross(\vect{\gamma}'_B(t),\vect{\gamma}''_B(t))}
+{\|\vect{\gamma}'_B(t)\|^3}.
+\label{eq:curvature}
+\end{equation}
+由于 $h_0,h_1>0$，两端一阶导数非零；
+又由式~\eqref{eq:bezier-second} 可知两端二阶导数为零，
+所以 $\kappa(0)=\kappa(1)=0$。
+径向段与直排段均为零曲率直线，故拼接点左右曲率相等，达到 $G^2$ 连续。
+任何主动旋转真实径向切线 $\vect{e}_R$ 的做法都会破坏第一步。
+\end{proof}
+
+\section{单次平滑拐点的必要性}
+
+令目标点 $\vect{T}$ 位于基座到工位的径向射线上，
+$\vect{A}=\vect{O}+\rho\vect{e}_R$，
+$\vect{T}=\vect{O}+R\vect{e}_R$。
+保留长度 $h>0$ 的直排段后，
+\begin{align}
+\vect{B}&=\vect{T}-h\vect{m},\\
+\vect{B}-\vect{A}&=(R-\rho)\vect{e}_R-h\vect{m},
+\label{eq:displacement-cone}\\
+\cross(\vect{e}_R,\vect{B}-\vect{A})
+&=-h\,\cross(\vect{e}_R,\vect{m}).
+\end{align}
+
+\begin{theorem}[当前工位几何下拐点必要性]
+当 $\vect{e}_R$ 与 $\vect{m}$ 不平行且 $h>0$ 时，
+连接 $\vect{A},\vect{B}$ 并固定两端切向
+$\vect{e}_R,\vect{m}$ 的正则曲线不能始终以同一方向单调转向；
+曲率至少需要一次平滑反号。
+\end{theorem}
+\begin{proof}
+反设曲率不反号。则曲线切向角从 $\vect{e}_R$ 到 $\vect{m}$
+单调变化，所有单位切向均位于两者张成的凸锥
+\begin{equation}
+\mathcal{C}
+=\{\alpha\vect{e}_R+\beta\vect{m}\mid \alpha\ge0,\ \beta\ge0\}.
+\end{equation}
+对任意正则参数 $\tau$，曲线位移为
+\begin{equation}
+\vect{B}-\vect{A}
+=\int_0^1\|\vect{\gamma}'(\tau)\|
+\frac{\vect{\gamma}'(\tau)}{\|\vect{\gamma}'(\tau)\|}\,d\tau.
+\end{equation}
+该式是锥 $\mathcal{C}$ 中向量的非负加权积分，因此
+$\vect{B}-\vect{A}\in\mathcal{C}$。
+然而式~\eqref{eq:displacement-cone} 中 $\vect{m}$ 的系数为 $-h<0$，
+且 $\vect{e}_R,\vect{m}$ 不平行，所以
+$\vect{B}-\vect{A}\notin\mathcal{C}$，矛盾。
+故曲率至少发生一次连续反号。
+\end{proof}
+
+因此不能把曲率反号一概认定为错误。工程目标应是允许且仅允许几何必需的单次平滑反号，
+并消除段界切向跳变、曲率冲击、多次摆动与自交。
+
+\section{控制柄搜索与正则性判据}
+
+实现固定 $\vect{A},\vect{B},\vect{e}_R,\vect{m}$，
+仅搜索式~\eqref{eq:bezier-controls} 中的 $h_0,h_1$。
+候选必须满足：一阶导数不退化、沿总体弦向不明显倒退、
+折线采样不自交、曲率反号次数不超过一次。
+评分函数采用
+\begin{equation}
+J
+=4L_c\max_t|\kappa(t)|
++2L_c\sum_j|\kappa_{j+1}-\kappa_j|
++0.4\frac{L_B-L_c}{L_c}
++0.05N_{\mathrm{inflection}},
+\label{eq:bezier-score}
+\end{equation}
+其中 $L_c=\|\vect{B}-\vect{A}\|$，$L_B$ 为候选曲线弧长。
+
+\begin{proposition}[搜索目标]
+在满足直排安全长度和式~\eqref{eq:bezier-controls} 的硬约束后，
+最小化式~\eqref{eq:bezier-score} 可优先获得低峰值曲率、
+低曲率变化且只有必要单次拐点的过渡路径。
+\end{proposition}
+
+若离散搜索没有找到正常候选，兜底路径仍保持真实端点切向和 $G^2$ 结构，
+并输出 \texttt{BezierPlannerWarning}；不得再通过旋转起点切向隐藏不可行性。
+
+\section{统一弧长时间参数化与速度证明}
+
+设完整几何路径为 $\vect{\gamma}(u)$，$u\in[0,1]$，
+由径向、过渡和直排段拼接而成，并已满足 $G^2$ 连续。
+定义累计弧长函数
+\begin{equation}
+S(u)=\int_0^u\|\vect{\gamma}'(\xi)\|\,d\xi,
+\qquad L_{\mathrm{total}}=S(1).
+\label{eq:arc-length}
+\end{equation}
+
+\begin{theorem}[按弧长推进可消除段界速度突变]
+若动画进度按弧长而不是按各段局部参数推进，
+则承片点线速度大小由全局速度函数 $v(t)$ 控制，
+不会因进入某一段而自动降速。
+\end{theorem}
+\begin{proof}
+令实际路径参数 $u(t)=S^{-1}(r(t))$，
+其中 $r(t)$ 为已行进弧长。
+由链式法则和 $S'(u)=\|\vect{\gamma}'(u)\|$，
+\begin{align}
+\frac{d\vect{\gamma}}{dt}
+&=\vect{\gamma}'(u)\frac{du}{dt},\\
+\frac{du}{dt}
+&=\frac{r'(t)}{\|\vect{\gamma}'(u)\|}.
+\end{align}
+因此
+\begin{equation}
+\left\|\frac{d\vect{\gamma}}{dt}\right\|=r'(t).
+\label{eq:constant-speed-proof}
+\end{equation}
+若 $r'(t)$ 连续，则承片点速度连续。
+段界不再具有独立缓入缓出，因而不会出现“高速、低速、高速”的段界节拍。
+\end{proof}
+
+实现中不应对径向、过渡、直排三段分别执行 \texttt{smoothstep}。
+若需要演示级缓入缓出，只能对完整路径的 $r(t)$ 做一次全局速度曲线，
+或仅在整条路径起点和终点设置速度坡道。
+
+\section{末端速度坡道与经验安全系数审计}
+
+设 Slider 给出的末端巡航速度为 $V$，首尾坡道时长为 $t_r$。
+加速段使用半余弦速度
+\begin{align}
+v(t)
+  &=\frac{V}{2}\left[1-\cos\left(\frac{\pi t}{t_r}\right)\right],
+  &&0\le t\le t_r, \label{eq:half-cos-speed}\\
+r(t)
+  &=V\left[
+    \frac{t}{2}
+    -\frac{t_r}{2\pi}
+      \sin\left(\frac{\pi t}{t_r}\right)
+  \right].
+\label{eq:half-cos-distance}
+\end{align}
+单侧坡道行程为 $Vt_r/2$。当
+$L_{\mathrm{total}}\ge Vt_r$ 时，两端坡道之间存在恒速段，
+总时长为
+\begin{equation}
+T=\frac{L_{\mathrm{total}}}{V}+t_r.
+\label{eq:path-duration}
+\end{equation}
+
+\begin{corollary}[统一速度曲线]
+径向、过渡、直排三段共享同一个 $r(t)$，
+只在完整路径首尾改变速度，因此段界不会产生独立减速或停顿。
+\end{corollary}
+
+旧实现使用
+\begin{equation}
+T_{\mathrm{req}}
+=\frac{\max_\tau\|d\vect{q}/d\tau\|_{\infty}}{\Omega}
+\times 1.18.
+\end{equation}
+系数 $1.18$ 没有由关节误差、控制周期或离散采样上界推导，
+只是经验余量。它把实际峰值压到
+$\Omega/1.18\approx0.847\Omega$，
+并把局部几何异常放大为整条路径减速。
+当前动画实现删除该系数和整条关节峰值拉伸逻辑。
+真实设备版本必须依据独立的关节速度、加速度和跃度限制重新时间参数化。
+
+\section{面向代码实现的判据}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{p{2.6cm}p{5.0cm}p{5.4cm}}
+\toprule
+\textbf{判据} & \textbf{数学表达} & \textbf{工程含义}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{判据} & \textbf{数学表达} & \textbf{工程含义}\\
+\midrule
+\endhead
+径向不变量 &
+$\vect{q}(\sigma)
+=[\theta_2+\sigma,\theta_3-2\sigma,\theta_4+\sigma]^{\mathsf T}$ &
+径向段不能退化成任意 IK 直线插值\\
+直排约束 &
+$\vect{s}^{\mathsf T}\vect{\gamma}_I(\lambda)=\mathrm{constant}$ &
+进入工位时只能沿工位轴向运动\\
+段界连续 &
+位置、切向、曲率连续（$G^2$） &
+消除径向、过渡、直排段界硬拐点和曲率冲击\\
+单次拐点 &
+$N_{\mathrm{inflection}}\le1$ &
+允许几何必需的平滑反号，禁止多次摆动和自交\\
+匀速感 &
+$\|d\vect{\gamma}/dt\|=r'(t)$ &
+按整条路径弧长推进，不按段单独降速\\
+速度语义 &
+$V=dr/dt$（巡航段） &
+Slider 控制演示坐标中的末端弧长速度，单位为 px/s\\
+\bottomrule
+\end{longtable}
+
+\section{推荐算法流程}
+
+\begin{enumerate}
+\item 读取工位参数，构造
+  $\vect{m},\vect{s},\vect{p}_T$，并确定直排安全长度 $h_{\mathrm{safe}}$。
+\item 使用径向不变量生成 Home 到径向终点 $\vect{A}$ 的关节路径，
+  并保留真实径向末端切向 $\vect{e}_R$。
+\item 按式~\eqref{eq:bezier-controls} 构造五次贝塞尔候选，
+  在 $h_0,h_1$ 网格中搜索。
+\item 拒绝导数退化、弦向倒退、自交和两次以上曲率反号，
+  最小化式~\eqref{eq:bezier-score}。
+\item 对径向 FK 路径、五次贝塞尔和直排线分别建立局部弧长表，
+  再拼成全局累计弧长。
+\item 用式~\eqref{eq:half-cos-speed} 至式~\eqref{eq:path-duration}
+  生成一次全局速度曲线，按弧长反查局部参数。
+\item 过渡段片叉朝向使用五次 smoothstep
+  $q(t)=10t^3-15t^4+6t^5$，
+  使径向和直排边界处角速度、角加速度均为零。
+\end{enumerate}
+
+\section{本章结论}
+
+\begin{enumerate}
+\item 五次贝塞尔控制点必须保持真实径向切向和直排切向，
+  并在两端令二阶导数为零。
+\item 当前几何下单次曲率反号通常是必要条件；
+  错误的是多次摆动、段界折角和曲率冲击。
+\item 径向关节参数到末端距离不是线性关系，
+  弧长表必须使用真实 FK 位置建立。
+\item 末端速度 Slider 应直接控制 px/s，
+  并通过全局半余弦坡道与弧长反查实现段间匀速。
+\item 经验系数 $1.18$ 没有严格误差模型，不应继续影响动画时长；
+  真实机械安全约束需独立建模。
+\end{enumerate}
+
+\section{后续代码落地清单}
+
+\begin{longtable}{p{3.2cm}p{5.0cm}p{4.8cm}}
+\toprule
+\textbf{代码位置} & \textbf{必须满足的数学条件} & \textbf{验证方式}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{代码位置} & \textbf{必须满足的数学条件} & \textbf{验证方式}\\
+\midrule
+\endhead
+\texttt{BuildPath} &
+五次 $G^2$ 控制点与 $h_0/h_1$ 搜索 &
+禁止改写径向切向；候选最多一次曲率反号\\
+\texttt{PathSegment} &
+保存五次控制点和真实 FK/曲线弧长表 &
+绘制线和执行路径来自同一几何函数\\
+\texttt{SamplePath} &
+全局 $r(t)\to$ 段弧长 $\to$ 局部参数 &
+段界处不执行局部 smoothstep 或重新计时\\
+\texttt{Orientation} &
+$q(t)=10t^3-15t^4+6t^5$ &
+过渡段两端角速度和角加速度为零\\
+\texttt{Speed UI} &
+\EndEffectorSpeed &
+$100$--$1200$ px/s；不声称是真实关节安全上限\\
+\bottomrule
+\end{longtable}
+
+\end{document}

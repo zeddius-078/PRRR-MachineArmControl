@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ArmDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Experiments/SingleArmAdaptation/ArmDefinition.cs" id="1_arm"]
+
+[resource]
+script = ExtResource("1_arm")
+ShoulderLength = 168.0
+ForearmLength = 168.0
+WristToMount = Vector2(193, 0)
+ReachEpsilon = 0.5
+HomePoseDegrees = Vector3(80, -160, 80)
+JointMinDegrees = Vector3(-360, -360, -360)
+JointMaxDegrees = Vector3(360, 360, 360)

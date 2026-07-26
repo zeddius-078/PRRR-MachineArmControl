@@ -1,3 +1,16 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+**/bin/
+**/obj/
+/Tests/**/*.cs.uid
+
+# 可再生成的过程件与临时验证输出
+/patches/
+/output/baselines/
+/output/**/*.log
+/output/**/*.import
+/output/**/*.translation
+/output/inline_planner/baseline_problem_station.json
+/Docs/**/_latex_build/
+/Docs/**/_render_*/

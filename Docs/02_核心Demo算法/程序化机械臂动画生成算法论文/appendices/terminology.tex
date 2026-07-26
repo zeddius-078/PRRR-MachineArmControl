@@ -1,0 +1,517 @@
+\chapter{关键术语与动画直观解释}
+\label{app:terminology}
+
+本附录服务于项目评审、跨专业沟通和领导汇报。每个条目都保留正式定义，但增加直观解释、
+动画影响、源码映射和常见误解。直观解释不能替代正文证明。
+
+\section{机构与末端术语}
+
+\subsection{RRR 与 PRR}
+
+\textbf{正式定义：}
+R 表示旋转关节（revolute joint），P 表示移动关节（prismatic joint）。
+平面 RRR 机构有三个独立旋转广义坐标；PRR 则有一个独立平移量和两个旋转量。
+
+\textbf{直观理解：}
+判断机构不能只看项目名字，而要看代码究竟在改变 ``角度''还是 ``直线位移''。
+
+\textbf{与动画的关系：}
+RRR 通过旋转组合产生末端位移；若错误地当作 PRR，会把视觉上的 ``伸出''误解为真实伸缩
+关节，导致公式、速度和工作空间全部错误。
+
+\textbf{代码映射：}
+\code{Joint2.Rotation}、\code{Joint3.Rotation}、\code{Joint4.Rotation}。
+
+\textbf{常见误解：}
+``PRRR-Arm''是项目名称，不是当前控制器构型的数学证明。
+
+\subsection{Joint、Link 与逻辑骨架}
+
+\textbf{正式定义：}
+Joint 是相邻刚体之间允许相对运动的关节；Link 是关节之间的刚性连杆。
+逻辑骨架由 Joint 原点、父子关系和逻辑长度定义。
+
+\textbf{直观理解：}
+Joint 是铰链，Link 是铰链之间的杆。PNG 只是套在骨架外面的外观。
+
+\textbf{与动画的关系：}
+Joint 的旋转中心错误会使整段动画错位；图片透明留白只能通过视觉偏移修正，不能移动逻辑
+关节。
+
+\textbf{代码映射：}
+\code{SingleArmRig}、\code{ArmDefinition}。
+
+\textbf{常见误解：}
+图片宽度不是连杆逻辑长度，Sprite 中心也不一定是旋转中心。
+
+\subsection{Tool Mount}
+
+\textbf{正式定义：}
+Tool Mount 是最后一个腕关节与末端工具之间的安装参考点。
+
+\textbf{直观理解：}
+它相当于 ``机械臂法兰''或 ``片叉根部安装位''。
+
+\textbf{与动画的关系：}
+更换末端图片后可以调整 Mount 的视觉标定，但 Joint4 到 Mount 的逻辑偏移必须由结构配置
+明确给出。
+
+\textbf{代码映射：}
+\code{EndEffector.Position} 或实验层 \code{ToolMount} Marker2D。
+
+\textbf{常见误解：}
+Tool Mount 不是取片位置，也不必位于末端图片中心。
+
+\subsection{TCP}
+
+\textbf{正式定义：}
+Tool Center Point 是机器人任务层真正要求到达的工具点。本文 TCP 位于 wafer 承片中心。
+
+\textbf{直观理解：}
+机械臂是否 ``取到片''，看的是片叉承片中心是否到达 wafer 中心，而不是看片叉根部到了哪里。
+
+\textbf{与动画的关系：}
+IK 的目标必须是 TCP。若误把 EndEffector 根节点当目标，片叉会越过 wafer 或在取放阶段
+产生固定偏移。
+
+\textbf{代码映射：}
+\code{PickupLocalOffset}、\code{SingleArmRig.Tcp}、\code{TcpLocalPosition}。
+
+\textbf{常见误解：}
+TCP 不是纹理末端像素，也不是图片最右侧。
+
+\subsection{Wafer Socket}
+
+\textbf{正式定义：}
+Wafer Socket 是视觉或业务层用于放置 wafer 的挂接参考点，可与 TCP 重合，也可因视觉需求
+存在独立偏移。
+
+\textbf{直观理解：}
+TCP 是算法瞄准点，Wafer Socket 是画面上 wafer 应该跟随的位置。
+
+\textbf{与动画的关系：}
+二者不一致时必须报告残差；不能为了让图片看起来对齐而偷偷修改 IK 目标。
+
+\textbf{代码映射：}
+\code{EndEffectorDefinition.MountToWaferSocket} 和 \code{SingleArmRig.WaferSocket}。
+
+\textbf{常见误解：}
+Wafer Socket 不是 ``片叉本身''，而是片叉上的一个承片定位点。
+
+\subsection{Visual Kit}
+
+\textbf{正式定义：}
+Visual Kit 是封装一套机械臂视觉素材，以及
+\code{SourceStart}、\code{SourceEnd}、\code{SourceMount}
+等标定锚点的 \code{PackedScene}。
+
+\textbf{直观理解：}
+它像一套可替换的 ``皮肤加尺子''：图片负责外观，Marker2D 负责告诉系统图片上哪些点
+对应真实关节或 TCP。
+
+\textbf{与动画的关系：}
+切换 Visual Kit 不应改变逻辑轨迹、关节角或 TCP；只改变显示映射。
+
+\textbf{代码映射：}
+\code{ArmVisualAdapter.SetVisualKit()}。
+
+\textbf{常见误解：}
+Visual Kit 不是运动学模型，也不能用图片像素自动决定真实连杆长度。
+
+\section{工程系统术语}
+
+\subsection{EFEM 与 FOUP}
+
+\textbf{正式定义：}
+EFEM（Equipment Front End Module）是工厂物料搬运系统与工艺设备之间处理载具和基板的
+设备前端功能模块；FOUP（Front Opening Unified Pod）是运输和存储晶圆的前开式统一载具。
+
+\textbf{直观理解：}
+FOUP 像标准化“片盒”，EFEM 像把片盒与后续设备连接起来的前端搬运区域。
+
+\textbf{与动画的关系：}
+它们决定工位的工程语义，但不直接进入 FK/IK。动画仍只接收标定后的目标点、方向和任务。
+
+\textbf{代码映射：}
+\code{TransferMaskDemo} 中的 F01/F02、EA/EB Marker 和路由资源。
+
+\textbf{常见误解：}
+项目场景是程序化仿真，不能仅凭名称推断真实设备尺寸、洁净等级或节拍。
+
+\subsection{Dock 与基座轴}
+
+\textbf{正式定义：}
+Dock 是移动基座的标定停靠参考位；基座轴是 Dock A 到 Dock B 定义的受约束一维移动轴。
+
+\textbf{直观理解：}
+Dock 是导轨上的“标准停车位”，机械臂底座只能沿这条轨道移动，不能在平面内任意走。
+
+\textbf{与动画的关系：}
+跨 Dock 时，Arm1 的底座平移可和 Joint2 回转同步；局部取放片开始后，基座保持在目标 Dock。
+
+\textbf{代码映射：}
+\code{TransferBaseAxis}、\code{BaseOffsetFromMover}、\code{SampleMover()}。
+
+\textbf{常见误解：}
+移动基座不是把固定基座 RRR 换成另一套机械臂，而是在其外增加一个受约束平移自由度。
+
+\subsection{Action Zero}
+
+\textbf{正式定义：}
+Action Zero 是某个工位或工位组在执行局部取放片前后的标准关节姿态和基座位置。
+
+\textbf{直观理解：}
+它是机械臂“收好手臂、准备换工位”的标准中转姿势。
+
+\textbf{与动画的关系：}
+工位内动作为 Action Zero--Radial--Transition--Inline；跨工位则先回到源 Action Zero，
+再移动到目标 Action Zero，避免把所有关节自由插值成不可解释的扫掠。
+
+\textbf{代码映射：}
+\code{TransferArm1ActionZeroPlan}、\code{TransferArm2ActionZeroCalibration}。
+
+\textbf{常见误解：}
+Action Zero 不是世界原点，也不一定是所有关节角为零。
+
+\subsection{Radial、Transition 与 Inline}
+
+\textbf{正式定义：}
+Radial 是相对基座的径向段；Inline 是沿工位进出轴的直排段；Transition 是连接两者的
+曲线段。
+
+\textbf{直观理解：}
+先从收拢姿态向外伸，再转入工位入口方向，最后沿工位通道直进直出。
+
+\textbf{与动画的关系：}
+三段把“绕开周边空间”和“精确对位”分开。最新单臂使用五次 Transition；TransferMask
+Arm1 当前仍使用独立三次 Transition。
+
+\textbf{代码映射：}
+\code{ProceduralTransferController.PathSegment} 与
+\code{TransferStationMotionPath.Segment}。
+
+\textbf{常见误解：}
+三段是机械语义分解，不代表两个 Demo 已经共用同一套规划器实现。
+
+\section{运动学术语}
+
+\subsection{正运动学（FK）}
+
+\textbf{正式定义：}
+给定关节角 \(\bm q\)，计算 TCP 位姿 \(\bm x=\FK(\bm q)\)。
+
+\textbf{直观理解：}
+已知三个铰链分别转了多少度，算出片叉最终在哪里。
+
+\textbf{与动画的关系：}
+每次写入 Joint 后，FK 可用于验收实际 TCP 是否到达期望点。
+
+\textbf{代码映射：}
+\code{PlanarArmKinematics.Forward()}。
+
+\textbf{常见误解：}
+FK 不负责选择路径，也不决定动画速度。
+
+\subsection{逆运动学（IK）}
+
+\textbf{正式定义：}
+给定目标 TCP 位姿，求满足 \(\FK(\bm q)=\bm x_d\) 的关节角候选。
+
+\textbf{直观理解：}
+已知片叉必须到哪里，反算三个铰链应该各转多少。
+
+\textbf{与动画的关系：}
+若每帧独立求 IK，可能在多解之间跳变；预采样整轨迹可以先选择连续分支再播放。
+
+\textbf{代码映射：}
+\code{SolveIk()}、\code{PlanarArmKinematics.Solve()}。
+
+\textbf{常见误解：}
+IK 有解不等于解满足关节限位，也不等于轨迹连续。
+
+\subsection{正弯折/负弯折分支}
+
+\textbf{正式定义：}
+二连杆余弦定理产生 \(q_2\) 的两个符号分支，本文称正弯折和负弯折。
+
+\textbf{直观理解：}
+同一个末端位置，手肘可以朝两侧弯。
+
+\textbf{与动画的关系：}
+播放过程中突然切换弯折分支，会表现为关节翻转或瞬时大角度旋转。
+
+\textbf{代码映射：}
+\code{PhysicalBendSign()}、\code{preferredBendSign}。
+
+\textbf{常见误解：}
+多圈角中 \(q_2\) 的数值正负不一定等于物理弯折侧，应看 \(\sin q_2\)。
+
+\subsection{多圈等价解与角度展开}
+
+\textbf{正式定义：}
+关节角加 \(2k\pi\) 后物理方向等价；角度展开是在等价解中选择与历史连续的表示。
+
+\textbf{直观理解：}
+\(10^\circ\) 和 \(370^\circ\) 指向相同方向，但动画从 \(350^\circ\) 到 \(370^\circ\) 与跳回
+\(10^\circ\) 的视觉过程不同。
+
+\textbf{与动画的关系：}
+必须保存展开角再插值，否则关节可能错误地选择短路或反向旋转。
+
+\textbf{代码映射：}
+\code{UnwrapNear()}、\code{WrapAngle()}。
+
+\textbf{常见误解：}
+在每帧把所有角强制折回 \([-\pi,\pi]\) 会破坏连续多圈轨迹。
+
+\subsection{不可达投影、显式失败与残差}
+
+\textbf{正式定义：}
+不可达投影把原目标映射到最近或指定方向的可达边界；显式失败拒绝执行不满足业务要求的
+目标；残差量化请求目标和有效目标或实际 TCP 之间的距离。
+
+\textbf{直观理解：}
+投影相当于 ``够不到原位置，于是尽量伸到最接近的位置''；显式失败则是 ``没到位就不能
+算取片成功''。
+
+\textbf{与动画的关系：}
+投影适合预览可达范围，但在取放片动画中若不显示状态，会出现片叉没到 wafer 却突然把
+wafer 吸走。
+
+\textbf{代码映射：}
+\code{PlanarIkStatus}、\code{PlanarIkProjectionReason}、
+\code{ProjectionResidual}、\code{PositionResidual}。
+
+\textbf{常见误解：}
+\code{Success=true} 的投影数值解不必然等于业务成功；业务层可只接受 Exact。
+
+\subsection{奇异位形}
+
+\textbf{正式定义：}
+雅可比矩阵降秩的姿态。在当前平面 RRR 位姿映射中，
+\[
+  \det\bm J=L_1L_2\sin q_2,
+\]
+所以 \(q_2=k\pi\) 为奇异位形。
+
+\textbf{直观理解：}
+机械臂伸直或完全折叠时，某些方向上的末端小运动需要非常大的关节角变化。
+
+\textbf{与动画的关系：}
+TCP 轨迹可能看起来平滑，但关节会突然高速转动、抖动或换解。
+
+\textbf{代码映射：}
+可由 \code{PlanarJointPose.Theta2} 和未来 Jacobian 诊断计算。
+
+\textbf{常见误解：}
+减速只能降低通过风险，不能自动恢复丢失的自由度。
+
+\subsection{\texorpdfstring{\(|\sin q_2|\)}{|sin q2|} 与最小奇异值}
+
+\textbf{正式定义：}
+\(\mu=|\sin q_2|\) 是当前二连杆腕点的轻量奇异度；\(\sigma_{\min}(\bar{\bm J})\) 是尺度
+归一化雅可比最小奇异值。
+
+\textbf{直观理解：}
+前者是快速危险指示灯，后者是更全面的 ``最难运动方向能力''测量。
+
+\textbf{与动画的关系：}
+指标可触发告警、延长时长、换分支或拒绝路径；只计算不连接控制策略时不会改变画面。
+
+\textbf{代码映射：}
+轻量指标可直接加入源码注释和诊断；最小奇异值属于工业扩展。
+
+\textbf{常见误解：}
+混合位置和角度的 Jacobian 在比较奇异值前需要特征长度归一化。
+
+\section{路径与连续性术语}
+
+\subsection{\texorpdfstring{\(C^0,C^1,C^2\)}{C0/C1/C2}}
+
+\textbf{正式定义：}
+\(C^0\) 表示位置连续；\(C^1\) 表示同一参数下的一阶导数连续；\(C^2\) 表示二阶导数连续。
+
+\textbf{直观理解：}
+\(C^0\) 是路接上了，\(C^1\) 是速度方向和大小接上了，\(C^2\) 是加速度也接上了。
+
+\textbf{与动画的关系：}
+只有 \(C^0\) 时不会瞬移，但仍可能在接缝突然拐弯；\(C^2\) 更有利于平滑控制。
+
+\textbf{代码映射：}
+\code{PathSegment.A/B}、Bézier 导数和二阶导数。
+
+\textbf{常见误解：}
+``看起来顺''不是 \(C^1\) 或 \(C^2\) 的数学证明。
+
+\subsection{\texorpdfstring{\(G^1,G^2\)}{G1/G2}}
+
+\textbf{正式定义：}
+\(G^1\) 要求边界切向方向一致，不要求参数速度大小一致；\(G^2\) 还要求几何曲率连续。
+
+\textbf{直观理解：}
+\(G^1\) 是两条路朝同一方向接上，\(G^2\) 是转弯半径也顺畅接上。
+
+\textbf{与动画的关系：}
+\(G^1\) 可以避免方向瞬间折角；曲率跳变仍可能造成法向加速度突变。
+
+\textbf{代码映射：}
+\code{QuinticBezierDerivative()}、\code{QuinticBezierSecondDerivative()}。
+
+\textbf{常见误解：}
+切线平行不等于 \(C^1\)，因为导数大小可能不同。
+
+\subsection{三次与五次 Bézier}
+
+\textbf{正式定义：}
+三次 Bézier 由四个控制点定义，端点切向由第一、最后一条控制边决定。五次 Bézier 由六个
+控制点定义，可额外约束端点二阶导数。最新单臂令两端前三个/后三个控制点共线且等距，
+使端点二阶导数为零。
+
+\textbf{直观理解：}
+三次曲线像两端各有一个“方向手柄”；五次曲线多出控制自由度，可以同时照顾进入方向和
+端点曲率。
+
+\textbf{与动画的关系：}
+控制点决定路径形状，但均匀改变 Bézier 参数不会自动产生匀速运动。
+
+\textbf{代码映射：}
+最新单臂为 \code{QuinticBezier()} 和六控制点；TransferMask Arm1 为
+\code{CubicBezier()} 和两个控制柄。
+
+\textbf{常见误解：}
+Bézier 曲线天然光滑只描述单段内部，不保证和前后路径达到 \(C^1/C^2\)。
+
+\subsection{弧长 LUT}
+
+\textbf{正式定义：}
+保存曲线参数 \(\xi\) 和累计弧长 \(s\) 对应关系的单调查找表，用于数值近似反函数
+\(\xi=s^{-1}(s^\star)\)。
+
+\textbf{直观理解：}
+它给一条弯曲道路加上里程碑，使系统能按 ``走了多少距离''而不是 ``参数走了多少''播放。
+
+\textbf{与动画的关系：}
+它能让 Bézier 段速度更符合距离规律，支持正确的时长和反向播放。
+
+\textbf{代码映射：}
+最新单臂的 \code{BuildArcLengthLut()} 保存累计距离，
+\code{ParameterAtDistance()} 完成距离反查；TransferMask Arm1 也有独立 96 点 LUT。
+
+\textbf{常见误解：}
+LUT 不会修复路径折角、错误 IK 或奇异性。
+
+\section{时间与播放术语}
+
+\subsection{时间参数化}
+
+\textbf{正式定义：}
+\(s=\sigma(t)\) 把物理时间映射为几何路径弧长。
+
+\textbf{直观理解：}
+路径是轨道，时间参数化是油门和刹车。
+
+\textbf{与动画的关系：}
+同一条路径使用不同时间缩放，起终点不变，但启动、匀速和停车节奏不同。
+
+\textbf{代码映射：}
+\code{ArcLengthMotionProfile.DistanceAtElapsed()}；实验层节奏资产为
+\code{AnimationProfile}。
+
+\textbf{常见误解：}
+改变时间曲线不等于改变路径控制点。
+
+\subsection{cubic smoothstep 与 quintic}
+
+\textbf{正式定义：}
+cubic 为 \(3\tau^2-2\tau^3\)，端点速度为零；quintic 为
+\(10\tau^3-15\tau^4+6\tau^5\)，端点速度和加速度均为零。
+
+\textbf{直观理解：}
+cubic 已经会缓慢起停，但 quintic 的加速和制动衔接更柔和。
+
+\textbf{与动画的关系：}
+cubic/quintic 可平滑局部姿态或关节端点；它们仍不是严格限制跃度的工业 S-curve。
+
+\textbf{代码映射：}
+\code{SmoothStep()} 与 \code{QuinticSmoothStep()} 只用于部分局部插值；TCP 全局距离由
+\code{ArcLengthMotionProfile} 驱动。TransferMask Action Zero 当前使用 cubic。
+
+\textbf{常见误解：}
+不能先计算 quintic，再叠加一套 Tween Ease，否则产生双重缓动。
+
+\subsection{速度、加速度与跃度}
+
+\textbf{正式定义：}
+速度是一阶时间导数，加速度是二阶导数，跃度是加速度变化率即三阶导数。
+
+\textbf{直观理解：}
+速度是 ``走多快''，加速度是 ``速度改多快''，跃度是 ``加速度改得多突然''。
+
+\textbf{与动画的关系：}
+速度过大表现为飞快掠过；加速度突变表现为顿挫；跃度过大表现为冲击感和潜在振动。
+
+\textbf{代码映射：}
+当前源码没有旧论文曾记录的 \code{CheckJointVelocity()}、
+\code{CheckPathAcceleration()}；完整关节导数约束属于后续 \code{TrajectoryDiagnostics}
+和约束迭代器。
+
+\textbf{常见误解：}
+匀速转弯仍有法向加速度，不能只比较相邻标量速度。
+
+\subsection{设计最小时长}
+
+\textbf{正式定义：}
+设计最小时长是动画资产给出的节奏下限；完整实现应取该值与线速度、角速度、加速度等
+约束下界的最大值。
+
+\textbf{直观理解：}
+设计师规定 ``至少这么从容''，算法保证 ``不能快到超出限制''。
+
+\textbf{与动画的关系：}
+当前 \code{SingleArmAdaptationLab} 已按设计时长、最大关节角速度和 TCP 速度取下界；
+最新参考控制器则主要由路径长度、巡航速度和加减速参数确定总时长。奇异区主动延时仍是
+后续方案。
+
+\textbf{代码映射：}
+\code{AnimationProfile.ResolveDuration()} 与
+\code{ArcLengthMotionProfile.TryCreate()}。
+
+\textbf{常见误解：}
+设计时长不承诺实际播放必须精确等于该数值。
+
+\subsection{固定帧、固定时间步与预采样}
+
+\textbf{正式定义：}
+固定帧指固定数量的显示帧；固定时间步指按恒定 \(\Delta t\) 计算轨迹；预采样指播放前生成
+完整时间戳和关节姿态表。
+
+\textbf{直观理解：}
+固定帧像固定画多少张图；固定时间步像每隔固定毫秒计算一次；预采样像先把整段动作的
+分镜全部算好再播放。
+
+\textbf{与动画的关系：}
+预采样使 IK 分支和约束不依赖运行帧率，渲染仍可在相邻关节样本之间插值。
+
+\textbf{代码映射：}
+当前参考控制器是 \code{_Process(delta)} 变步长实时采样；推荐 \code{ArmTrajectory}。
+
+\textbf{常见误解：}
+把代码移到 \code{_PhysicsProcess()} 不等于自动拥有预采样、事件补发和误差保证。
+
+\subsection{状态机与 wafer 归属}
+
+\textbf{正式定义：}
+状态机规定 Idle、Extend、Dwell、Retract、Failed 等离散状态及其合法转换；wafer 归属表示
+视觉对象当前受工位还是 TCP 约束。
+
+\textbf{直观理解：}
+状态机回答 ``现在做到哪一步''；wafer 归属回答 ``片现在跟谁走''。
+
+\textbf{与动画的关系：}
+若没有终点验收，片叉未到位也可能把 wafer 突然切到手上；显式 Failed 状态可以阻止该行为。
+
+\textbf{代码映射：}
+\code{RunState}、\code{_carryingWafer}、\code{RefreshWafer()}。
+
+\textbf{常见误解：}
+当前 wafer 没有切换父节点；它通过每帧写全局坐标实现跟随。

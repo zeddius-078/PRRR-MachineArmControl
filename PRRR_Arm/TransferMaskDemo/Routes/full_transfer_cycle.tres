@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="TransferRouteDefinition" load_steps=12 format=3 uid="uid://3pgwspiubr35"]
+
+[ext_resource type="Script" uid="uid://b4m8qx2p6lane" path="res://Scripts/Demos/Transfer/Mask/TransferRouteDefinition.cs" id="1_route"]
+[ext_resource type="Script" uid="uid://c2f7ylan4m6wv" path="res://Scripts/Demos/Transfer/Mask/TransferRouteStep.cs" id="2_step"]
+
+[sub_resource type="Resource" id="Resource_full_0"]
+script = ExtResource("2_step")
+
+[sub_resource type="Resource" id="Resource_full_1"]
+script = ExtResource("2_step")
+Station = 2
+ArrivalArm = 1
+
+[sub_resource type="Resource" id="Resource_full_2"]
+script = ExtResource("2_step")
+Station = 3
+ArrivalArm = 1
+
+[sub_resource type="Resource" id="Resource_full_3"]
+script = ExtResource("2_step")
+Station = 4
+ArrivalArm = 1
+
+[sub_resource type="Resource" id="Resource_full_4"]
+script = ExtResource("2_step")
+Station = 9
+ArrivalArm = 2
+
+[sub_resource type="Resource" id="Resource_full_5"]
+script = ExtResource("2_step")
+Station = 8
+ArrivalArm = 2
+PhaseMarker = 1
+
+[sub_resource type="Resource" id="Resource_full_6"]
+script = ExtResource("2_step")
+Station = 7
+ArrivalArm = 2
+
+[sub_resource type="Resource" id="Resource_full_7"]
+script = ExtResource("2_step")
+Station = 4
+ArrivalArm = 2
+
+[sub_resource type="Resource" id="Resource_full_8"]
+script = ExtResource("2_step")
+ArrivalArm = 1
+
+[resource]
+script = ExtResource("1_route")
+DisplayName = "Full transfer cycle"
+RouteKind = 1
+Steps = Array[ExtResource("2_step")]([SubResource("Resource_full_0"), SubResource("Resource_full_1"), SubResource("Resource_full_2"), SubResource("Resource_full_3"), SubResource("Resource_full_4"), SubResource("Resource_full_5"), SubResource("Resource_full_6"), SubResource("Resource_full_7"), SubResource("Resource_full_8")])

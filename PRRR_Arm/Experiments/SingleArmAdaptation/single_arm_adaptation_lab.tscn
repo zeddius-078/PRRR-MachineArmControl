@@ -1,0 +1,258 @@
+[gd_scene load_steps=12 format=3 uid="uid://gt6j0w6x2tqr"]
+
+[ext_resource type="Script" uid="uid://c1ohr2k818mfw" path="res://Scripts/Experiments/SingleArmAdaptation/SingleArmDemo.cs" id="1_demo"]
+[ext_resource type="Script" uid="uid://bplxwjbiei2fk" path="res://Scripts/Experiments/SingleArmAdaptation/SingleArmRig.cs" id="2_rig"]
+[ext_resource type="Script" uid="uid://bhvaf1f4i842r" path="res://Scripts/Experiments/SingleArmAdaptation/ArmVisualAdapter.cs" id="3_visual"]
+[ext_resource type="Script" uid="uid://baa85vs35m1wp" path="res://Scripts/Experiments/SingleArmAdaptation/MotionExecutor.cs" id="4_motion"]
+[ext_resource type="Resource" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/Profiles/default_arm.tres" id="5_arm"]
+[ext_resource type="Resource" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/Profiles/default_end_effector.tres" id="6_tool"]
+[ext_resource type="Resource" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/Profiles/default_animation.tres" id="7_default_motion"]
+[ext_resource type="Resource" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/Profiles/slow_precision_animation.tres" id="8_slow_motion"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/VisualKits/Baseline/baseline_visual_kit.tscn" id="9_baseline_kit"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/VisualKits/Calibration/calibration_visual_kit.tscn" id="10_calibration_kit"]
+[ext_resource type="Texture2D" uid="uid://dcbv8ods1g5ak" path="res://PRRR_Arm/Experiments/SingleArmAdaptation/VisualKits/Baseline/Assets/patrt.png" id="11_wafer"]
+
+[node name="SingleArmAdaptationLab" type="Node2D" node_paths=PackedStringArray("Rig", "VisualAdapter", "Motion", "TargetA", "TargetB", "Wafer")]
+script = ExtResource("1_demo")
+Rig = NodePath("Rig")
+VisualAdapter = NodePath("Rig/ArmVisualAdapter")
+Motion = NodePath("MotionExecutor")
+TargetA = NodePath("TargetA")
+TargetB = NodePath("TargetB")
+Wafer = NodePath("Wafer")
+DefaultArmDefinition = ExtResource("5_arm")
+DefaultEndEffectorDefinition = ExtResource("6_tool")
+DefaultAnimationProfile = ExtResource("7_default_motion")
+SlowAnimationProfile = ExtResource("8_slow_motion")
+BaselineVisualKit = ExtResource("9_baseline_kit")
+CalibrationVisualKit = ExtResource("10_calibration_kit")
+
+[node name="Rig" type="Node2D" parent="." node_paths=PackedStringArray("Joint2", "Joint3", "Joint4", "ToolMount", "Tcp", "WaferSocket")]
+position = Vector2(980, 540)
+script = ExtResource("2_rig")
+Joint2 = NodePath("Joint2")
+Joint3 = NodePath("Joint2/Joint3")
+Joint4 = NodePath("Joint2/Joint3/Joint4")
+ToolMount = NodePath("Joint2/Joint3/Joint4/ToolMount")
+Tcp = NodePath("Joint2/Joint3/Joint4/ToolMount/TCP")
+WaferSocket = NodePath("Joint2/Joint3/Joint4/ToolMount/WaferSocket")
+
+[node name="Joint2" type="Node2D" parent="Rig"]
+
+[node name="Joint3" type="Node2D" parent="Rig/Joint2"]
+position = Vector2(168, 0)
+
+[node name="Joint4" type="Node2D" parent="Rig/Joint2/Joint3"]
+position = Vector2(168, 0)
+
+[node name="ToolMount" type="Marker2D" parent="Rig/Joint2/Joint3/Joint4"]
+position = Vector2(193, 0)
+
+[node name="TCP" type="Marker2D" parent="Rig/Joint2/Joint3/Joint4/ToolMount"]
+position = Vector2(69, 0)
+
+[node name="WaferSocket" type="Marker2D" parent="Rig/Joint2/Joint3/Joint4/ToolMount"]
+position = Vector2(69, 0)
+
+[node name="ArmVisualAdapter" type="Node" parent="Rig"]
+script = ExtResource("3_visual")
+
+[node name="DebugOverlay" type="Node2D" parent="Rig"]
+
+[node name="MotionExecutor" type="Node" parent="."]
+script = ExtResource("4_motion")
+
+[node name="TargetA" type="Marker2D" parent="."]
+position = Vector2(1480, 380)
+
+[node name="TargetB" type="Marker2D" parent="."]
+position = Vector2(1480, 700)
+rotation = -0.349066
+
+[node name="Wafer" type="Sprite2D" parent="."]
+z_index = 30
+position = Vector2(1480, 380)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("11_wafer")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="ControlPanel" type="PanelContainer" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 430.0
+offset_bottom = 1040.0
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/ControlPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/ControlPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Single Arm Adaptation Lab"
+
+[node name="StatusLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "Initializing"
+autowrap_mode = 2
+
+[node name="PhaseLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "Phase: Idle"
+
+[node name="ResidualLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "TCP max: 0 | visual: 0 | wafer socket: 0"
+autowrap_mode = 2
+
+[node name="Separator1" type="HSeparator" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="VisualKitLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "Visual Kit"
+
+[node name="VisualKitOption" type="OptionButton" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="AnimationProfileLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "Animation Profile"
+
+[node name="AnimationProfileOption" type="OptionButton" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Separator2" type="HSeparator" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="GeometryTitle" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "Logical geometry (model units)"
+
+[node name="GeometryGrid" type="GridContainer" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+columns = 2
+
+[node name="ShoulderLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "L1"
+
+[node name="ShoulderLength" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+min_value = 40.0
+max_value = 400.0
+value = 168.0
+
+[node name="ForearmLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "L2"
+
+[node name="ForearmLength" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = 40.0
+max_value = 400.0
+value = 168.0
+
+[node name="WristXLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "Wrist mount X"
+
+[node name="WristX" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = -400.0
+max_value = 400.0
+value = 193.0
+
+[node name="WristYLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "Wrist mount Y"
+
+[node name="WristY" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = -400.0
+max_value = 400.0
+
+[node name="TcpXLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "TCP X"
+
+[node name="TcpX" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = -300.0
+max_value = 300.0
+value = 69.0
+
+[node name="TcpYLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "TCP Y"
+
+[node name="TcpY" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = -300.0
+max_value = 300.0
+
+[node name="WaferXLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "Wafer socket X"
+
+[node name="WaferX" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = -300.0
+max_value = 300.0
+value = 69.0
+
+[node name="WaferYLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+text = "Wafer socket Y"
+
+[node name="WaferY" type="SpinBox" parent="CanvasLayer/ControlPanel/Margin/VBox/GeometryGrid"]
+layout_mode = 2
+min_value = -300.0
+max_value = 300.0
+
+[node name="ConfigButtons" type="HBoxContainer" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ApplyButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/VBox/ConfigButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Apply"
+
+[node name="RunButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/VBox/ConfigButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Run sequence"
+
+[node name="PlaybackButtons" type="HBoxContainer" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PauseButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/VBox/PlaybackButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pause"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/VBox/PlaybackButtons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset"
+
+[node name="DebugCheck" type="CheckButton" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+button_pressed = true
+text = "Debug anchors and logical skeleton"
+
+[node name="Hint" type="Label" parent="CanvasLayer/ControlPanel/Margin/VBox"]
+layout_mode = 2
+text = "Visual Kit anchors live inside each kit scene. Sprite position/rotation/scale are visual-only; Joint/TCP values above remain the motion source of truth."
+autowrap_mode = 2

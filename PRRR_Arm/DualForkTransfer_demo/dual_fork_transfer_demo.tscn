@@ -1,6 +1,6 @@
 [gd_scene load_steps=10 format=3 uid="uid://dual_fork_transfer_demo"]
 
-[ext_resource type="Script" path="res://PRRR_Arm/DualForkTransfer_demo/DualForkTransferController.cs" id="1_controller"]
+[ext_resource type="Script" uid="uid://c2h50rbgeibop" path="res://Scripts/Demos/Transfer/DualFork/DualForkTransferController.cs" id="1_controller"]
 [ext_resource type="Texture2D" uid="uid://xh3q3ng0u5r1" path="res://Res/UIs/Based.png" id="2_base"]
 [ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="3_joint"]
 [ext_resource type="Texture2D" uid="uid://ii035anpgqbs" path="res://Res/UIs/Arm1.png" id="4_arm1"]

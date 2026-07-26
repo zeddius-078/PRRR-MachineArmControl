@@ -1,0 +1,30 @@
+\begin{tikzpicture}[
+  font=\small,
+  >=Latex,
+  point/.style={circle,draw=black,fill=white,minimum size=4.5mm,inner sep=0pt}
+]
+  \coordinate (B) at (0,0);
+  \coordinate (Pproj) at (5.2,0);
+  \coordinate (S) at (5.2,2.0);
+  \coordinate (I) at (3.7,2.0);
+  \coordinate (H) at (1.8,0.7);
+
+  \draw[->,gray!70] (B)--++(7.1,0) node[right]{工位运动轴 \(\bm e_m\)};
+  \draw[->,gray!70] (Pproj)--++(0,3.2) node[above]{切向 \(\bm e_t\)};
+  \draw[dashed,gray] (S)--(Pproj);
+  \draw[dashed,gray] (B)--(H);
+  \draw[line width=2.5pt,green!45!black] (I)--(S);
+
+  \node[point,fill=gray!15,label=below:{Base/Dock \(\bm p_b\)}] at (B) {};
+  \node[point,label=above left:{Home TCP}] at (H) {};
+  \node[point,label=above:{Inline Start \(\bm p_i\)}] at (I) {};
+  \node[point,fill=green!15,label=above right:{Station \(\bm p_s\)}] at (S) {};
+
+  \draw[<->,orange!80!black,thick] ($(B)+(0,-0.55)$)--($(Pproj)+(0,-0.55)$)
+    node[midway,below]{Axis Distance \(d_{\mathrm{axis}}\)};
+  \draw[<->,purple!70!black,thick] ($(Pproj)+(0.9,0)$)--($(S)+(0.9,0)$)
+    node[midway,right]{Offset \(d_{\mathrm{offset}}\)};
+  \draw[<->,blue!65!black,thick] ($(I)+(0,-0.5)$)--($(S)+(0,-0.5)$)
+    node[midway,below]{Inline Stroke \(l_{\mathrm{inline}}\)};
+
+\end{tikzpicture}

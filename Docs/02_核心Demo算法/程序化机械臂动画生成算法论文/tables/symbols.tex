@@ -1,0 +1,166 @@
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}
+                  >{\raggedright\arraybackslash}p{0.17\textwidth}
+                  >{\raggedright\arraybackslash}p{0.29\textwidth}
+                  >{\raggedright\arraybackslash}p{0.10\textwidth}
+                  >{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
+\caption{统一符号、单位与源码变量映射}
+\label{tab:symbols}\\
+\toprule
+符号 & 中文/英文名称 & 物理意义与定义域 & 单位 & 对应源码变量或类型\\
+\midrule
+\endfirsthead
+\multicolumn{5}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+符号 & 中文/英文名称 & 物理意义与定义域 & 单位 & 对应源码变量或类型\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+\(\Sigma_W\) & 世界坐标系 / world frame &
+论文外部参考系；\(x\) 向右、\(y\) 向上、逆时针为正。&
+\si{\modelunit}, rad &
+Godot 全局坐标经式 \eqref{eq:model-to-godot} 的逆变换得到\\
+
+\(\Sigma_0\) & 基座坐标系 / base frame &
+固定基座时原点位于 Joint2；移动基座时原点随 Mover 沿标定轴移动。&
+\si{\modelunit}, rad &
+\code{Joint2.GlobalPosition}、\code{TransferBaseAxis}\\
+
+\(\Sigma_1,\Sigma_2,\Sigma_3\) & 连杆坐标系 / link frames &
+分别固连于项目 Joint2、Joint3、Joint4；局部 \(x\) 轴沿零位连杆方向。&
+\si{\modelunit}, rad &
+\code{Joint2}、\code{Joint3}、\code{Joint4}\\
+
+\(\Sigma_T\) & 工具坐标系 / tool frame &
+原点位于工具安装点，\(x_T\) 轴沿片叉默认朝向。&
+\si{\modelunit}, rad &
+\code{EndEffector.Position}\\
+
+\(\Sigma_P\) & 承片点坐标系 / pickup frame &
+原点位于 TCP，即被搬运片状物料的承载中心。&
+\si{\modelunit}, rad &
+\code{PickupLocalOffset}\\
+
+\(\Sigma_S\) & 工位坐标系 / station frame &
+原点位于工位目标 Marker，主轴为进出方向 \(\bm e_m\)。&
+\si{\modelunit}, rad &
+\code{TransferStationNode}\\
+
+\(\bm q=[q_1,q_2,q_3]^\trans\) &
+关节变量 / joint coordinates &
+固定基座 RRR 的连续展开角；依次映射项目 Joint2、Joint3、Joint4。&
+rad &
+\code{PlanarJointPose.Theta1--Theta3}\\
+
+\(\bm q_m\) &
+移动基座广义坐标 &
+Arm1 的受约束基座平移加三转动关节；
+\(\bm q_m=[s_b,q_1,q_2,q_3]^\trans\)。&
+\si{\modelunit}, rad &
+\code{TransferBaseAxis}、\code{TransferArm1ActionZeroPlan}\\
+
+\(s_b\) & 基座位移 / base travel &
+基座从 Dock A 沿单位轴 \(\bm e_b\) 的有界位移，\(0\le s_b\le L_b\)。&
+\si{\modelunit} &
+\code{SampleMover()}\\
+
+\(L_1,L_2\) & 主连杆长度 / link lengths &
+Joint2--Joint3 与 Joint3--Joint4 的逻辑距离，均为正数。&
+\si{\modelunit} &
+\code{Link1Length}、\code{Link2Length}\\
+
+\(\bm d=[d_x,d_y]^\trans\) & 工具偏移 / tool offset &
+Joint4 腕点到 TCP 的工具局部向量。&
+\si{\modelunit} &
+\code{ToolLocalOffset()}\\
+
+\(\phi\) & 工具姿态角 / tool angle &
+\(\phi=q_1+q_2+q_3\)，逆时针为正。&
+rad &
+\code{toolAngle}、\code{PoseSample.Angle}\\
+
+\(\bm p=[x,y]^\trans\) & TCP 位置 / TCP position &
+TCP 在指定数学坐标系中的二维位置。&
+\si{\modelunit} &
+\code{PoseSample.Position}\\
+
+\(\bm p_w\) & 腕点位置 / wrist position &
+Joint4 位置；IK 时由 TCP 减去旋转后的工具偏移得到。&
+\si{\modelunit} &
+\code{wrist}\\
+
+\(\bm x(s)\) & 位姿路径 / pose path &
+\([x(s),y(s),\phi(s)]^\trans\)；几何路径本身与播放时间无关。&
+\si{\modelunit}, rad &
+\code{PathSegment}、\code{PoseSample}\\
+
+\(s\) & 累计弧长 / arc length &
+TCP 位置路径的累计距离，\(s\in[0,L]\)。&
+\si{\modelunit} &
+\code{distance}、\code{TotalLength}\\
+
+\(\xi\) & 曲线局部参数 / curve parameter &
+直线或 Bézier 段的局部参数，\(\xi\in[0,1]\)，通常不等于归一化弧长。&
+1 &
+\code{localT}、\code{ParameterAtDistance()}\\
+
+\(t\) & 物理播放时间 / physical time &
+当前动作的累计播放时间。&
+\si{\second} &
+\code{_stateTime}\\
+
+\(s=\sigma(t)\) & 全局时间律 / time law &
+把物理时间映射为全局累计弧长；当前为半余弦加速、可选匀速、半余弦减速。&
+\si{\modelunit} &
+\code{ArcLengthMotionProfile.DistanceAtElapsed()}\\
+
+\(T\) & 持续时间 / duration &
+整条路径或状态的实际持续时间，\(T>0\)。&
+\si{\second} &
+\code{TotalDuration}\\
+
+\(\bm v,\bm a,\bm j\) & TCP 速度、加速度、跃度 &
+\(\dot{\bm p},\ddot{\bm p},\dddot{\bm p}\)；当前尚未形成完整主动约束。&
+\si{\modelunit\per\second} 等 &
+由轨迹样本离线诊断；非已删除旧函数\\
+
+\(\dot{\bm q},\ddot{\bm q},\dddot{\bm q}\) &
+关节速度、加速度、跃度 &
+关节轨迹对物理时间的一至三阶导数。&
+\si{\radian\per\second} 等 &
+改进方案的 \code{TrajectoryDiagnostics}\\
+
+\(\kappa\) & 曲率 / curvature &
+平面 TCP 路径的有符号曲率。&
+\si{\per\modelunit} &
+\code{QuinticBezierCurvature()}\\
+
+\(\bm J\) & 雅可比矩阵 / Jacobian &
+\(\dot{\bm x}=\bm J(\bm q)\dot{\bm q}\)。&
+混合单位 &
+当前源码未显式构造\\
+
+\(\mu=|\sin q_2|\) & 轻量奇异度 &
+二连杆腕点的无量纲奇异性指标，\(\mu\in[0,1]\)。&
+1 &
+由 \code{Theta2} 计算\\
+
+\(\sigma_{\min}(\bm J)\) & 最小奇异值 &
+工业扩展使用的雅可比可操作度指标。&
+取决于归一化 &
+改进方案\\
+
+\(\varepsilon_p\) & TCP 残差阈值 &
+允许的 TCP 位置误差上界。&
+\si{\modelunit} &
+\code{TcpTolerance}\\
+
+\(\bm e_m,\bm e_t\) & 工位主轴与切向 &
+工位进出方向和其逆时针正交方向。&
+1 &
+\code{MotionDirection} 及其正交向量\\
+
+\end{longtable}
+\normalsize

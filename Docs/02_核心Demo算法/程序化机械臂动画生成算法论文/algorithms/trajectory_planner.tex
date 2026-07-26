@@ -1,0 +1,33 @@
+\begin{algorithm}[htbp]
+\caption{受约束的单臂轨迹预采样}
+\label{alg:trajectory-planner}
+\KwInput{机械结构 \(\mathcal G\)，关节限位 \(\mathcal Q\)，几何路径 \(\mathcal P\)，
+动画配置 \(\mathcal A\)，初始姿态 \(\bm q_0\)}
+\KwOutput{不可变轨迹表 \(\mathcal T\) 或显式失败状态}
+
+\If{输入包含非有限值或不合法结构}{
+  \KwFail InvalidInput\;
+}
+为每个 Cartesian 路径段构造单调弧长查找表\;
+根据设计最小时长、TCP 距离、姿态差和关节粗估分配初始时长\;
+
+\For{\(r\leftarrow 0\) \KwTo 最大迭代次数}{
+  按固定时间步采样 \(\bm x_k=[x_k,y_k,\phi_k]^\trans\)\;
+  为每个 \(k\) 枚举正弯折、负弯折和限位内多圈等价 IK 候选\;
+  \If{任一采样点没有可接受候选}{
+    \KwFail Unreachable 或 JointLimitViolation\;
+  }
+  使用\cref{alg:ik-dp}选择整条连续关节轨迹 \(\{\bm q_k\}\)\;
+  计算 TCP 与关节的速度、加速度、跃度、残差和奇异度\;
+  \If{全部约束满足}{
+    生成反向轨迹、边界标记和验证报告\;
+    \KwSuccess \(\mathcal T\)\;
+  }
+  由速度、加速度和跃度峰值计算时间放大系数 \(\lambda\)\;
+  \If{\(\lambda\) 非有限或 \(\lambda\le 1\)}{
+    \KwFail NumericalFailure\;
+  }
+  按边界策略放大相关段持续时间\;
+}
+\KwFail ConstraintViolation\;
+\end{algorithm}

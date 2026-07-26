@@ -1,0 +1,810 @@
+[gd_scene load_steps=33 format=3 uid="uid://d3xqw0cbhkq0m"]
+
+[ext_resource type="Script" uid="uid://cb62vdckldp2" path="res://Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs" id="1_controller"]
+[ext_resource type="Script" uid="uid://b8y2vn6q4k1wc" path="res://Scripts/Demos/Transfer/Mask/TransferStationNode.cs" id="2_station"]
+[ext_resource type="Script" uid="uid://d1q7mh4yak3pe" path="res://Scripts/Demos/Transfer/Mask/TransferPathEdge.cs" id="3_edge"]
+[ext_resource type="Script" uid="uid://b3ramw6x2p8kt" path="res://Scripts/Demos/Transfer/Mask/TransferProgressPanel.cs" id="4_panel"]
+[ext_resource type="Script" uid="uid://b4m8qx2p6lane" path="res://Scripts/Demos/Transfer/Mask/TransferRouteDefinition.cs" id="5_route_type"]
+[ext_resource type="Theme" uid="uid://bw1drcrewq8bt" path="res://PRRR_Arm/TransferMaskDemo/UI/transfer_mask_theme.tres" id="6_theme"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/TransferMaskDemo/UI/station_progress_item.tscn" id="7_progress_item"]
+[ext_resource type="Resource" uid="uid://3pgwspiubr35" path="res://PRRR_Arm/TransferMaskDemo/Routes/full_transfer_cycle.tres" id="8_full_route"]
+[ext_resource type="Resource" uid="uid://4vbutavn5ieq" path="res://PRRR_Arm/TransferMaskDemo/Routes/ea_eb_shuttle.tres" id="9_shuttle_route"]
+[ext_resource type="Texture2D" uid="uid://cac3rh585ddjb" path="res://PRRR_Arm/TransferMaskDemo/01_BG_Chamber.png" id="10_chamber"]
+[ext_resource type="Texture2D" uid="uid://i3e2he863t4m" path="res://PRRR_Arm/TransferMaskDemo/02_BG_EFEM.png" id="11_efem"]
+[ext_resource type="Texture2D" uid="uid://bu8a8bpn4s021" path="res://PRRR_Arm/TransferMaskDemo/03_BG_FOUP.png" id="12_foup_bg"]
+[ext_resource type="Texture2D" uid="uid://bkkoj3ysnddr3" path="res://PRRR_Arm/TransferMaskDemo/04_BG_RadialGuide.png" id="13_guide"]
+[ext_resource type="Texture2D" uid="uid://bnds1xvvt108g" path="res://PRRR_Arm/TransferMaskDemo/05_BG_Gate_Upper.png" id="14_gate_upper"]
+[ext_resource type="Texture2D" uid="uid://bmphovikig710" path="res://PRRR_Arm/TransferMaskDemo/06_BG_Gate_Lower.png" id="15_gate_lower"]
+[ext_resource type="Texture2D" uid="uid://c2gv5ylw6dx2i" path="res://PRRR_Arm/TransferMaskDemo/07_Station_96_Neutral.png" id="16_station_texture"]
+[ext_resource type="Texture2D" uid="uid://mrqmo1hmi2d0" path="res://PRRR_Arm/TransferMaskDemo/08_Mask_48.png" id="17_mask"]
+[ext_resource type="Texture2D" uid="uid://e6800apq5vx" path="res://PRRR_Arm/TransWafer_demo/Based.png" id="18_base"]
+[ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="19_joint"]
+[ext_resource type="Texture2D" uid="uid://0p37f7twn76i" path="res://PRRR_Arm/TransWafer_demo/Arm1.png" id="20_arm1"]
+[ext_resource type="Texture2D" uid="uid://c5c6dcd8cdoqm" path="res://PRRR_Arm/TransWafer_demo/Arm2.png" id="21_arm2"]
+[ext_resource type="Texture2D" uid="uid://bt6275lbi32py" path="res://PRRR_Arm/TransWafer_demo/Arm3.png" id="22_arm3"]
+[ext_resource type="Texture2D" uid="uid://b5uw2it5flqdv" path="res://PRRR_Arm/TransWafer_demo/EndEffected.png" id="23_end"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_station"]
+font_size = 18
+font_color = Color(0.105882, 0.117647, 0.137255, 1)
+
+[sub_resource type="Curve2D" id="Curve_F01_EA"]
+_data = {
+"points": PackedVector2Array(1.2666626, 82.8, -1.2666626, -82.8, 983, 918, 80, 30, 0, 0, 783, 688)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_EA_EB"]
+_data = {
+"points": PackedVector2Array(-100, 0, 100, 0, 783, 688, 100, 0, -100, 0, 783, 814)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_EB_S03"]
+_data = {
+"points": PackedVector2Array(-180, 50, 180, -50, 782, 788, 180, 80, -180, -80, 999, 532)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_S03_F01"]
+_data = {
+"points": PackedVector2Array(0, 0, 240, 20, 999, 532, 240, -20, 0, 0, 983, 892)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_S03_S08"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, -130, 999, 532, -100, 58, 0, 0, 1190, 182)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_S08_S07"]
+_data = {
+"points": PackedVector2Array(0, 0, -90, 52, 1190, 182, 0, 100, 0, 0, 999, 71)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_S07_S06"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 100, 999, 71, 90, 52, 0, 0, 808, 181)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve_S06_S03"]
+_data = {
+"points": PackedVector2Array(0, 0, 90, 52, 808, 181, 0, -120, 0, 0, 999, 532)
+}
+point_count = 2
+
+[node name="TransferMaskDemo" type="Node2D" node_paths=PackedStringArray("Arm1BaseMover", "Arm1BaseOrigin", "Arm1Joint2", "Arm1Joint3", "Arm1Joint4", "Arm1EndEffector", "Arm1DockA", "Arm1DockB", "Arm1ParkTcpA", "Arm1ParkDirectionA", "Arm1ParkTcpB", "Arm1ParkDirectionB", "Arm1ActionZeroTcpReference", "Arm1ActionZeroDirectionReference", "Arm2BaseOrigin", "Arm2Joint2", "Arm2Joint3", "Arm2Joint4", "Arm2EndEffector", "Arm2ActionZeroTcp", "StationsRoot", "PathsRoot", "Arm2AllowedMotionArea", "Wafer")]
+script = ExtResource("1_controller")
+Arm1BaseMover = NodePath("Equipment/Arm1")
+Arm1BaseOrigin = NodePath("Equipment/Arm1/BasePlate")
+Arm1Joint2 = NodePath("Equipment/Arm1/BasePlate/ArmAssembly/Joint2")
+Arm1Joint3 = NodePath("Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3")
+Arm1Joint4 = NodePath("Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+Arm1EndEffector = NodePath("Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+Arm1DockA = NodePath("Calibration/Arm1BaseAxis/DockA")
+Arm1DockB = NodePath("Calibration/Arm1BaseAxis/DockB")
+Arm1ParkTcpA = NodePath("Calibration/Arm1ParkPoseA/Tcp")
+Arm1ParkDirectionA = NodePath("Calibration/Arm1ParkPoseA/ToolDirection")
+Arm1ParkTcpB = NodePath("Calibration/Arm1ParkPoseB/Tcp")
+Arm1ParkDirectionB = NodePath("Calibration/Arm1ParkPoseB/ToolDirection")
+Arm1ParkBendSign = -1
+Arm1ActionZeroTcpReference = NodePath("Calibration/Arm1ActionZeroReference/Tcp")
+Arm1ActionZeroDirectionReference = NodePath("Calibration/Arm1ActionZeroReference/ToolDirection")
+Arm1MinimumActionZeroBendDegrees = 150.0
+Arm2BaseOrigin = NodePath("Equipment/Arm2/BasePlate")
+Arm2Joint2 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2")
+Arm2Joint3 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3")
+Arm2Joint4 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+Arm2EndEffector = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+Arm2ActionZeroTcp = NodePath("Calibration/Arm2ActionZeroTcp")
+Arm2MinimumActionZeroBendDegrees = 169.9
+StationsRoot = NodePath("Stations")
+PathsRoot = NodePath("TransferPaths")
+Arm2AllowedMotionArea = NodePath("Arm2AllowedMotionArea")
+Wafer = NodePath("Wafer")
+Routes = Array[ExtResource("5_route_type")]([ExtResource("8_full_route"), ExtResource("9_shuttle_route")])
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(800, 500)
+
+[node name="CanvasBackground" type="Polygon2D" parent="."]
+z_index = -100
+polygon = PackedVector2Array(0, 0, 1600, 0, 1600, 1000, 0, 1000)
+
+[node name="BackgroundSlices" type="Node2D" parent="."]
+
+[node name="Chamber" type="Sprite2D" parent="BackgroundSlices"]
+z_index = -90
+position = Vector2(1054.5, 349.5)
+texture = ExtResource("10_chamber")
+
+[node name="EFEM" type="Sprite2D" parent="BackgroundSlices"]
+z_index = -90
+position = Vector2(982.5, 728)
+texture = ExtResource("11_efem")
+
+[node name="FoupArea" type="Sprite2D" parent="BackgroundSlices"]
+z_index = -89
+position = Vector2(1035, 894)
+texture = ExtResource("12_foup_bg")
+
+[node name="RadialGuide" type="Sprite2D" parent="BackgroundSlices"]
+z_index = -80
+position = Vector2(800, 500)
+texture = ExtResource("13_guide")
+
+[node name="UpperGate" type="Sprite2D" parent="BackgroundSlices"]
+z_index = -70
+position = Vector2(1000, 476)
+texture = ExtResource("14_gate_upper")
+
+[node name="LowerGate" type="Sprite2D" parent="BackgroundSlices"]
+z_index = -70
+position = Vector2(1000, 589)
+texture = ExtResource("15_gate_lower")
+
+[node name="Calibration" type="Node2D" parent="."]
+
+[node name="Arm1BaseAxis" type="Node2D" parent="Calibration"]
+
+[node name="DockA" type="Marker2D" parent="Calibration/Arm1BaseAxis"]
+position = Vector2(983, 724)
+
+[node name="DockB" type="Marker2D" parent="Calibration/Arm1BaseAxis"]
+position = Vector2(1088, 724)
+
+[node name="Arm1ParkPoseA" type="Node2D" parent="Calibration"]
+
+[node name="Tcp" type="Marker2D" parent="Calibration/Arm1ParkPoseA"]
+position = Vector2(1241, 724)
+
+[node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ParkPoseA"]
+position = Vector2(1261, 724)
+
+[node name="Arm1ParkPoseB" type="Node2D" parent="Calibration"]
+
+[node name="Tcp" type="Marker2D" parent="Calibration/Arm1ParkPoseB"]
+position = Vector2(1346, 724)
+
+[node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ParkPoseB"]
+position = Vector2(1366, 724)
+
+[node name="Arm1ActionZeroReference" type="Node2D" parent="Calibration"]
+
+[node name="Tcp" type="Marker2D" parent="Calibration/Arm1ActionZeroReference"]
+position = Vector2(1087.7186, 724)
+
+[node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ActionZeroReference"]
+position = Vector2(1107.7186, 724)
+
+[node name="Arm2ActionZeroTcp" type="Marker2D" parent="Calibration"]
+position = Vector2(1174.6055, 293)
+
+[node name="Arm2AllowedMotionArea" type="Polygon2D" parent="."]
+visible = false
+color = Color(0.2, 0.7, 1, 0.08)
+polygon = PackedVector2Array(999, 45, 1225, 145, 1270, 293, 1230, 440, 1045, 545, 955, 545, 725, 440, 680, 293, 725, 145)
+
+[node name="Equipment" type="Node2D" parent="."]
+
+[node name="Arm1" type="Node2D" parent="Equipment"]
+position = Vector2(1000, 724)
+
+[node name="BasePlate" type="Node2D" parent="Equipment/Arm1"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate"]
+z_index = 2
+texture = ExtResource("18_base")
+
+[node name="ArmAssembly" type="Node2D" parent="Equipment/Arm1/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly"]
+z_index = 4
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Joint2" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2"]
+z_index = 8
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Arm1Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+texture = ExtResource("20_arm1")
+offset = Vector2(50.5, 0)
+
+[node name="Joint3" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(101, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 8
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Arm2Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+texture = ExtResource("21_arm2")
+offset = Vector2(50.5, 0)
+
+[node name="Joint4" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(101, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Arm3Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 6
+texture = ExtResource("22_arm3")
+offset = Vector2(50.5, 0)
+
+[node name="EndEffector" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(116, 0)
+
+[node name="EndEffectorSprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 9
+position = Vector2(-1.2, 0)
+scale = Vector2(0.55, 1)
+texture = ExtResource("23_end")
+offset = Vector2(56.7, 0)
+
+[node name="Arm2" type="Node2D" parent="Equipment"]
+position = Vector2(1000, 293)
+
+[node name="BasePlate" type="Node2D" parent="Equipment/Arm2"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate"]
+z_index = 2
+texture = ExtResource("18_base")
+
+[node name="ArmAssembly" type="Node2D" parent="Equipment/Arm2/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly"]
+z_index = 4
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Joint2" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2"]
+z_index = 8
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Arm1Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+texture = ExtResource("20_arm1")
+offset = Vector2(50.5, 0)
+
+[node name="Joint3" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(101, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 8
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Arm2Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+texture = ExtResource("21_arm2")
+offset = Vector2(50.5, 0)
+
+[node name="Joint4" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(101, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("19_joint")
+
+[node name="Arm3Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 6
+texture = ExtResource("22_arm3")
+offset = Vector2(50.5, 0)
+
+[node name="EndEffector" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(116, 0)
+
+[node name="EndEffectorSprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 9
+position = Vector2(-1.2, 0)
+scale = Vector2(0.55, 1)
+texture = ExtResource("23_end")
+offset = Vector2(56.7, 0)
+
+[node name="Stations" type="Node2D" parent="."]
+
+[node name="F01" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
+position = Vector2(983, 892)
+script = ExtResource("2_station")
+AccessibleArms = 1
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockA")
+Arm1HomeTcp = NodePath("Arm1HomeTcp")
+Arm1InlineStart = NodePath("Arm1InlineStart")
+Arm1BendSign = -1
+
+[node name="Visual" type="Sprite2D" parent="Stations/F01"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/F01"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "F01"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/_edit_use_anchors_ = true
+
+[node name="Arm1HomeTcp" type="Marker2D" parent="Stations/F01"]
+position = Vector2(0, -63.2814)
+
+[node name="Arm1InlineStart" type="Marker2D" parent="Stations/F01"]
+position = Vector2(0, -60)
+
+[node name="F02" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
+position = Vector2(1088, 891)
+script = ExtResource("2_station")
+StationId = 1
+AccessibleArms = 1
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockB")
+Arm1HomeTcp = NodePath("Arm1HomeTcp")
+Arm1InlineStart = NodePath("Arm1InlineStart")
+Arm1BendSign = -1
+
+[node name="Visual" type="Sprite2D" parent="Stations/F02"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/F02"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "F02"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/_edit_use_anchors_ = true
+
+[node name="Arm1HomeTcp" type="Marker2D" parent="Stations/F02"]
+position = Vector2(0, -62.2814)
+
+[node name="Arm1InlineStart" type="Marker2D" parent="Stations/F02"]
+position = Vector2(0, -60)
+
+[node name="EA" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
+position = Vector2(783, 662)
+script = ExtResource("2_station")
+StationId = 2
+AccessibleArms = 1
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockA")
+Arm1HomeTcp = NodePath("Arm1HomeTcp")
+Arm1InlineStart = NodePath("Arm1InlineStart")
+Arm1BendSign = -1
+
+[node name="Visual" type="Sprite2D" parent="Stations/EA"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/EA"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "E-A"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/_edit_use_anchors_ = true
+
+[node name="Arm1HomeTcp" type="Marker2D" parent="Stations/EA"]
+position = Vector2(99.9773, 30.993)
+
+[node name="Arm1InlineStart" type="Marker2D" parent="Stations/EA"]
+position = Vector2(12, 0)
+
+[node name="EB" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
+position = Vector2(783, 788)
+script = ExtResource("2_station")
+StationId = 3
+AccessibleArms = 1
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockB")
+Arm1HomeTcp = NodePath("Arm1HomeTcp")
+Arm1InlineStart = NodePath("Arm1InlineStart")
+Arm1BendSign = -1
+
+[node name="Visual" type="Sprite2D" parent="Stations/EB"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/EB"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "E-B"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/_edit_use_anchors_ = true
+
+[node name="Arm1HomeTcp" type="Marker2D" parent="Stations/EB"]
+position = Vector2(202.5135, -42.4946)
+
+[node name="Arm1InlineStart" type="Marker2D" parent="Stations/EB"]
+position = Vector2(60, 0)
+
+[node name="S03" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
+position = Vector2(999, 532)
+script = ExtResource("2_station")
+StationId = 4
+AccessibleArms = 3
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockA")
+Arm1HomeTcp = NodePath("Arm1HomeTcp")
+Arm1InlineStart = NodePath("Arm1InlineStart")
+Arm1BendSign = -1
+
+[node name="Visual" type="Sprite2D" parent="Stations/S03"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S03"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "S03"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arm1HomeTcp" type="Marker2D" parent="Stations/S03"]
+position = Vector2(-7.3036, 87.6432)
+
+[node name="Arm1InlineStart" type="Marker2D" parent="Stations/S03"]
+position = Vector2(-5, 60)
+
+[node name="S04" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
+position = Vector2(807, 403)
+script = ExtResource("2_station")
+StationId = 5
+AccessibleArms = 2
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+
+[node name="Visual" type="Sprite2D" parent="Stations/S04"]
+z_index = 12
+rotation = -0.523599
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S04"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+rotation = -0.523599
+text = "S04"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="S05" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
+position = Vector2(701, 292)
+script = ExtResource("2_station")
+StationId = 6
+AccessibleArms = 2
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+
+[node name="Visual" type="Sprite2D" parent="Stations/S05"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S05"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "S05"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="S06" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
+position = Vector2(808, 181)
+script = ExtResource("2_station")
+StationId = 7
+AccessibleArms = 2
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+
+[node name="Visual" type="Sprite2D" parent="Stations/S06"]
+z_index = 12
+rotation = 0.523599
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S06"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+rotation = 0.523599
+text = "S06"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="S07" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
+position = Vector2(999, 71)
+script = ExtResource("2_station")
+StationId = 8
+AccessibleArms = 2
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+
+[node name="Visual" type="Sprite2D" parent="Stations/S07"]
+z_index = 12
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S07"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+text = "S07"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="S08" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
+position = Vector2(1190, 182)
+script = ExtResource("2_station")
+StationId = 9
+AccessibleArms = 2
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+
+[node name="Visual" type="Sprite2D" parent="Stations/S08"]
+z_index = 12
+rotation = -0.523599
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S08"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+rotation = -0.523599
+text = "S08"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="S09" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
+position = Vector2(1191, 402)
+script = ExtResource("2_station")
+StationId = 10
+AccessibleArms = 2
+Visual = NodePath("Visual")
+PlacementOrientation = NodePath("Visual")
+NameLabel = NodePath("NameLabel")
+
+[node name="Visual" type="Sprite2D" parent="Stations/S09"]
+z_index = 12
+rotation = 0.523599
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="Stations/S09"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+rotation = 0.523599
+text = "S09"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TransferPaths" type="Node2D" parent="."]
+
+[node name="F01_EA" type="Path2D" parent="TransferPaths"]
+position = Vector2(0, -26)
+curve = SubResource("Curve_F01_EA")
+script = ExtResource("3_edge")
+ToStation = 2
+ExecutingArm = 1
+
+[node name="EA_EB" type="Path2D" parent="TransferPaths"]
+position = Vector2(0, -26)
+curve = SubResource("Curve_EA_EB")
+script = ExtResource("3_edge")
+FromStation = 2
+ToStation = 3
+ExecutingArm = 1
+Bidirectional = true
+
+[node name="EB_S03" type="Path2D" parent="TransferPaths"]
+position = Vector2(1, 0)
+curve = SubResource("Curve_EB_S03")
+script = ExtResource("3_edge")
+FromStation = 3
+ToStation = 4
+ExecutingArm = 1
+
+[node name="S03_F01" type="Path2D" parent="TransferPaths"]
+curve = SubResource("Curve_S03_F01")
+script = ExtResource("3_edge")
+FromStation = 4
+ExecutingArm = 1
+
+[node name="S03_S08" type="Path2D" parent="TransferPaths"]
+curve = SubResource("Curve_S03_S08")
+script = ExtResource("3_edge")
+FromStation = 4
+ToStation = 9
+ExecutingArm = 2
+
+[node name="S08_S07" type="Path2D" parent="TransferPaths"]
+curve = SubResource("Curve_S08_S07")
+script = ExtResource("3_edge")
+FromStation = 9
+ToStation = 8
+ExecutingArm = 2
+
+[node name="S07_S06" type="Path2D" parent="TransferPaths"]
+curve = SubResource("Curve_S07_S06")
+script = ExtResource("3_edge")
+FromStation = 8
+ToStation = 7
+ExecutingArm = 2
+
+[node name="S06_S03" type="Path2D" parent="TransferPaths"]
+curve = SubResource("Curve_S06_S03")
+script = ExtResource("3_edge")
+FromStation = 7
+ToStation = 4
+ExecutingArm = 2
+
+[node name="Wafer" type="Sprite2D" parent="."]
+z_index = 30
+position = Vector2(983, 892)
+texture = ExtResource("17_mask")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="ControlPanel" type="ColorRect" parent="CanvasLayer" node_paths=PackedStringArray("Controller", "RouteSelector", "PhaseLabel", "ActiveArmLabel", "DiagnosticLabel", "RunNextButton", "PauseButton", "ResetButton", "ContinuousButton", "ProgressItems")]
+offset_right = 360.0
+offset_bottom = 1000.0
+theme = ExtResource("6_theme")
+color = Color(0, 0.409433, 0.46375, 0.94902)
+script = ExtResource("4_panel")
+Controller = NodePath("../..")
+RouteSelector = NodePath("Margin/Layout/RouteSelector")
+PhaseLabel = NodePath("Margin/Layout/PhaseLabel")
+ActiveArmLabel = NodePath("Margin/Layout/ActiveArmLabel")
+DiagnosticLabel = NodePath("Margin/Layout/DiagnosticLabel")
+RunNextButton = NodePath("Margin/Layout/Buttons/RunNextButton")
+PauseButton = NodePath("Margin/Layout/Buttons/PauseButton")
+ResetButton = NodePath("Margin/Layout/ResetRow/ResetButton")
+ContinuousButton = NodePath("Margin/Layout/ResetRow/ContinuousButton")
+ProgressItems = NodePath("Margin/Layout/ProgressScroll/ProgressItems")
+ProgressItemScene = ExtResource("7_progress_item")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 336.0
+offset_bottom = 980.0
+
+[node name="Layout" type="VBoxContainer" parent="CanvasLayer/ControlPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+text = "Mask Material Transfer"
+
+[node name="RouteSelector" type="OptionButton" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+
+[node name="PhaseLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+text = "Path: Inbound | Motion: Idle"
+autowrap_mode = 2
+
+[node name="ActiveArmLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+text = "Active arm: None"
+
+[node name="Buttons" type="HBoxContainer" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RunNextButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/Layout/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Run next"
+
+[node name="PauseButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/Layout/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pause"
+
+[node name="ResetRow" type="HBoxContainer" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/ControlPanel/Margin/Layout/ResetRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset"
+
+[node name="ContinuousButton" type="CheckButton" parent="CanvasLayer/ControlPanel/Margin/Layout/ResetRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+button_pressed = true
+text = "Continuous"
+
+[node name="DiagnosticLabel" type="Label" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+visible = false
+layout_mode = 2
+text = "Diagnostic"
+autowrap_mode = 2
+
+[node name="Separator" type="HSeparator" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+
+[node name="ProgressTitle" type="Label" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+text = "Station progress"
+
+[node name="ProgressScroll" type="ScrollContainer" parent="CanvasLayer/ControlPanel/Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ProgressItems" type="VBoxContainer" parent="CanvasLayer/ControlPanel/Margin/Layout/ProgressScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7

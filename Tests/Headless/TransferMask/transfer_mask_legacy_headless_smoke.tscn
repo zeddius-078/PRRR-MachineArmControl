@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Mask/TransferMaskHeadlessSmoke.cs" id="1_smoke"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn" id="2_demo"]
+
+[node name="TransferMaskLegacyHeadlessSmoke" type="Node"]
+script = ExtResource("1_smoke")
+AutomaticCyclesToRun = 1
+
+[node name="TransferMaskDemo" parent="." instance=ExtResource("2_demo")]
+Arm1GlobalDefaultIdleDelay = 0.2
+Arm1HomeTransferMode = 0

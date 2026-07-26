@@ -1,0 +1,417 @@
+\chapter{时间参数化与运动约束}
+\label{chap:time}
+
+\section{本章假设}
+
+\modelassumption 几何路径与时间规律严格解耦：
+
+\begin{equation}
+\label{eq:unified-model}
+\bm x(s)
+=
+\begin{bmatrix}
+x(s)\\y(s)\\\phi(s)
+\end{bmatrix},
+\qquad
+s=\sigma(t),
+\qquad
+\bm q(t)
+=
+\IK\!\left(\bm x(\sigma(t))\right).
+\end{equation}
+
+\modelassumption \(s\) 是 TCP 位置弧长，姿态 \(\phi\) 是沿路径定义的另一分量。
+位置路程和姿态差不混成同一个带单位长度。
+
+\section{推导}
+
+\subsection{当前半余弦弧长速度规律}
+
+\sourcefact 最新单臂控制器通过共享 \code{ArcLengthMotionProfile} 生成整条路径的累计距离。
+设路径总长 \(L>0\)，配置巡航速度 \(V_c>0\)，加减速时长 \(T_r>0\)。加速段速度为
+
+\begin{equation}
+\label{eq:half-cosine-velocity}
+v_r(t)
+=
+\frac{V_p}{2}
+\left(
+1-\cos\frac{\pi t}{T_r}
+\right),
+\qquad
+0\le t\le T_r,
+\end{equation}
+
+其中 \(V_p\) 是本次动作实际峰值速度。积分得到加速段累计距离：
+
+\begin{equation}
+\label{eq:half-cosine-distance}
+s_r(t)
+=
+V_p
+\left[
+\frac{t}{2}
+-
+\frac{T_r}{2\pi}
+\sin\frac{\pi t}{T_r}
+\right].
+\end{equation}
+
+加速度和跃度为
+
+\begin{align}
+\label{eq:half-cosine-acceleration}
+a_r(t)
+&=
+\frac{\pi V_p}{2T_r}
+\sin\frac{\pi t}{T_r},\\
+\label{eq:half-cosine-jerk}
+j_r(t)
+&=
+\frac{\pi^2V_p}{2T_r^2}
+\cos\frac{\pi t}{T_r}.
+\end{align}
+
+因此速度和加速度在启动、加速--匀速连接及停止处连续；端点跃度不为零，故该规律不是
+严格的 jerk-limited S-curve。
+
+\subsection{长路径和短路径分支}
+
+若
+
+\begin{equation}
+\label{eq:trapezoid-reach-condition}
+L\ge V_cT_r,
+\end{equation}
+
+路径可达到巡航速度，\(V_p=V_c\)。单侧加速距离为 \(V_cT_r/2\)，匀速时间为
+
+\begin{equation}
+\label{eq:cruise-duration}
+T_v=\frac{L-V_cT_r}{V_c},
+\end{equation}
+
+总时长为
+
+\begin{equation}
+\label{eq:long-path-duration}
+T=\frac{L}{V_c}+T_r.
+\end{equation}
+
+若 \(L<V_cT_r\)，则没有匀速段，两个半余弦速度段对称拼接：
+
+\begin{equation}
+\label{eq:short-path-profile}
+V_p=\frac{L}{T_r},
+\qquad
+T=2T_r.
+\end{equation}
+
+这使短路径不会为了达到配置巡航速度而缩短加速时间。
+
+\subsection{当前全局距离映射}
+
+对长路径，累计距离是
+
+\begin{equation}
+\label{eq:global-distance-law}
+\sigma(t)=
+\begin{cases}
+s_r(t), & 0\le t\le T_r,\\[2mm]
+\dfrac{V_cT_r}{2}+V_c(t-T_r),
+& T_r<t\le T_r+T_v,\\[2mm]
+L-s_r(T-t),
+& T_r+T_v<t\le T.
+\end{cases}
+\end{equation}
+
+短路径使用第一段 \(s_r(t)\) 和镜像段 \(L-s_r(T-t)\)。
+\code{SamplePath()} 先用式 \eqref{eq:global-distance-law} 取得全局距离，再按累计段长选段，
+最后用段内 LUT 反查局部参数。路径段不再各自写死 Duration，也不会在段界重复启停。
+
+\subsection{cubic smoothstep 的当前作用}
+
+cubic smoothstep 为
+
+\begin{equation}
+\label{eq:cubic}
+h_3(\tau)=3\tau^2-2\tau^3,
+\qquad \tau\in[0,1].
+\end{equation}
+
+其导数为
+
+\begin{align}
+\label{eq:cubic-d1}
+h_3'(\tau)&=6\tau(1-\tau),\\
+\label{eq:cubic-d2}
+h_3''(\tau)&=6-12\tau,\\
+\label{eq:cubic-d3}
+h_3'''(\tau)&=-12.
+\end{align}
+
+它保证端点速度为零，但端点加速度分别为 \(6\) 与 \(-6\)。\sourcefact 最新单臂 TCP
+全局弧长不再由该函数驱动；cubic 仍存在于部分兼容逻辑和 TransferMask 的 Action Zero/
+Arm2 分阶段运动中，见\cref{chap:mask-transfer-application}。
+
+\subsection{quintic smoothstep 的当前作用}
+
+\begin{equation}
+\label{eq:quintic}
+h_5(\tau)
+=
+10\tau^3-15\tau^4+6\tau^5.
+\end{equation}
+
+逐次求导：
+
+\begin{align}
+\label{eq:quintic-d1}
+h_5'(\tau)&=30\tau^2(1-\tau)^2,\\
+\label{eq:quintic-d2}
+h_5''(\tau)&=60\tau-180\tau^2+120\tau^3,\\
+\label{eq:quintic-d3}
+h_5'''(\tau)&=60-360\tau+360\tau^2.
+\end{align}
+
+其端点速度和加速度为零。若把它用于标量位移 \(\Delta\)，峰值系数为
+
+\begin{equation}
+\label{eq:quintic-bounds}
+v_{\max}
+=
+\frac{15}{8}\frac{\Delta}{T},
+\qquad
+a_{\max}
+=
+\frac{10\sqrt3}{3}\frac{\Delta}{T^2},
+\qquad
+j_{\max}
+=
+60\frac{\Delta}{T^3}.
+\end{equation}
+
+\sourcefact 最新单臂在 Transition 姿态不跟随路径切向时使用 \(h_5\) 插值角度；
+TransferMask Arm1 的 Transition 姿态也使用 \(h_5\)。这只是姿态局部插值，不等于 TCP
+的全局时间参数化。
+
+\subsection{jerk-limited S-curve}
+
+\improvement 工业扩展可采用七阶段对称 S-curve：
+
+\[
++J,\quad +A,\quad -J,\quad 0,\quad -J,\quad -A,\quad +J.
+\]
+
+设跃度幅值为 \(J>0\)，跃度上升/下降时间为 \(T_j\)，恒加速度时间为 \(T_a\)，匀速时间
+为 \(T_v\)，则
+
+\begin{align}
+\label{eq:scurve-acc}
+A&=JT_j,\\
+\label{eq:scurve-velocity}
+V&=A(T_a+T_j),\\
+\label{eq:scurve-time}
+T&=4T_j+2T_a+T_v,\\
+\label{eq:scurve-distance}
+\Delta&=V(2T_j+T_a+T_v).
+\end{align}
+
+短距离下若 \(T_a=T_v=0\)，退化为
+
+\begin{equation}
+\label{eq:triangular-jerk}
+\Delta=2JT_j^3,
+\qquad T=4T_j.
+\end{equation}
+
+S-curve 能主动限制速度、加速度和跃度，但需要可信的工程上限和多种退化情形求解。
+当前 Godot 演示没有真实执行器参数，本文不把它写成已实现能力。
+
+\subsection{末端速度、加速度和跃度}
+
+令 \(\bm T(s)\) 为单位切向，\(\bm N(s)\) 为法向，\(\kappa(s)\) 为曲率，则
+
+\begin{align}
+\label{eq:tcp-velocity}
+\dot{\bm p}
+&=\bm T\dot s,\\
+\label{eq:tcp-acceleration}
+\ddot{\bm p}
+&=\bm T\ddot s+\kappa\bm N\dot s^2,\\
+\label{eq:tcp-jerk}
+\dddot{\bm p}
+&=
+\bm T(\dddot s-\kappa^2\dot s^3)
++
+\bm N(3\kappa\dot s\ddot s+\kappa_s\dot s^3),
+\end{align}
+
+其中 \(\kappa_s=\mathrm d\kappa/\mathrm ds\)。即使标量速度恒定，转弯仍产生法向加速度。
+由 \(a_{n,\max}\) 得曲率限速：
+
+\begin{equation}
+\label{eq:curvature-speed}
+|\dot s|
+\le
+\sqrt{\frac{a_{n,\max}}{|\kappa|}},
+\qquad \kappa\ne0.
+\end{equation}
+
+\sourcefact 当前规划器把最大曲率纳入候选过滤和评分，但
+\code{ArcLengthMotionProfile} 没有沿路径按式 \eqref{eq:curvature-speed} 生成局部速度上限。
+
+\subsection{姿态和关节导数}
+
+姿态沿位置弧长写为 \(\phi(s)\)：
+
+\begin{align}
+\label{eq:orientation-velocity}
+\dot\phi&=\phi_s\dot s,\\
+\label{eq:orientation-acceleration}
+\ddot\phi&=\phi_{ss}\dot s^2+\phi_s\ddot s.
+\end{align}
+
+关节轨迹满足
+
+\begin{align}
+\label{eq:joint-velocity}
+\dot{\bm q}
+&=\bm q_s\dot s,\\
+\label{eq:joint-acceleration}
+\ddot{\bm q}
+&=\bm q_{ss}\dot s^2+\bm q_s\ddot s,\\
+\label{eq:joint-jerk}
+\dddot{\bm q}
+&=
+\bm q_{sss}\dot s^3
++3\bm q_{ss}\dot s\ddot s
++\bm q_s\dddot s.
+\end{align}
+
+接近奇异区时，\(\bm q_s\) 可能迅速增大。TCP 弧长速度满足配置不代表三个关节均满足
+速度、加速度和跃度上限。
+
+\subsection{持续时间下界与改进迭代}
+
+对时间缩放 \(h(\tau)\) 和标量位移 \(\Delta\)，若
+
+\[
+c_v=\max|h'|,\quad c_a=\max|h''|,\quad c_j=\max|h'''|,
+\]
+
+则主动约束的时长下界为
+
+\begin{equation}
+\label{eq:duration-lower-bound}
+T
+\ge
+\max
+\left(
+\frac{c_v\Delta}{v_\ell},
+\sqrt{\frac{c_a\Delta}{a_\ell}},
+\sqrt[3]{\frac{c_j\Delta}{j_\ell}}
+\right).
+\end{equation}
+
+\improvement 对预采样轨迹，若峰值约束比分别为 \(r_v,r_a,r_j\)，时间放大系数可取
+
+\begin{equation}
+\label{eq:time-scale-iteration}
+\lambda
+=
+\max
+\left(
+1,r_v,\sqrt{r_a},\sqrt[3]{r_j}
+\right),
+\qquad T\leftarrow\lambda T.
+\end{equation}
+
+实验 Profile 的设计时长可作为下限：
+
+\begin{equation}
+\label{eq:actual-duration}
+T_{\mathrm{actual}}
+=
+\max
+\left(
+T_{\mathrm{design}},
+T_{\mathrm{TCP}},
+T_{\phi},
+T_{\mathrm{joint}},
+T_{\mathrm{singularity}}
+\right).
+\end{equation}
+
+这些主动关节约束尚未进入最新参考控制器，不能和当前半余弦 TCP 速度律混写为同一事实。
+
+\subsection{方案比较}
+
+\begin{table}[htbp]
+\centering
+\caption{时间参数化方案比较}
+\label{tab:time-scaling-compare}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.18\textwidth}
+                            >{\raggedright\arraybackslash}p{0.23\textwidth}
+                            >{\raggedright\arraybackslash}p{0.23\textwidth}X}
+\toprule
+方案 & 优点 & 缺点 & 当前定位\\
+\midrule
+cubic smoothstep &
+简单、易于分阶段插值 &
+端点加速度不为零 &
+兼容与工程分阶段使用\\
+quintic smoothstep &
+端点速度、加速度为零 &
+不是全局弧长速度律 &
+局部姿态插值\\
+半余弦弧长速度 &
+整路程起停平顺；长短路径自动分支 &
+未主动限制关节导数和曲率速度 &
+最新单臂 TCP 当前实现\\
+jerk-limited S-curve &
+显式约束速度、加速度、跃度 &
+求解复杂；依赖真实约束 &
+未来工业扩展\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{代码映射}
+
+\begin{itemize}
+  \item 式 \eqref{eq:half-cosine-distance} 对应
+        \code{ArcLengthMotionProfile.HalfCosineRampDistance()}；
+  \item 式 \eqref{eq:global-distance-law} 对应
+        \code{ArcLengthMotionProfile.DistanceAtElapsed()}；
+  \item \code{EndEffectorSpeedPxPerSecond} 和 \code{MotionRampDuration}
+        分别提供 \(V_c,T_r\)，其 ``px'' 是 Canvas 数值而非物理像素标定；
+  \item 式 \eqref{eq:quintic} 对应 \code{QuinticSmoothStep()}，当前主要控制局部姿态；
+  \item 当前源码不存在旧论文所列
+        \code{CheckJointVelocity()}、\code{CheckPathAcceleration()} 或
+        \code{StretchTotalDurationForJointSpeed()}；
+  \item 式 \eqref{eq:time-scale-iteration} 仍属于推荐轨迹验证器，而非当前运行事实。
+\end{itemize}
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 有限差分验证式 \eqref{eq:half-cosine-distance}--\eqref{eq:half-cosine-jerk}；
+  \item 分别覆盖 \(L\ge V_cT_r\) 与 \(L<V_cT_r\)，检查距离单调和终点精确；
+  \item 检查加速--匀速--减速连接处速度、加速度连续；
+  \item 比较同一路径不同速度和 Ramp 配置下的总时长；
+  \item 在圆弧上验证标量匀速仍有法向加速度；
+  \item 对关节采样计算峰值，验证 TCP 限速不等于关节限速；
+  \item 对 cubic、quintic、半余弦和 S-curve 分别标注“当前实现”或“改进方案”。
+\end{enumerate}
+
+\section{局限性}
+
+\modelassumption 当前速度参数是动画设计量，不是由真实电机、负载或真空环境辨识得到。
+满足当前时间律不能等同于硬件安全认证。
+
+\sourcefact 最新源码已主动控制全局 TCP 弧长速度，但尚未实现基于整条轨迹的关节速度、
+加速度、跃度闭环约束，也没有奇异区局部减速曲线。
+
+\improvement 工业化扩展应先建立工程单位和执行器上限，再选择 S-curve 或路径速度前向/
+后向扫描；不能仅通过继续调小一个 Demo 速度滑块代替约束求解。

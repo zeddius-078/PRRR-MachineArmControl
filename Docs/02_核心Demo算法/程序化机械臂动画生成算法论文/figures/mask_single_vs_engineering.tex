@@ -1,0 +1,54 @@
+\begin{tikzpicture}[
+  font=\small,
+  joint/.style={circle,draw=black,fill=white,minimum size=4.5mm,inner sep=0pt},
+  link/.style={line width=2.3pt,draw=blue!55!black},
+  base/.style={rectangle,draw=black,fill=gray!12,minimum width=13mm,minimum height=5mm},
+  station/.style={rectangle,rounded corners,draw=green!45!black,fill=green!6,
+                  minimum width=12mm,minimum height=8mm,align=center}
+]
+  \begin{scope}[xshift=0cm]
+    \node[font=\bfseries] at (2.5,2.8) {单臂基础模型};
+    \coordinate (B1) at (0.5,0);
+    \coordinate (J11) at (2.0,1.0);
+    \coordinate (J12) at (3.4,0.4);
+    \coordinate (T1) at (4.8,1.0);
+    \draw[link] (B1)--(J11)--(J12);
+    \draw[line width=1.8pt,green!45!black] (J12)--(T1);
+    \node[base] at (B1) {};
+    \node[joint] at (B1) {};
+    \node[joint] at (J11) {};
+    \node[joint] at (J12) {};
+    \node[joint,fill=green!15] at (T1) {};
+    \node[station] at (5.6,1.0) {单工位};
+    \node[align=center] at (2.6,-0.9)
+      {固定基座\\RRR + Radial/Transition/Inline};
+  \end{scope}
+
+  \draw[dashed,gray!70] (6.5,-1.4)--(6.5,3.0);
+
+  \begin{scope}[xshift=7.1cm]
+    \node[font=\bfseries] at (3.1,2.8) {TransferMask 工程模型};
+    \draw[thick,gray!70] (0.1,-0.2)--(3.9,-0.2);
+    \node[base] (MB) at (1.2,0) {};
+    \draw[link] (1.2,0)--(2.3,0.9)--(3.4,0.3);
+    \draw[line width=1.8pt,green!45!black] (3.4,0.3)--(4.3,0.8);
+    \node[joint] at (1.2,0) {};
+    \node[joint] at (2.3,0.9) {};
+    \node[joint] at (3.4,0.3) {};
+    \draw[<->,orange!80!black,thick] (0.2,-0.55)--(3.8,-0.55)
+      node[midway,below]{Arm1 基座轴 \(s_b\)};
+    \node[station] at (5.0,1.2) {EFEM\\工位};
+    \node[station] at (5.0,-0.2) {FOUP};
+
+    \coordinate (B2) at (7.0,0.2);
+    \draw[link] (B2)--(6.6,1.4)--(7.5,2.0);
+    \draw[line width=1.8pt,green!45!black] (7.5,2.0)--(8.2,1.6);
+    \node[base] at (B2) {};
+    \node[joint] at (B2) {};
+    \node[joint] at (6.6,1.4) {};
+    \node[joint] at (7.5,2.0) {};
+    \node[station] at (8.5,0.2) {腔体\\工位};
+    \node[align=center] at (4.4,-1.25)
+      {Arm1：移动基座 + 局部路径 \qquad Arm2：固定基座极坐标互锁};
+  \end{scope}
+\end{tikzpicture}

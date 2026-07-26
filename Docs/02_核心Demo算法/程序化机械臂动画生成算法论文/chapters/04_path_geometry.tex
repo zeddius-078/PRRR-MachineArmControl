@@ -1,0 +1,377 @@
+\chapter{工位参数化、几何路径与连续性}
+\label{chap:path-geometry}
+
+\section{本章假设}
+
+\modelassumption 工位描述目标位姿与进出方向，不直接控制 Sprite 或关节。
+对心工位使用单段径向关节耦合；非对心工位使用 Radial、Transition、Inline 三段。
+
+\modelassumption 曲线局部参数 \(\xi\in[0,1]\) 与物理时间无关。几何路径
+\(\bm x(s)\)、弧长 \(s\) 和时间规律 \(s=\sigma(t)\) 分层处理。
+
+\section{推导}
+
+\subsection{工位几何参数化}
+
+设基座原点为 \(\bm p_0\)，工位进出单位向量为 \(\bm e_S\)，左法向为
+
+\begin{equation}
+\label{eq:station-tangent}
+\bm n_S=
+\begin{bmatrix}
+-e_{S,y}\\e_{S,x}
+\end{bmatrix}.
+\end{equation}
+
+以主轴距离 \(a_S\)、侧向偏移 \(b_S\) 和直排行程 \(h_S>0\) 参数化：
+
+\begin{align}
+\label{eq:station-target}
+\bm p_S
+&=\bm p_0+a_S\bm e_S+b_S\bm n_S,\\
+\label{eq:inline-start}
+\bm p_I
+&=\bm p_S-h_S\bm e_S.
+\end{align}
+
+当 \(|b_S|\) 不超过对心容差时，路径简化为径向关节段；否则需要寻找从径向直线切换到
+工位直线的可行过渡。
+
+\subsection{径向关节耦合}
+
+\sourcefact 当前算法使用
+
+\begin{equation}
+\label{eq:radial-coupling}
+\begin{aligned}
+q_1(\lambda)&=q_1^H+\lambda,\\
+q_2(\lambda)&=q_2^H-2\lambda,\\
+q_3(\lambda)&=q_3^H+\lambda.
+\end{aligned}
+\end{equation}
+
+故工具姿态保持不变：
+
+\begin{equation}
+\label{eq:radial-phi}
+\phi(\lambda)
+=q_1(\lambda)+q_2(\lambda)+q_3(\lambda)
+=q_1^H+q_2^H+q_3^H.
+\end{equation}
+
+令两主连杆方向的平均角和半差角为
+
+\begin{equation}
+\label{eq:mean-half-angle}
+m=q_1+\frac{q_2}{2},
+\qquad
+\delta=\frac{q_2}{2},
+\end{equation}
+
+则腕点位置可以写成
+
+\begin{equation}
+\label{eq:wrist-mean-form}
+\bm p_w(\lambda)
+=
+\bm R(m)
+\begin{bmatrix}
+(L_1+L_2)\cos\delta\\
+(L_2-L_1)\sin\delta
+\end{bmatrix}.
+\end{equation}
+
+\begin{proposition}[等长连杆径向性质]
+\label{prop:radial-line}
+若 \(L_1=L_2=L\)，则腕点沿方向不变的直线运动：
+\[
+\bm p_w(\lambda)
+=2L\cos\delta(\lambda)
+\begin{bmatrix}
+\cos m\\\sin m
+\end{bmatrix}.
+\]
+若恒定工具偏移与该方向共线，则 TCP 沿通过基座的径向直线；否则沿平行偏置直线。
+\end{proposition}
+
+\begin{proof}
+把 \(L_1=L_2\) 代入式 \eqref{eq:wrist-mean-form}，第二分量恒为零。
+由式 \eqref{eq:radial-phi}，工具偏移在基座坐标中为常向量；常向量平移保持直线性。
+\end{proof}
+
+\sourcefact 当前两主连杆均为 \(\qty{168}{\modelunit}\)，Home 工具方向按径向方向构造。
+\(\lambda\) 是关节耦合参数而非弧长，当前实现仍需通过 FK 采样建立该段 LUT。
+
+\subsection{切线交点和裁切几何}
+
+对非对心工位，设候选径向单位向量为 \(\bm e_R\)，工位外向方向为
+\(-\bm e_S\)。规划器求解
+
+\begin{equation}
+\label{eq:planning-intersection}
+\bm p_0+\rho\bm e_R
+=
+\bm p_S-\gamma\bm e_S.
+\end{equation}
+
+二维叉积记为 \(a\times b=a_xb_y-a_yb_x\)。若
+\(|\bm e_R\times(-\bm e_S)|\) 大于稳定阈值，则
+
+\begin{align}
+\label{eq:intersection-distance}
+\rho
+&=
+\frac{(\bm p_S-\bm p_0)\times(-\bm e_S)}
+{\bm e_R\times(-\bm e_S)},\\
+\gamma
+&=
+\frac{(\bm p_S-\bm p_0)\times\bm e_R}
+{\bm e_R\times(-\bm e_S)}.
+\end{align}
+
+径向端点和过渡终点并不直接取交点，而分别裁切：
+
+\begin{equation}
+\label{eq:trimmed-junction}
+\bm p_R=\bm p_0+(\rho-r_R)\bm e_R,
+\qquad
+\bm p_I^\star=\bm p_S-(\gamma-r_I)\bm e_S,
+\end{equation}
+
+其中 \(r_R,r_I\ge0\) 是搜索变量。裁切保留径向直线和 Inline 安全长度，为曲线控制柄提供
+空间。
+
+\sourcefact \code{TryPlanOptimizedInlineJunction()} 先粗搜径向角，再围绕最优角细化；
+每个角度同时搜索对称和非对称裁切。规划器拒绝近似平行、交点位于 Home 后方、直排行程
+不足、提前进入工位或超出规划半径的候选。
+
+\subsection{五次 Bézier 过渡}
+
+当前 Transition 使用六个控制点
+\(\bm P_0,\ldots,\bm P_5\)：
+
+\begin{equation}
+\label{eq:bezier}
+\bm B(\xi)
+=
+\sum_{i=0}^{5}
+\binom{5}{i}
+(1-\xi)^{5-i}\xi^i\bm P_i,
+\qquad
+\xi\in[0,1].
+\end{equation}
+
+一阶和二阶导数为
+
+\begin{align}
+\label{eq:bezier-first}
+\bm B'(\xi)
+&=
+5\sum_{i=0}^{4}
+\binom{4}{i}
+(1-\xi)^{4-i}\xi^i
+(\bm P_{i+1}-\bm P_i),\\
+\label{eq:bezier-second}
+\bm B''(\xi)
+&=
+20\sum_{i=0}^{3}
+\binom{3}{i}
+(1-\xi)^{3-i}\xi^i
+(\bm P_{i+2}-2\bm P_{i+1}+\bm P_i).
+\end{align}
+
+若 \(\bm B'(\xi)\ne\bm0\)，有符号曲率为
+
+\begin{equation}
+\label{eq:bezier-curvature}
+\kappa(\xi)
+=
+\frac{
+B_x'(\xi)B_y''(\xi)-B_y'(\xi)B_x''(\xi)
+}{
+\|\bm B'(\xi)\|_2^3
+}.
+\end{equation}
+
+\subsection{五次控制柄的端点条件}
+
+设径向出口与 Inline 入口的单位切向分别为 \(\bm t_0,\bm t_1\)，控制柄长度
+\(h_0,h_1>0\)。源码采用
+
+\begin{align}
+\label{eq:quintic-controls-start}
+\bm P_1&=\bm P_0+h_0\bm t_0,
+&
+\bm P_2&=\bm P_0+2h_0\bm t_0,\\
+\label{eq:quintic-controls-end}
+\bm P_4&=\bm P_5-h_1\bm t_1,
+&
+\bm P_3&=\bm P_5-2h_1\bm t_1.
+\end{align}
+
+代入式 \eqref{eq:bezier-first}--\eqref{eq:bezier-second}：
+
+\begin{align}
+\label{eq:quintic-end-derivatives}
+\bm B'(0)&=5h_0\bm t_0,
+&
+\bm B''(0)&=\bm0,\\
+\bm B'(1)&=5h_1\bm t_1,
+&
+\bm B''(1)&=\bm0.
+\end{align}
+
+相邻径向和 Inline 均为零曲率直线，因此在端点一阶导数非零时，曲线与直线切向一致且
+曲率均为零。
+
+\begin{proposition}[当前过渡的条件 \(G^2\) 连续性]
+\label{prop:quintic-g2}
+若 \(h_0,h_1>0\)，过渡段内部正则，且相邻直线方向分别为 \(\bm t_0,\bm t_1\)，则
+Radial--Transition 与 Transition--Inline 边界均达到 \(G^2\)。
+\end{proposition}
+
+\begin{proof}
+相邻段共享端点，所以 \(C^0\) 成立。由式 \eqref{eq:quintic-end-derivatives}，端点一阶导数
+与相邻直线同向，故 \(G^1\) 成立；端点二阶导数为零且一阶导数非零，所以曲线端点曲率为
+零，与直线曲率一致，故 \(G^2\) 成立。
+\end{proof}
+
+该命题不推出当前原始局部参数下的 \(C^1/C^2\)：直线段与 Bézier 段的参数速度大小没有
+强制相同。精确弧长重参数化可把正则 \(G^2\) 曲线转成更强的参数连续表达，但当前 LUT 是
+有限采样近似，论文不把数值实现写成严格 \(C^2\) 证明。
+
+\subsection{候选硬约束与评分}
+
+\sourcefact \code{TryScoreG2Transition()} 使用 64 个内部采样点，拒绝：
+
+\begin{itemize}
+  \item 一阶导数过小或沿弦方向倒退；
+  \item 超过允许数量的曲率符号变化；
+  \item 折线近似自交；
+  \item 曲率上限和单调性不满足；
+  \item IK 投影、TCP 残差超限、弯折分支切换和关节步长超限。
+\end{itemize}
+
+候选评分可以概括为
+
+\begin{equation}
+\label{eq:planner-score}
+J
+=
+\sum_k w_k\hat c_k
++2N_{\mathrm{inflection}},
+\end{equation}
+
+其中 \(\hat c_k\) 包括归一化总长度、过渡长度、最大曲率、曲率变化、径向角偏差、关节行程、
+最大关节步长、可达余量倒数和 Inline 余量。有限采样是工程筛选，不是对连续曲线全区间
+无自交、全可达的形式化证明。
+
+\subsection{直排路径}
+
+直排段为
+
+\begin{equation}
+\label{eq:inline-line}
+\bm p_L(\xi)
+=(1-\xi)\bm p_I^\star+\xi\bm p_S,
+\qquad
+\phi_L=\phi_S.
+\end{equation}
+
+其二阶导数和曲率均为零。优化模式下 Transition 姿态优先取五次曲线一阶导数方向，使
+片叉从径向切线逐步对齐工位进出方向；Legacy 模式则使用 quintic smoothstep 对姿态角
+单独插值。
+
+\subsection{弧长查找表}
+
+一般参数曲线的累计弧长为
+
+\begin{equation}
+\label{eq:arc-length}
+s(\xi)
+=
+\int_0^\xi
+\|\bm p'(u)\|_2\,\mathrm du,
+\qquad
+L=s(1).
+\end{equation}
+
+当前实现保存单调离散表
+
+\begin{equation}
+\label{eq:arc-lut}
+\mathcal L_i
+=
+\{
+(\xi_0,s_0),\ldots,(\xi_N,s_N)
+\},
+\end{equation}
+
+并以二分查找定位 \(s_j\le s^\star\le s_{j+1}\)，再作局部线性反查：
+
+\begin{equation}
+\label{eq:arc-lut-inverse}
+\xi^\star
+\approx
+\xi_j+
+\frac{s^\star-s_j}{s_{j+1}-s_j}
+(\xi_{j+1}-\xi_j).
+\end{equation}
+
+\sourcefact \code{RebuildPathLengthCache()} 对五次曲线使用 128 区间，对关节径向段使用
+96 区间，对普通直线使用 1 区间。与旧版仅保存总长度不同，这已经是段内弧长 LUT；
+其作用是把全局里程分配转换为较稳定的局部曲线参数，而不是修复错误几何。
+
+\section{代码映射}
+
+\begin{table}[htbp]
+\centering
+\caption{最新路径几何与代码映射}
+\label{tab:path-map}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.25\textwidth}
+                            >{\raggedright\arraybackslash}p{0.29\textwidth}X}
+\toprule
+数学对象 & 源码函数或类型 & 当前结论\\
+\midrule
+式 \eqref{eq:station-target} & \code{StationPreset/ClampStationParameters} &
+工位吸附到四个主轴方向\\
+式 \eqref{eq:radial-coupling} & \code{FindOptimizedRadialExtensionParameter} &
+等长连杆下为直线，参数非弧长\\
+式 \eqref{eq:planning-intersection} & \code{TryIntersectPlanningLines} &
+构造径向线与工位外向线交点\\
+式 \eqref{eq:bezier} & \code{QuinticBezier} &
+六控制点五次过渡\\
+式 \eqref{eq:quintic-controls-start} & \code{TryBuildG2BezierControls} &
+搜索两端控制柄并保持零端点曲率\\
+式 \eqref{eq:planner-score} & \code{ScoreInlineJunctionCandidate} &
+硬约束过滤后的加权排序\\
+式 \eqref{eq:arc-lut} & \code{RebuildPathLengthCache} &
+已实现累计弧长表\\
+式 \eqref{eq:arc-lut-inverse} & \code{SegmentParameterAtDistance} &
+二分查找和区间线性插值\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 检查所有相邻段端点，验证 \(C^0\)；
+  \item 用式 \eqref{eq:quintic-end-derivatives} 验证端点切向和零曲率；
+  \item 扫描导数范数、曲率、曲率变化、反曲点和自交；
+  \item 验证 C 形优先、单拐点降级和 Legacy/原地保持失败策略；
+  \item 对每个候选采样 IK，检查投影、残差、分支和关节步长；
+  \item 验证 LUT 首末点、单调性、总长度与距离反查误差；
+  \item 用不同 LUT 密度比较路径长度和 TCP 速度误差收敛性。
+\end{enumerate}
+
+\section{局限性}
+
+\sourcefact 当前候选搜索和路径验证都是有限网格/有限采样，无法代替连续碰撞检测和
+全局最优证明。两点或多点视觉标定也无法修复素材透视或非刚性变形。
+
+\modelassumption 当前路径没有障碍物、动力学或结构碰撞模型；本文的 ``可行''指当前
+几何、IK、曲率、单调性和采样阈值可行，不代表工业设备安全认证。
+
+\improvement 弧长 LUT 解决的是参数和路程的映射。它不会自动修复错误控制点、奇异区域、
+关节导数超限或 wafer 事件时序。

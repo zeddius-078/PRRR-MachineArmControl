@@ -1,0 +1,35 @@
+\begin{tikzpicture}[
+  scale=0.92,
+  >=Latex,
+  joint/.style={circle,draw=black,fill=white,minimum size=5mm,inner sep=0pt},
+  frame/.style={->,thick},
+  link/.style={line width=3pt,draw=blue!55!black},
+  tool/.style={line width=2.5pt,draw=green!45!black}
+]
+  \coordinate (O) at (0,0);
+  \coordinate (J3) at (3.0,1.2);
+  \coordinate (J4) at (5.4,0.5);
+  \coordinate (TCP) at (7.4,1.4);
+
+  \draw[link] (O)--(J3);
+  \draw[link] (J3)--(J4);
+  \draw[tool] (J4)--(TCP);
+
+  \node[joint,label=below:{Joint2 / \(\Sigma_0\)}] at (O) {};
+  \node[joint,label=above:{Joint3 / \(\Sigma_1\)}] at (J3) {};
+  \node[joint,label=below:{Joint4 / \(\Sigma_2\)}] at (J4) {};
+  \node[joint,fill=green!15,label=above:{TCP / \(\Sigma_P\)}] at (TCP) {};
+
+  \draw[frame,red!70!black] (O)--++(1.2,0) node[right]{\(x_0\)};
+  \draw[frame,red!70!black] (O)--++(0,1.2) node[above]{\(y_0\)};
+  \draw[dashed,gray] (J4)--(TCP);
+
+  \node[blue!55!black] at (1.45,0.95) {\(L_1\)};
+  \node[blue!55!black] at (4.25,1.15) {\(L_2\)};
+  \node[green!45!black] at (6.45,1.35) {\(\bm d\)};
+
+  \draw[->,orange!80!black] (0.8,0) arc[start angle=0,end angle=22,radius=0.8];
+  \node[orange!80!black] at (1.0,0.35) {\(q_1\)};
+  \draw[->,orange!80!black] ($(J3)+(0.65,0.25)$) arc[start angle=21,end angle=-17,radius=0.7];
+  \node[orange!80!black] at ($(J3)+(0.85,-0.15)$) {\(q_2\)};
+\end{tikzpicture}

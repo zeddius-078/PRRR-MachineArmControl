@@ -1,0 +1,160 @@
+\chapter{验证框架、风险与结论}
+\label{chap:conclusion}
+
+\section{本章假设}
+
+\modelassumption 本章严格区分“数学证明”“源码事实”“本轮实测”和“后续验收规范”。
+没有运行记录的指标不写成已经通过。
+
+\modelassumption 本文完成的是与当前代码一致的可编译算法论文和工程应用说明，不代表建议的
+C\# 重构或工业约束控制已经进入生产代码。
+
+\section{推导}
+
+\subsection{结论的证据等级}
+
+\begin{table}[htbp]
+\centering
+\caption{核心结论与证据等级}
+\label{tab:evidence-levels}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.36\textwidth}
+                            >{\raggedright\arraybackslash}p{0.17\textwidth}X}
+\toprule
+结论 & 类别 & 证据\\
+\midrule
+单臂机构是固定基座平面 RRR & 源码事实与推导 &
+三个独立 Rotation、父子 Joint 链和二连杆腕点 IK\\
+TCP 是承片中心而非片叉根节点 & 源码事实 &
+\code{PickupLocalOffset} 进入工具偏移、FK 和 IK\\
+单臂路径包含 Radial/五次 Transition/Inline & 源码事实 &
+\code{BuildPath()}、\code{QuinticBezier()}\\
+非退化相邻直线与五次曲线达到 \(G^2\) & 数学推导 &
+共享端点、同向切线和零端点曲率\\
+全部边界达到 \(C^1/C^2\) & 未证明 &
+各段参数速度和二阶参数导数没有统一匹配\\
+TCP 位置按段内弧长 LUT 反查 & 源码事实 &
+\code{BuildArcLengthLut()}、\code{ParameterAtDistance()}\\
+TCP 全局时间律为半余弦弧长速度曲线 & 源码事实与推导 &
+\code{ArcLengthMotionProfile.DistanceAtElapsed()}\\
+速度、加速度、跃度均被主动限制 & 尚未实现 &
+当前没有完整关节导数约束迭代器\\
+几何倒放保证在线 IK 样本严格倒放 & 未证明 &
+在线贪心 IK 仍依赖上一姿态和采样历史\\
+Arm1 与最新单臂共用同一五次规划器 & 与源码矛盾 &
+TransferMask Arm1 使用独立三次规划器\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{当前问题诊断}
+
+\sourcefact 最新单臂实现已经解决旧论文中的两个核心问题：Transition 已升级为带边界约束
+的五次 Bézier；位置路径已使用段内弧长 LUT 和全局半余弦距离律。尚余问题集中在：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 运动学：运行时不可达投影缺少明确业务状态；
+  \item 连续性：已证明条件化 \(G^2\)，不能扩写为参数 \(C^1/C^2\)；
+  \item 轨迹：在线贪心 IK 尚未形成可复现的整轨迹关节样本；
+  \item 约束：关节速度、加速度、跃度和奇异区减速尚未主动闭环；
+  \item 工程复用：TransferMask 的三次局部规划器尚未与最新五次规划器统一。
+\end{enumerate}
+
+\subsection{推荐演进数据流}
+
+\improvement 推荐保留现有可运行算法，并沿下列边界小步增强：
+
+\[
+\begin{aligned}
+\text{工位/任务}
+&\rightarrow \text{几何路径}
+\rightarrow \text{弧长参数化}
+\rightarrow \text{时间律}\\
+&\rightarrow \text{整轨迹 IK}
+\rightarrow \text{约束验证}
+\rightarrow \text{Godot 播放}.
+\end{aligned}
+\]
+
+几何、时间和关节轨迹分别可测试，因此替换 UI 素材只影响 Visual Kit，修改连杆长度触发
+重新规划，修改节奏只影响 Motion Profile，工位路由不直接写 Sprite。
+
+\subsection{后续实现验收指标}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}
+                  >{\raggedright\arraybackslash}p{0.24\textwidth}
+                  >{\raggedright\arraybackslash}p{0.35\textwidth}@{}}
+\caption{推荐实现的验收指标}
+\label{tab:acceptance}\\
+\toprule
+指标 & 门槛 & 证据形式\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+指标 & 门槛 & 证据形式\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+TCP 终点残差 & \(\le\varepsilon_p\) & FK 与目标差值\\
+Visual Socket 残差 & \(\le\qty{0.5}{\modelunit}\) & Marker2D 标定报告\\
+关节限位 & 全采样满足 & 最小限位裕度\\
+速度、加速度、跃度 & 峰值不超过 Profile 上限及容差 & 预采样轨迹报告\\
+投影策略 & 默认不执行投影轨迹 & 显式状态测试\\
+正反向一致性 & 样本倒序误差在浮点容差内 & 数组逐项对比\\
+帧率一致性 & 60/240 FPS 最终状态和事件一致 & headless 参数化测试\\
+wafer 事件 & 验收前不切换 & 状态机测试\\
+基座轴约束 & 轴外误差在容差内 & Mover 投影记录\\
+旧 Demo 保护 & 场景和源码哈希不变 & 冻结清单与 smoke 测试\\
+\end{longtable}
+
+\subsection{风险与回退}
+
+\begin{table}[htbp]
+\centering
+\caption{迁移风险与控制措施}
+\label{tab:risks}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.27\textwidth}
+                            >{\raggedright\arraybackslash}p{0.34\textwidth}X}
+\toprule
+风险 & 影响 & 控制与回退\\
+\midrule
+IK 候选策略改变旧姿态 & 视觉或测试回归 & 保留当前包装语义，新接口并行验证\\
+五次规划器替换工程三次规划器 & Arm1 工位路径变化 & 策略接口并存，逐工位轨迹对照\\
+预采样率不足 & 峰值和分支被漏采 & 误差收敛、自适应细分、最大关节增量阈值\\
+预采样率过高 & 规划时间和内存增加 & 只在动作开始前分配并裁剪候选\\
+混合单位奇异值阈值失真 & 错误减速或拒绝 & 雅可比按特征长度归一化\\
+wafer 事件倒放混乱 & 取放状态错误 & 事件由流程状态定义，不盲目倒序\\
+高帧率 watchdog 不一致 & 回归结果不稳定 & 保留日志，定位后再修改运行代码\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{代码映射}
+
+全局映射见\cref{tab:global-code-map}。当前固定基座单臂、TransferMask 工程层以及
+\code{SingleArmAdaptationLab} 的 UI 分层应通过 C\# 接口协作，不把规划逻辑写入 GDScript，
+也不把工程路由回灌到运动学内核。
+
+\section{验证方法}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 运行 .NET 单元测试和两个 Godot 场景的 C\# headless 验证；
+  \item 以 60/240 FPS 对比 TransferMask 状态、循环和 watchdog；
+  \item 执行 XeLaTeX、Biber、XeLaTeX、XeLaTeX 完整构建；
+  \item 检查未定义引用、文献、重复标签、缺图与超宽盒；
+  \item 将全部 PDF 页面渲染为 PNG，检查裁切、重叠、乱码和图中文字；
+  \item 记录源码、场景和最终 PDF 的 SHA-256。
+\end{enumerate}
+
+\section{局限性}
+
+\sourcefact 本文没有把建议算法写成已经实施，也没有把 Godot 动画写成真实硬件试验。
+本轮验证表只报告实际命令结果；未采集的 TCP 曲线、关节导数、基座轴外误差和多循环统计
+均标记为“待实测”。
+
+\modelassumption 未获得真实设备 CAD、质量、驱动器曲线、洁净约束和安全标准输入，因此
+本文不能形成工业机器人安全认证结论。
+
+\improvement 后续仍应遵循“保存已有成果、小步生成新能力、验证通过后再扩展”。任何需要
+推翻逻辑骨架、重写 IK、改变 Resource 语义或覆盖旧 Demo 的修改，都应重新进入架构评审。

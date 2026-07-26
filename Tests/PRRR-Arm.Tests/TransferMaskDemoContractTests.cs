@@ -1,0 +1,486 @@
+using System.Text.RegularExpressions;
+using Xunit;
+
+public sealed class TransferMaskDemoContractTests
+{
+    [Fact]
+    public void FullCycleUsesExplicitS07TurnaroundAndPreservesRepeatedOccurrences()
+    {
+        TransferRouteStepValue[] steps =
+        [
+            Step(TransferStationId.F01, TransferArmId.None),
+            Step(TransferStationId.EA, TransferArmId.Arm1),
+            Step(TransferStationId.EB, TransferArmId.Arm1),
+            Step(TransferStationId.S03, TransferArmId.Arm1),
+            Step(TransferStationId.S08, TransferArmId.Arm2),
+            Step(TransferStationId.S07, TransferArmId.Arm2, TransferStepMarker.Turnaround),
+            Step(TransferStationId.S06, TransferArmId.Arm2),
+            Step(TransferStationId.S03, TransferArmId.Arm2),
+            Step(TransferStationId.F01, TransferArmId.Arm1)
+        ];
+
+        Assert.True(
+            TransferMaskRouteRules.TryValidate(
+                "full",
+                TransferRouteKind.InboundReturnCycle,
+                steps,
+                out string error),
+            error);
+        Assert.Equal(5, TransferMaskRouteRules.FindTurnaroundStepIndex(steps));
+        Assert.Equal(
+            TransferPathPhase.Inbound,
+            TransferMaskRouteRules.PhaseForTargetStep(
+                TransferRouteKind.InboundReturnCycle,
+                steps,
+                5));
+        Assert.Equal(
+            TransferPathPhase.Return,
+            TransferMaskRouteRules.PhaseForTargetStep(
+                TransferRouteKind.InboundReturnCycle,
+                steps,
+                6));
+        Assert.Equal(TransferStationId.S03, steps[3].Station);
+        Assert.Equal(TransferStationId.S03, steps[7].Station);
+        Assert.Equal(TransferStationId.F01, steps[0].Station);
+        Assert.Equal(TransferStationId.F01, steps[8].Station);
+    }
+
+    [Fact]
+    public void ShuttleDoesNotRequireF01OrS07()
+    {
+        TransferRouteStepValue[] steps =
+        [
+            Step(TransferStationId.EA, TransferArmId.None),
+            Step(TransferStationId.EB, TransferArmId.Arm1),
+            Step(TransferStationId.EA, TransferArmId.Arm1)
+        ];
+
+        Assert.True(
+            TransferMaskRouteRules.TryValidate(
+                "shuttle",
+                TransferRouteKind.Shuttle,
+                steps,
+                out string error),
+            error);
+        Assert.Equal(
+            TransferPathPhase.None,
+            TransferMaskRouteRules.PhaseForTargetStep(
+                TransferRouteKind.Shuttle,
+                steps,
+                1));
+    }
+
+    [Theory]
+    [InlineData(false, true, false, "start at F01")]
+    [InlineData(true, false, false, "return to F01")]
+    [InlineData(true, true, true, "exactly one Turnaround")]
+    public void InboundReturnRouteRejectsMissingBoundaryContracts(
+        bool startsAtF01,
+        bool returnsToF01,
+        bool duplicateTurnaround,
+        string expectedError)
+    {
+        TransferRouteStepValue[] steps =
+        [
+            Step(startsAtF01 ? TransferStationId.F01 : TransferStationId.EA, TransferArmId.None),
+            Step(TransferStationId.S07, TransferArmId.Arm2, TransferStepMarker.Turnaround),
+            Step(
+                duplicateTurnaround ? TransferStationId.S07 : TransferStationId.S06,
+                TransferArmId.Arm2,
+                duplicateTurnaround ? TransferStepMarker.Turnaround : TransferStepMarker.None),
+            Step(returnsToF01 ? TransferStationId.F01 : TransferStationId.EA, TransferArmId.Arm1)
+        ];
+
+        Assert.False(TransferMaskRouteRules.TryValidate(
+            "invalid",
+            TransferRouteKind.InboundReturnCycle,
+            steps,
+            out string error));
+        Assert.Contains(expectedError, error);
+    }
+
+    [Fact]
+    public void TurnaroundMarkerMustBelongToS07Occurrence()
+    {
+        TransferRouteStepValue[] steps =
+        [
+            Step(TransferStationId.F01, TransferArmId.None),
+            Step(TransferStationId.S08, TransferArmId.Arm2, TransferStepMarker.Turnaround),
+            Step(TransferStationId.F01, TransferArmId.Arm1)
+        ];
+
+        Assert.False(TransferMaskRouteRules.TryValidate(
+            "wrong marker",
+            TransferRouteKind.InboundReturnCycle,
+            steps,
+            out string error));
+        Assert.Contains("must be S07", error);
+    }
+
+    [Fact]
+    public void InboundReturnRouteRejectsMissingS07Boundary()
+    {
+        TransferRouteStepValue[] steps =
+        [
+            Step(TransferStationId.F01, TransferArmId.None),
+            Step(TransferStationId.S08, TransferArmId.Arm2),
+            Step(TransferStationId.S06, TransferArmId.Arm2),
+            Step(TransferStationId.F01, TransferArmId.Arm1)
+        ];
+
+        Assert.False(TransferMaskRouteRules.TryValidate(
+            "missing S07",
+            TransferRouteKind.InboundReturnCycle,
+            steps,
+            out string error));
+        Assert.Contains("exactly one Turnaround", error);
+    }
+
+    [Fact]
+    public void MultipleS07OccurrencesUseOnlyTheExplicitTurnaroundOccurrence()
+    {
+        TransferRouteStepValue[] steps =
+        [
+            Step(TransferStationId.F01, TransferArmId.None),
+            Step(TransferStationId.S07, TransferArmId.Arm2),
+            Step(TransferStationId.S08, TransferArmId.Arm2),
+            Step(TransferStationId.S07, TransferArmId.Arm2, TransferStepMarker.Turnaround),
+            Step(TransferStationId.S06, TransferArmId.Arm2),
+            Step(TransferStationId.F01, TransferArmId.Arm1)
+        ];
+
+        Assert.True(TransferMaskRouteRules.TryValidate(
+            "repeated S07",
+            TransferRouteKind.InboundReturnCycle,
+            steps,
+            out string error),
+            error);
+        Assert.Equal(3, TransferMaskRouteRules.FindTurnaroundStepIndex(steps));
+        Assert.Equal(
+            TransferPathPhase.Inbound,
+            TransferMaskRouteRules.PhaseForTargetStep(
+                TransferRouteKind.InboundReturnCycle,
+                steps,
+                3));
+        Assert.Equal(
+            TransferPathPhase.Return,
+            TransferMaskRouteRules.PhaseForTargetStep(
+                TransferRouteKind.InboundReturnCycle,
+                steps,
+                4));
+    }
+
+    [Fact]
+    public void S03CapabilitySupportsTheExplicitTwoArmHandoff()
+    {
+        TransferArmCapability capabilities =
+            TransferArmCapability.Arm1 | TransferArmCapability.Arm2;
+
+        Assert.True(TransferArmCapabilityRules.Supports(capabilities, TransferArmId.Arm1));
+        Assert.True(TransferArmCapabilityRules.Supports(capabilities, TransferArmId.Arm2));
+        Assert.False(TransferArmCapabilityRules.Supports(capabilities, TransferArmId.None));
+    }
+
+    [Fact]
+    public void BidirectionalPathEdgeMatchesEAEBInBothDirections()
+    {
+        Assert.True(TransferPathEdgeRules.TryMatch(
+            TransferStationId.EA,
+            TransferStationId.EB,
+            TransferArmId.Arm1,
+            true,
+            TransferStationId.EA,
+            TransferStationId.EB,
+            TransferArmId.Arm1,
+            out bool forwardReverse));
+        Assert.False(forwardReverse);
+
+        Assert.True(TransferPathEdgeRules.TryMatch(
+            TransferStationId.EA,
+            TransferStationId.EB,
+            TransferArmId.Arm1,
+            true,
+            TransferStationId.EB,
+            TransferStationId.EA,
+            TransferArmId.Arm1,
+            out bool backwardReverse));
+        Assert.True(backwardReverse);
+    }
+
+    [Fact]
+    public void SceneDeclaresAllStationsAndExactlyEightConfiguredPathEdges()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+
+        string[] stations =
+        [
+            "F01", "F02", "EA", "EB",
+            "S03", "S04", "S05", "S06", "S07", "S08", "S09"
+        ];
+        foreach (string station in stations)
+            Assert.Contains($"[node name=\"{station}\" type=\"Node2D\" parent=\"Stations\"", scene);
+
+        MatchCollection pathEdges = Regex.Matches(
+            scene,
+            "\\[node name=\"[^\"]+\" type=\"Path2D\" parent=\"TransferPaths\"\\]");
+        Assert.Equal(8, pathEdges.Count);
+        Assert.Contains("Bidirectional = true", scene);
+        Assert.DoesNotContain("AnimationPlayer", scene);
+        Assert.DoesNotContain("Tween", scene);
+        Assert.DoesNotContain(".gd\"", scene);
+    }
+
+    [Fact]
+    public void SerializedFullRouteMatchesTheApprovedStepAndArmSequence()
+    {
+        string routeText = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/Routes/full_transfer_cycle.tres"));
+
+        int[] stations = StepValues(routeText, "Station");
+        int[] arms = StepValues(routeText, "ArrivalArm");
+        int[] markers = StepValues(routeText, "PhaseMarker");
+
+        Assert.Equal(
+            [
+                (int)TransferStationId.F01,
+                (int)TransferStationId.EA,
+                (int)TransferStationId.EB,
+                (int)TransferStationId.S03,
+                (int)TransferStationId.S08,
+                (int)TransferStationId.S07,
+                (int)TransferStationId.S06,
+                (int)TransferStationId.S03,
+                (int)TransferStationId.F01
+            ],
+            stations);
+        Assert.Equal([0, 1, 1, 1, 2, 2, 2, 2, 1], arms);
+        Assert.Equal([0, 0, 0, 0, 0, 1, 0, 0, 0], markers);
+    }
+
+    [Fact]
+    public void ParkedMaskUsesEachStationsConfiguredPlacementOrientation()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+        foreach (string station in new[]
+                 {
+                     "F01", "F02", "EA", "EB",
+                     "S03", "S04", "S05", "S06", "S07", "S08", "S09"
+                 })
+        {
+            string block = NodeBlock(scene, station, "Stations");
+            Assert.Contains("PlacementOrientation = NodePath(\"Visual\")", block);
+        }
+
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+        Assert.Contains(
+            "Wafer.GlobalRotation = station.PlacementGlobalRotation;",
+            controller);
+        Assert.DoesNotContain("Wafer.GlobalRotation = 0f;", controller);
+    }
+
+    [Fact]
+    public void SceneUsesArm1RetractionAndArm2ChamberRetractionCalibration()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+
+        string root = RootNodeBlock(scene, "TransferMaskDemo");
+        Assert.Contains("Arm1MinimumActionZeroBendDegrees = 150.0", root);
+        Assert.Contains("Arm2MinimumActionZeroBendDegrees = 169.9", root);
+        Assert.Contains(
+            "Arm2ActionZeroTcp = NodePath(\"Calibration/Arm2ActionZeroTcp\")",
+            root);
+
+        Vector2Value arm1Base = NodePosition(
+            AnyNodeBlock(scene, "DockA", "Calibration/Arm1BaseAxis"));
+        Vector2Value arm1ActionZero = NodePosition(
+            AnyNodeBlock(scene, "Tcp", "Calibration/Arm1ActionZeroReference"));
+        Vector2Value arm1Direction = NodePosition(
+            AnyNodeBlock(scene, "ToolDirection", "Calibration/Arm1ActionZeroReference"));
+        Vector2Value arm2Base = NodePosition(
+            NodeBlock(scene, "Arm2", "Equipment"));
+        Vector2Value arm2ActionZero = NodePosition(
+            AnyNodeBlock(scene, "Arm2ActionZeroTcp", "Calibration"));
+
+        const double link1 = 101d;
+        const double link2 = 101d;
+        const double toolOffset = 157d;
+        double arm1Bend = BendDegrees(
+            arm1Base.DistanceTo(arm1ActionZero),
+            link1,
+            link2,
+            toolOffset);
+        double arm2Bend = BendDegrees(
+            arm2Base.DistanceTo(arm2ActionZero),
+            link1,
+            link2,
+            toolOffset);
+
+        Assert.InRange(arm1Bend, 149.99d, 150.01d);
+        Assert.InRange(arm2Bend, 169.99d, 170.01d);
+        AssertClose(arm1ActionZero, new Vector2Value(1087.7186d, 724d));
+        AssertClose(arm1Direction, new Vector2Value(1107.7186d, 724d));
+        AssertClose(arm2ActionZero, new Vector2Value(1174.6055d, 293d));
+        AssertClose(
+            NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/EA")),
+            new Vector2Value(99.9773d, 30.9930d));
+        AssertClose(
+            NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/EB")),
+            new Vector2Value(202.5135d, -42.4946d));
+        AssertClose(
+            NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/F01")),
+            new Vector2Value(0d, -63.2814d));
+        AssertClose(
+            NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/F02")),
+            new Vector2Value(0d, -62.2814d));
+        AssertClose(
+            NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/S03")),
+            new Vector2Value(-7.3036d, 87.6432d));
+        Assert.Contains("[Export] public Marker2D Arm2ActionZeroTcp", controller);
+        Assert.Contains("Arm2ActionZeroBendSign", controller);
+        Assert.DoesNotContain(
+            "Arm2SafeRotationRadius { get; set; } = 200f",
+            controller);
+    }
+
+    private static TransferRouteStepValue Step(
+        TransferStationId station,
+        TransferArmId arm,
+        TransferStepMarker marker = TransferStepMarker.None)
+    {
+        return new TransferRouteStepValue(station, arm, marker);
+    }
+
+    private static string NodeBlock(
+        string scene,
+        string nodeName,
+        string parent)
+    {
+        string header =
+            $"[node name=\"{nodeName}\" type=\"Node2D\" parent=\"{parent}\"";
+        int start = scene.IndexOf(header, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"Missing scene node {parent}/{nodeName}.");
+        int end = scene.IndexOf(
+            "\n[node ",
+            start + header.Length,
+            StringComparison.Ordinal);
+        return end >= 0 ? scene[start..end] : scene[start..];
+    }
+
+    private static string RootNodeBlock(string scene, string nodeName)
+    {
+        string header = $"[node name=\"{nodeName}\" type=\"Node2D\"";
+        int start = scene.IndexOf(header, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"Missing root scene node {nodeName}.");
+        int end = scene.IndexOf(
+            "\n[node ",
+            start + header.Length,
+            StringComparison.Ordinal);
+        return end >= 0 ? scene[start..end] : scene[start..];
+    }
+
+    private static string AnyNodeBlock(
+        string scene,
+        string nodeName,
+        string parent)
+    {
+        string header = $"[node name=\"{nodeName}\"";
+        int search = 0;
+        while (true)
+        {
+            int start = scene.IndexOf(header, search, StringComparison.Ordinal);
+            Assert.True(start >= 0, $"Missing scene node {parent}/{nodeName}.");
+            int headerEnd = scene.IndexOf(']', start);
+            Assert.True(headerEnd >= 0, $"Malformed scene node {parent}/{nodeName}.");
+            string declaration = scene[start..(headerEnd + 1)];
+            if (declaration.Contains(
+                    $"parent=\"{parent}\"",
+                    StringComparison.Ordinal))
+            {
+                int end = scene.IndexOf(
+                    "\n[node ",
+                    headerEnd,
+                    StringComparison.Ordinal);
+                return end >= 0 ? scene[start..end] : scene[start..];
+            }
+            search = headerEnd + 1;
+        }
+    }
+
+    private static int[] StepValues(string text, string property)
+    {
+        return Regex.Matches(
+                text,
+                "(?ms)^\\[sub_resource type=\"Resource\" id=\"Resource_full_(\\d+)\"\\]" +
+                "(.*?)(?=^\\[)")
+            .Cast<Match>()
+            .OrderBy(match => int.Parse(match.Groups[1].Value))
+            .Select(match =>
+            {
+                Match value = Regex.Match(
+                    match.Groups[2].Value,
+                    $"(?m)^{Regex.Escape(property)} = (\\d+)$");
+                return value.Success ? int.Parse(value.Groups[1].Value) : 0;
+            })
+            .ToArray();
+    }
+
+    private static Vector2Value NodePosition(string nodeBlock)
+    {
+        Match match = Regex.Match(
+            nodeBlock,
+            "(?m)^position = Vector2\\((?<x>-?[0-9.]+), (?<y>-?[0-9.]+)\\)$");
+        Assert.True(match.Success, "Scene node has no explicit Vector2 position.");
+        return new Vector2Value(
+            double.Parse(match.Groups["x"].Value),
+            double.Parse(match.Groups["y"].Value));
+    }
+
+    private static double BendDegrees(
+        double tcpRadius,
+        double link1,
+        double link2,
+        double toolOffset)
+    {
+        double wristRadius = Math.Abs(tcpRadius - toolOffset);
+        double cosBend =
+            (wristRadius * wristRadius - link1 * link1 - link2 * link2) /
+            (2d * link1 * link2);
+        return Math.Acos(Math.Clamp(cosBend, -1d, 1d)) * 180d / Math.PI;
+    }
+
+    private static void AssertClose(
+        Vector2Value actual,
+        Vector2Value expected,
+        double tolerance = 0.001d)
+    {
+        Assert.InRange(actual.X, expected.X - tolerance, expected.X + tolerance);
+        Assert.InRange(actual.Y, expected.Y - tolerance, expected.Y + tolerance);
+    }
+
+    private readonly record struct Vector2Value(double X, double Y)
+    {
+        public double DistanceTo(Vector2Value other)
+        {
+            double x = other.X - X;
+            double y = other.Y - Y;
+            return Math.Sqrt(x * x + y * y);
+        }
+    }
+
+    private static string RepoPath(string relativePath)
+    {
+        DirectoryInfo? current = new(AppContext.BaseDirectory);
+        while (current != null && !File.Exists(Path.Combine(current.FullName, "project.godot")))
+            current = current.Parent;
+        Assert.NotNull(current);
+        return Path.Combine(
+            current!.FullName,
+            relativePath.Replace('/', Path.DirectorySeparatorChar));
+    }
+}

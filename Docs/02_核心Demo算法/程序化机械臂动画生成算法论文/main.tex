@@ -1,0 +1,152 @@
+\documentclass[UTF8,zihao=-4,a4paper,openany]{ctexbook}
+
+\usepackage[left=28mm,right=24mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,mathtools,bm,amsthm}
+\usepackage{siunitx}
+\usepackage{booktabs,longtable,tabularx,array}
+\usepackage{graphicx,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{csquotes}
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=none,
+  giveninits=true,
+  maxbibnames=8
+]{biblatex}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  bookmarksnumbered=true,
+  pdfstartview=FitH
+]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\Urlmuskip=0mu plus 1mu
+\makeatletter
+\def\UrlBreaks{%
+  \do\/\do-\do.\do_%
+  \do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9%
+  \do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j%
+  \do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t%
+  \do\u\do\v\do\w\do\x\do\y\do\z%
+  \do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J%
+  \do\K\do\L\do\M\do\N\do\O\do\P\do\Q\do\R\do\S\do\T%
+  \do\U\do\V\do\W\do\X\do\Y\do\Z%
+}
+\makeatother
+
+\addbibresource{references.bib}
+\DeclareSIUnit{\modelunit}{MU}
+\sisetup{per-mode=symbol,detect-all}
+\emergencystretch=2em
+
+\definecolor{FactColor}{HTML}{165D8C}
+\definecolor{AssumptionColor}{HTML}{9A6700}
+\definecolor{ProposalColor}{HTML}{2C7A3F}
+\definecolor{CodeBackground}{HTML}{F5F7FA}
+
+\newcommand{\sourcefact}{\textcolor{FactColor}{\textbf{【源码事实】}}}
+\newcommand{\modelassumption}{\textcolor{AssumptionColor}{\textbf{【建模假设】}}}
+\newcommand{\improvement}{\textcolor{ProposalColor}{\textbf{【改进方案】}}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\trans}{\mathsf{T}}
+\newcommand{\IK}{\operatorname{IK}}
+\newcommand{\FK}{\operatorname{FK}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\diag}{\operatorname{diag}}
+
+\newtheorem{definition}{定义}[chapter]
+\newtheorem{proposition}{命题}[chapter]
+\newtheorem{corollary}{推论}[chapter]
+\theoremstyle{remark}
+\newtheorem{remark}{说明}[chapter]
+
+\lstset{
+  language=[Sharp]C,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{CodeBackground},
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  tabsize=4
+}
+
+\SetKwInput{KwInput}{输入}
+\SetKwInput{KwOutput}{输出}
+\SetKw{KwFail}{失败}
+\SetKw{KwSuccess}{成功}
+\SetAlgorithmName{算法}{算法}{算法目录}
+
+\crefname{equation}{式}{式}
+\Crefname{equation}{式}{式}
+\crefname{figure}{图}{图}
+\Crefname{figure}{图}{图}
+\crefname{table}{表}{表}
+\Crefname{table}{表}{表}
+\crefname{algocf}{算法}{算法}
+\Crefname{algocf}{算法}{算法}
+\crefname{definition}{定义}{定义}
+\Crefname{definition}{定义}{定义}
+\crefname{proposition}{命题}{命题}
+\Crefname{proposition}{命题}{命题}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small 程序化机械臂动画生成算法研究}
+\fancyhead[RE,LO]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\numberwithin{equation}{chapter}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\onehalfspacing
+
+\title{\heiti 程序化机械臂动画生成算法研究\\
+\vspace{0.5em}
+\large 基于 \code{ProceduralTransferController.cs} 的构型、轨迹与 Godot C\# 实现审计}
+\author{PRRR-Arm 项目组}
+\date{2026 年 7 月}
+
+\begin{document}
+
+\frontmatter
+\maketitle
+\input{chapters/00_abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\listofalgorithms
+
+\mainmatter
+\include{chapters/01_source_audit}
+\include{chapters/02_model_and_frames}
+\include{chapters/03_kinematics}
+\include{chapters/04_path_geometry}
+\include{chapters/05_time_parameterization}
+\include{chapters/06_sampling_state_machine}
+\include{chapters/07_improved_architecture}
+\include{chapters/08_mask_transfer_application}
+\include{chapters/09_validation_conclusion}
+
+\appendix
+\include{appendices/terminology}
+\include{appendices/classification_index}
+
+\backmatter
+\printbibliography[heading=bibintoc,title={参考文献}]
+
+\end{document}

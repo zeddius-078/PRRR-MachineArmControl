@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimationProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Experiments/SingleArmAdaptation/AnimationProfile.cs" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+InstantDuration = 0.12
+ShortDuration = 0.25
+MediumDuration = 0.6
+LongDuration = 1.2
+AlignToken = 2
+PickToken = 1
+TransferToken = 3
+PlaceToken = 1
+RetractToken = 2
+HomeToken = 3
+MaxJointSpeedDegPerSecond = 90.0
+MaxTcpSpeedUnitsPerSecond = 240.0
+Transition = 7
+Ease = 2
+ReferenceRadialDuration = 0.85
+ReferenceTransitionDuration = 0.72
+ReferenceInlineDuration = 1.15
+ReferenceCenteredDuration = 1.65
+ReferenceSpeedBaselineDegPerSecond = 90.0
+PickDwellDuration = 0.35
+PlaceDwellDuration = 0.35
+ActionGapDuration = 0.08
+StateHighlightDuration = 0.18
+PathHighlightPeriod = 0.6

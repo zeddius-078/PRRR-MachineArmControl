@@ -11,16 +11,16 @@ config_version=5
 [application]
 
 config/name="PRRR-IK"
-run/main_scene="uid://vpm6imr1kjks"
+run/main_scene="res://PRRR_Arm/BasicExploration/main_ui.tscn"
 config/features=PackedStringArray("4.5", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
-RobotData="*res://Scripts/RobotData.cs"
-MotionMathTools="*res://Scripts/MotionMathTools.cs"
-FkController="*res://Scripts/FkController.cs"
-IkController="*res://Scripts/IkController.cs"
+RobotData="*res://Scripts/Runtime/Autoloads/RobotData.cs"
+MotionMathTools="*res://Scripts/Core/Math/MotionMathTools.cs"
+FkController="*res://Scripts/Runtime/Autoloads/FkController.cs"
+IkController="*res://Scripts/Runtime/Autoloads/IkController.cs"
 
 [display]
 

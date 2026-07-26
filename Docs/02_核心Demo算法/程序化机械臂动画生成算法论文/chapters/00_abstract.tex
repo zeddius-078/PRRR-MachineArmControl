@@ -1,0 +1,64 @@
+\chapter*{摘要}
+\addcontentsline{toc}{chapter}{摘要}
+
+本文以 Godot 4.5 Mono 项目当前工作树中的
+\code{ProceduralTransferController.cs} 为单臂源码基线，并以
+\code{TransferMaskDemoController.cs} 及其场景、工位、路由与路径类型为工程应用基线，
+研究程序化机械臂动画从构型建模、几何规划到离散播放的完整生成链。节点层级、关节变量和
+逆运动学共同表明，单臂基础模型是固定基座平面 RRR 串联机构；项目中的 Joint2、Joint3、
+Joint4 分别对应数学变量 \(q_1,q_2,q_3\)，工具中心点 TCP 位于末端承片中心。
+
+全文严格区分三类陈述：\sourcefact 表示可由当前 C\# 源码或场景确认的行为；
+\modelassumption 表示为推导而冻结的坐标、单位与边界；\improvement 表示尚未成为当前
+运行事实的优化方案。最新单臂规划器把非对心工位路径分解为径向段、五次 Bézier 过渡段
+和直排段，并通过径向角搜索、切线交点、裁切搜索、曲率与 IK 可达性约束选择候选。
+五次过渡的端点控制柄使其在非退化条件下与相邻零曲率直线达到 \(G^2\)，但由于相邻段的
+参数速度没有强制相等，不能无条件宣称 \(C^1\) 或 \(C^2\)。
+
+路径各段已建立累计弧长查找表，并通过距离反查曲线参数。整条 TCP 路径采用半余弦加减速
+的弧长速度规律；cubic/quintic smoothstep 只保留在局部姿态或兼容插值中，不再代表 TCP
+全局时间参数化。Cartesian 路径仍使用在线贪心连续 IK，运行时求解仍可能投影不可达腕点，
+速度、加速度与跃度也尚未构成完整的主动关节约束。因此本文把整轨迹 IK 动态规划、
+jerk-limited S-curve、离线预采样和显式投影失败状态列为后续改进，而不写成现有能力。
+
+在单臂理论之后，本文进一步审计真实项目演示 \code{TransferMaskDemo}。Arm1 在固定基座
+RRR 模型外增加沿 Dock A--Dock B 标定轴的受约束平移自由度，并在 Action Zero 之间同步
+基座平移与 Joint2 回转；Arm2 保持固定基座，按源径向、定半径回转和目标径向三阶段执行。
+工程章节说明局部 Radial/Transition/Inline 与跨工位 Action Zero 切换的职责分离，并明确
+TransferMask 的 Arm1 仍使用独立三次 Bézier 规划器，尚未与最新单臂五次优化规划器代码共用。
+
+\noindent\textbf{关键词：}
+平面 RRR 机械臂；移动基座；逆运动学；五次 Bézier；弧长参数化；
+Action Zero；掩膜传输；Godot C\#
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This thesis audits the current Godot 4.5 Mono implementation of
+\code{ProceduralTransferController.cs} and extends the analysis to the engineering
+\code{TransferMaskDemo}. The executable hierarchy and inverse-kinematics equations identify
+the basic mechanism as a fixed-base planar RRR serial arm. Joint2, Joint3, and Joint4 map to
+the mathematical variables \(q_1,q_2,q_3\), while the tool center point is the material
+support point at the end effector.
+
+The latest single-arm planner decomposes an off-axis station path into radial, quintic
+Bézier transition, and inline segments. Candidate paths are selected by radial-direction
+search, tangent-line intersection, trimming, curvature checks, and IK reachability checks.
+Under non-degenerate endpoint derivatives, the quintic transition is geometrically
+\(G^2\)-continuous with the adjoining zero-curvature lines; this does not imply unconditional
+\(C^1\) or \(C^2\) parameter continuity. Segment-local arc-length lookup tables and inverse
+distance queries are implemented. Global TCP timing uses a half-cosine acceleration and
+deceleration velocity law, while smoothstep functions remain local orientation or
+compatibility interpolators.
+
+The engineering model adds a constrained base translation to Arm1 and retains a fixed base
+for Arm2. Arm1 performs local station motion and synchronized Action Zero transfers between
+calibrated docks. Arm2 uses source-radial, constant-radius rotation, and target-radial
+interlocked motion. The chapter explicitly distinguishes the current cubic Bézier planner
+used by TransferMask Arm1 from the latest quintic planner used by the single-arm demo.
+Globally optimized IK branch selection, jerk-limited timing, full active joint constraints,
+and offline trajectory playback remain proposed extensions rather than claimed features.
+
+\noindent\textbf{Keywords:}
+planar RRR manipulator; moving base; inverse kinematics; quintic Bézier curve;
+arc-length parameterization; Action Zero; mask transfer; Godot C\#

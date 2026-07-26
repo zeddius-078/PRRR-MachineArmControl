@@ -1,6 +1,6 @@
 [gd_scene load_steps=10 format=3 uid="uid://ewl00ntssx2p"]
 
-[ext_resource type="Script" uid="uid://b8t7ex1pamlvm" path="res://PRRR_Arm/BezierTransition/BezierTransitionController.cs" id="1_controller"]
+[ext_resource type="Script" uid="uid://b8t7ex1pamlvm" path="res://Scripts/Demos/Transfer/Bezier/BezierTransitionController.cs" id="1_controller"]
 [ext_resource type="Texture2D" uid="uid://xh3q3ng0u5r1" path="res://Res/UIs/Based.png" id="2_base"]
 [ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="3_joint"]
 [ext_resource type="Texture2D" uid="uid://ii035anpgqbs" path="res://Res/UIs/Arm1.png" id="4_arm1"]

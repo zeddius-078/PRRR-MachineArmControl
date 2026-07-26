@@ -1,0 +1,123 @@
+\chapter{事实、假设与改进方案索引}
+\label{app:classification}
+
+\section{源码事实索引}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}
+                  >{\raggedright\arraybackslash}p{0.58\textwidth}@{}}
+\caption{主要源码事实及其证据位置}
+\label{tab:source-facts}\\
+\toprule
+事实 & 证据\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+事实 & 证据\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+单臂机构为固定基座平面 RRR &
+Joint2/3/4 均写 \code{Rotation}；IK 使用二连杆腕点加第三工具旋转\\
+TCP 是承片中心 &
+\code{ToolLocalOffset()} 合并 EndEffector 安装偏移和 \code{PickupLocalOffset}\\
+单臂路径由 Radial、Transition、Inline 组成 &
+\code{BuildPath()} 与 \code{SegmentKind}\\
+单臂 Transition 使用五次 Bézier &
+\code{QuinticBezier()}、六控制点和端点二阶导数约束\\
+非退化直线--五次曲线边界达到 \(G^2\) &
+切向同向且曲线端点二阶导数为零；不据此宣称 \(C^1/C^2\)\\
+单臂已保存段内弧长 LUT &
+\code{BuildArcLengthLut()} 与 \code{ParameterAtDistance()}\\
+全局位置时间律是半余弦弧长速度规划 &
+\code{ArcLengthMotionProfile.DistanceAtElapsed()}\\
+cubic/quintic smoothstep 仍用于局部插值 &
+\code{SmoothStep()} 与 \code{QuinticSmoothStep()}，不等于 TCP 全局时间律\\
+当前 IK 不可达时可投影 &
+\code{SolveIk()} 把腕点距离夹到可达环\\
+Cartesian 连续 IK 是在线贪心 &
+\code{SolveContinuousIk()} 使用上一姿态评分\\
+运行代码没有完整主动关节导数约束 &
+不存在旧论文记录的 \code{CheckJointVelocity()} 等函数\\
+Retract 反采样几何路径 &
+反向距离再次进入路径采样；不保证在线 IK 样本严格倒序\\
+TransferMask Arm1 基座受约束平移 &
+\code{TransferBaseAxis} 与 \code{TransferArm1ActionZeroPlan}\\
+TransferMask Arm1 仍使用独立三次规划器 &
+\code{TransferStationMotionPlanner} 与 \code{TransferStationMotionPath}\\
+TransferMask Arm2 基座固定并使用极坐标互锁 &
+\code{TransferPolarMotionPath}\\
+\end{longtable}
+
+\section{建模假设索引}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}
+                  >{\raggedright\arraybackslash}p{0.57\textwidth}@{}}
+\caption{冻结的主要建模假设}
+\label{tab:model-assumptions}\\
+\toprule
+假设 & 作用和边界\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+假设 & 作用和边界\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+经典笛卡尔数学坐标 &
+\(x\) 向右、\(y\) 向上、逆时针为正；写回 Godot 时反射 \(y\) 和角度符号\\
+model unit 为逻辑长度 &
+不宣称为毫米；屏幕像素由 Camera、Viewport 和显示缩放再映射\\
+逻辑骨架独立于图片 &
+纹理边界、透明留白和 Sprite Offset 不进入运动学\\
+工具偏移是刚性向量 &
+允许二维 \([d_x,d_y]^\trans\)，不假设必须水平\\
+动作前后静止 &
+用于分析时间律端点导数；不代表中间段边界全部停车\\
+TransferMask 是程序化仿真 &
+场景 Marker 和运行日志不能代替真实设备 CAD、节拍或安全认证\\
+基座沿标定轴运动 &
+移动基座只增加一个受约束平移自由度，不允许平面任意移动\\
+\end{longtable}
+
+\section{改进方案索引}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}
+                  >{\raggedright\arraybackslash}p{0.59\textwidth}@{}}
+\caption{推荐改进及其目标}
+\label{tab:improvements}\\
+\toprule
+改进 & 目标\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename\ \thetable\ （续）}\\
+\toprule
+改进 & 目标\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+显式 IK 状态与残差 &
+区分 Exact、Projected、LimitViolation 和 InvalidInput\\
+自适应弧长 LUT &
+在当前固定细分基础上按误差增加样本\\
+位置与姿态约束解耦 &
+分别计算线速度和角速度下界，在共同时间轴同步\\
+主动关节约束 &
+满足速度、加速度和跃度，而不只做播放后诊断\\
+整轨迹 IK 动态规划 &
+减少分支跳变并提前考虑限位和奇异度\\
+固定时间步预采样 &
+使关节轨迹和诊断不依赖渲染帧率\\
+倒序关节轨迹 &
+严格保证 Retract 是 Extend 的关节空间倒放\\
+wafer 事件门控 &
+只有 TCP、姿态和 IK 状态验收后才 Acquire/Release\\
+规划策略接口 &
+允许最新五次单臂规划器和 TransferMask 三次工程规划器并存比较\\
+增量目录隔离 &
+旧 Demo 冻结，新能力只进入独立实验并可删除回退\\
+\end{longtable}
