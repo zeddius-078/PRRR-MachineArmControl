@@ -373,17 +373,24 @@ internal static class TransferStationMotionPlanner
         if (centered)
         {
             float targetRadius = (targetGlobal - baseGlobal).Dot(radialDirection);
-            PlanarJointPose radialEnd = FindRadialPose(
+            if (!TryBuildJointSpaceRadialPath(
                 settings.Geometry,
+                baseGlobal,
                 homeJoints,
                 radialDirection,
                 targetRadius,
-                baseGlobal,
-                settings.MaxRadialJointTravel);
-            Vector2 radialEndGlobal = PlanarArmKinematics.Forward(
-                settings.Geometry,
-                radialEnd,
-                baseGlobal);
+                settings,
+                out TransferJointSpaceRadialPath radialPath,
+                out error))
+            {
+                error =
+                    "Centered radial endpoint misses the requested station: " +
+                    error;
+                return false;
+            }
+            PlanarJointPose radialEnd = radialPath.EndJoints;
+            Vector2 radialEndGlobal =
+                radialPath.SampleByParameter(1f).TcpGlobal;
             continuationBendSign =
                 PlanarArmKinematics.PhysicalBendSign(radialEnd.Theta2);
             if (radialEndGlobal.DistanceTo(targetGlobal) > settings.ResidualTolerance)
@@ -423,17 +430,22 @@ internal static class TransferStationMotionPlanner
                 homeRadius + clearance,
                 settings.Geometry.ToolLocalOffset.Length(),
                 settings.WristSingularityMargin);
-            PlanarJointPose radialEnd = FindRadialPose(
+            if (!TryBuildJointSpaceRadialPath(
                 settings.Geometry,
+                baseGlobal,
                 homeJoints,
                 radialDirection,
                 radialTarget,
-                baseGlobal,
-                settings.MaxRadialJointTravel);
-            Vector2 radialEndGlobal = PlanarArmKinematics.Forward(
-                settings.Geometry,
-                radialEnd,
-                baseGlobal);
+                settings,
+                out TransferJointSpaceRadialPath radialPath,
+                out error))
+            {
+                error = $"Offset radial path: {error}";
+                return false;
+            }
+            PlanarJointPose radialEnd = radialPath.EndJoints;
+            Vector2 radialEndGlobal =
+                radialPath.SampleByParameter(1f).TcpGlobal;
             continuationBendSign =
                 PlanarArmKinematics.PhysicalBendSign(radialEnd.Theta2);
             segments.Add(new TransferStationMotionPath.Segment(
@@ -572,38 +584,44 @@ internal static class TransferStationMotionPlanner
         return true;
     }
 
-    private static PlanarJointPose FindRadialPose(
+    private static bool TryBuildJointSpaceRadialPath(
         PlanarArmGeometry geometry,
+        Vector2 baseGlobal,
         PlanarJointPose home,
         Vector2 radialDirection,
         float targetRadius,
-        Vector2 baseGlobal,
-        float maxTravel)
+        TransferStationMotionSettings settings,
+        out TransferJointSpaceRadialPath path,
+        out string error)
     {
-        const int samples = 480;
-        PlanarJointPose best = home;
-        float bestScore = float.PositiveInfinity;
-        float safeTravel = Mathf.Max(maxTravel, 0f);
-        for (int i = 0; i <= samples; i++)
-        {
-            float s = Mathf.Lerp(-safeTravel, safeTravel, i / (float)samples);
-            PlanarJointPose candidate = new(
-                home.Theta1 + s,
-                home.Theta2 - 2f * s,
-                home.Theta3 + s);
-            Vector2 tcp = PlanarArmKinematics.Forward(
-                geometry,
-                candidate,
-                baseGlobal);
-            float radialDistance = (tcp - baseGlobal).Dot(radialDirection);
-            float score = Mathf.Abs(radialDistance - targetRadius) + Mathf.Abs(s) * 0.0001f;
-            if (score < bestScore)
-            {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-        return best;
+        float singularEnter = Mathf.Max(
+            geometry.ReachEpsilon,
+            0.001f);
+        var radialSettings = new TransferJointSpaceRadialSettings(
+            Mathf.Max(settings.ResidualTolerance * 0.1f, 0.001f),
+            Mathf.DegToRad(0.25f),
+            Mathf.Max(settings.ResidualTolerance, 0.001f),
+            Mathf.Max(settings.ResidualTolerance, 0.001f),
+            settings.MaxRadialJointTravel,
+            Mathf.Max(settings.ValidationSamples * 8, 480),
+            Mathf.Max(settings.ValidationSamples, 160),
+            Mathf.Max(settings.ValidationSamples, 192),
+            singularEnter,
+            singularEnter +
+            Mathf.Max(settings.WristSingularityMargin, 0.001f),
+            false,
+            PlanarJointLimits.Unbounded);
+        return TransferJointSpaceRadialPlanner.TryCreateForTargetTcpRadius(
+            geometry,
+            baseGlobal,
+            home,
+            radialDirection,
+            radialDirection,
+            targetRadius,
+            TransferJointSpaceRadialTravelDirection.Shortest,
+            radialSettings,
+            out path,
+            out error);
     }
 
     private static float SmoothRadialTargetRadius(

@@ -813,6 +813,12 @@ public partial class TransferMaskArmMotionTrace : Node
             "°");
         AddMetric(
             report,
+            "最大单帧原始关节步长（不做角度 Wrap）",
+            _arm1.MaxRawJointStepDegrees,
+            _arm2.MaxRawJointStepDegrees,
+            "°");
+        AddMetric(
+            report,
             "最大 TCP 速度",
             _arm1.MaxTcpSpeed,
             _arm2.MaxTcpSpeed,
@@ -870,6 +876,12 @@ public partial class TransferMaskArmMotionTrace : Node
             "腕点拓扑区域切换",
             _arm1.TopologyTransitions,
             _arm2.TopologyTransitions,
+            " 次");
+        AddMetric(
+            report,
+            "Front / Rear 实际侧别跨越",
+            _arm1.TopologyCrossings,
+            _arm2.TopologyCrossings,
             " 次");
         report.AppendLine();
 
@@ -947,8 +959,21 @@ public partial class TransferMaskArmMotionTrace : Node
                     TransferWristTopologyRegion.Singular) +
                 _arm2.RegionFrames(
                     TransferWristTopologyRegion.Lateral))
-            .AppendLine(
-                " 帧；本轮全程保持 Front，未观察到零半径跨越。");
+            .Append(" 帧；");
+        if (_controller.Arm2UsePlannedFoldThrough)
+        {
+            report.Append("本轮按计划主动完成 ")
+                .Append(_arm2.TopologyCrossings)
+                .AppendLine(
+                    " 次 Front / Rear 侧别跨越。完全折叠邻域是显式 " +
+                    "1:-2:1 原始关节空间事件；该阶段不调用 IK，Rear " +
+                    "换向仅写 J2，随后沿同一路径反向恢复 Front。");
+        }
+        else
+        {
+            report.AppendLine(
+                "本轮全程保持 Front，未观察到零半径跨越。");
+        }
         report.Append("- Arm1 最大单帧关节步长 ")
             .Append(F(_arm1.MaxJointStepDegrees))
             .Append("°，Arm2 为 ")
@@ -1075,6 +1100,7 @@ public partial class TransferMaskArmMotionTrace : Node
         public double InactiveJointTravelDegrees { get; private set; }
         public double InactiveBaseTravel { get; private set; }
         public double MaxJointStepDegrees { get; private set; }
+        public double MaxRawJointStepDegrees { get; private set; }
         public double MaxTcpSpeed { get; private set; }
         public double MaxBaseSpeed { get; private set; }
         public double MinBend { get; private set; } =
@@ -1091,6 +1117,8 @@ public partial class TransferMaskArmMotionTrace : Node
             double.NegativeInfinity;
         public int SimultaneousPolarFrames { get; private set; }
         public int TopologyTransitions { get; private set; }
+        public int TopologyCrossings { get; private set; }
+        private int _lastDefinedTopologySide;
 
         public ArmAggregate(string name)
         {
@@ -1111,6 +1139,22 @@ public partial class TransferMaskArmMotionTrace : Node
             if (commanded)
                 CommandedFrames++;
             _regionFrames[sample.TopologyRegion]++;
+            int topologySide = sample.TopologyRegion switch
+            {
+                TransferWristTopologyRegion.Rear => -1,
+                TransferWristTopologyRegion.Front => 1,
+                _ => 0
+            };
+            if (topologySide != 0)
+            {
+                if (_lastDefinedTopologySide != 0 &&
+                    topologySide != _lastDefinedTopologySide)
+                {
+                    TopologyCrossings++;
+                }
+
+                _lastDefinedTopologySide = topologySide;
+            }
             MinBend = Math.Min(MinBend, sample.BendMagnitude);
             MaxBend = Math.Max(MaxBend, sample.BendMagnitude);
             MinWristDistance =
@@ -1146,6 +1190,12 @@ public partial class TransferMaskArmMotionTrace : Node
                     Mathf.AngleDifference(_previous.J3, sample.J3)));
                 double j4Step = Mathf.RadToDeg(Mathf.Abs(
                     Mathf.AngleDifference(_previous.J4, sample.J4)));
+                double rawJ2Step = Mathf.RadToDeg(Mathf.Abs(
+                    sample.J2 - _previous.J2));
+                double rawJ3Step = Mathf.RadToDeg(Mathf.Abs(
+                    sample.J3 - _previous.J3));
+                double rawJ4Step = Mathf.RadToDeg(Mathf.Abs(
+                    sample.J4 - _previous.J4));
                 BaseTravel += baseStep;
                 TcpTravel += tcpStep;
                 J2TravelDegrees += j2Step;
@@ -1155,6 +1205,12 @@ public partial class TransferMaskArmMotionTrace : Node
                     Math.Max(
                         MaxJointStepDegrees,
                         Math.Max(j2Step, Math.Max(j3Step, j4Step)));
+                MaxRawJointStepDegrees =
+                    Math.Max(
+                        MaxRawJointStepDegrees,
+                        Math.Max(
+                            rawJ2Step,
+                            Math.Max(rawJ3Step, rawJ4Step)));
                 if (_previous.TopologyRegion != sample.TopologyRegion)
                     TopologyTransitions++;
                 if (!commanded && !_previousCommanded)

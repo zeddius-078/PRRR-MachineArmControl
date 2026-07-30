@@ -132,7 +132,7 @@ public sealed class TransferWristTopologyGuardTests
     }
 
     [Fact]
-    public void ProductionControllerMeasuresTopologyBeforeEveryArm2JointWrite()
+    public void ProductionPolarPathRequiresFrontBeforeEveryIkJointWrite()
     {
         string controller = File.ReadAllText(RepoPath(
             "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
@@ -162,16 +162,29 @@ public sealed class TransferWristTopologyGuardTests
         Assert.Contains(
             "TransferWristTopologyGuard.TryEvaluate(",
             measurement);
-        Assert.DoesNotContain(
+        Assert.Contains(
             "TransferWristTopologyGuard.TryRequireSide(",
             measurement);
         Assert.Contains(
-            "Wrist side is a measured mathematical state",
+            "TransferActionZeroWristSide.Front",
+            measurement);
+        Assert.Contains(
+            "only permitted singular crossing",
             measurement);
         Assert.Contains("PhysicalBendSign(j3)", runtime);
         Assert.Contains("source.StationId", preparation);
         Assert.Contains("target.StationId", preparation);
         Assert.Contains("sample={i}/{samples}", preparation);
+
+        string plannedRuntime = MethodBlock(
+            controller,
+            "private bool ApplyArm2FoldedHomePose(",
+            "private void TickArm2PolarMotion(");
+        Assert.DoesNotContain("TrySolvePose(", plannedRuntime);
+        Assert.DoesNotContain(
+            "TransferWristTopologyGuard.TryRequireSide(",
+            plannedRuntime);
+        Assert.Contains("ApplyJoints(", plannedRuntime);
     }
 
     private static bool TryRequire(

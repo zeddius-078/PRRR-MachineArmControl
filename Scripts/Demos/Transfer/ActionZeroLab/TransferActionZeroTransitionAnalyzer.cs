@@ -4,6 +4,7 @@ using System;
 public enum TransferActionZeroTransitionKind
 {
     PureRadial,
+    PlannedJointSpaceFoldThrough,
     ClockwiseWristArc,
     CounterClockwiseWristArc
 }
@@ -59,6 +60,15 @@ public static class TransferActionZeroTransitionAnalyzer
                 out string profileError))
         {
             return Failed(kind, samples, 0, float.NaN, 0f, 0f, profileError);
+        }
+
+        if (kind ==
+            TransferActionZeroTransitionKind.PlannedJointSpaceFoldThrough)
+        {
+            return AnalyzePlannedJointSpaceFoldThrough(
+                profile,
+                start,
+                samples);
         }
 
         PlanarJointPose reference = start.LocalJointPose;
@@ -191,6 +201,123 @@ public static class TransferActionZeroTransitionAnalyzer
             "This is a kinematic lab result, not equipment collision approval.");
     }
 
+    public static bool TryCreatePlannedJointSpaceFoldThrough(
+        TransferActionZeroProfileValue profile,
+        int sampleCount,
+        out TransferActionZeroSolution start,
+        out TransferJointSpaceRadialPath path,
+        out string error)
+    {
+        path = null;
+        if (!TransferActionZeroResolver.TryResolve(
+                profile,
+                TransferActionZeroCompatibilityOverride.None,
+                out start,
+                out error))
+        {
+            return false;
+        }
+
+        int samples = Mathf.Max(sampleCount, 64);
+        float singularEnter = Mathf.Max(
+            start.WristSingularityMargin,
+            0.001f);
+        float singularExit = Mathf.Max(
+            singularEnter * 2f,
+            singularEnter + 0.001f);
+        var settings = new TransferJointSpaceRadialSettings(
+            0.001f,
+            Mathf.DegToRad(0.1f),
+            Mathf.Max(start.Geometry.ReachEpsilon, 0.001f),
+            0.001f,
+            Mathf.DegToRad(45f),
+            Mathf.Max(samples * 8, 512),
+            samples,
+            samples,
+            singularEnter,
+            singularExit,
+            true,
+            PlanarJointLimits.Unbounded);
+        if (!TransferJointSpaceRadialPlanner
+                .TryCreateForTargetSignedWristDistance(
+                    start.Geometry,
+                    Vector2.Zero,
+                    start.LocalJointPose,
+                    start.LocalToolDirection,
+                    start.LocalToolDirection,
+                    -start.SignedWristDistance,
+                    TransferJointSpaceRadialTravelDirection.Shortest,
+                    settings,
+                    out path,
+                    out string plannerError))
+        {
+            error =
+                "[PlannedFoldThroughViolation] Lab joint-space planner " +
+                $"rejected the candidate: {plannerError}";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static TransferActionZeroTransitionResult
+        AnalyzePlannedJointSpaceFoldThrough(
+            TransferActionZeroProfileValue profile,
+            TransferActionZeroSolution start,
+            int samples)
+    {
+        if (!TryCreatePlannedJointSpaceFoldThrough(
+                profile,
+                samples,
+                out _,
+                out TransferJointSpaceRadialPath path,
+                out string error))
+        {
+            return Failed(
+                TransferActionZeroTransitionKind
+                    .PlannedJointSpaceFoldThrough,
+                samples,
+                0,
+                float.NaN,
+                0f,
+                0f,
+                error);
+        }
+
+        float maximumJointStep = 0f;
+        float tcpPathLength = 0f;
+        TransferJointSpaceRadialSample previous =
+            path.SampleByParameter(0f);
+        for (int i = 1; i <= samples; i++)
+        {
+            TransferJointSpaceRadialSample current =
+                path.SampleByParameter(i / (float)samples);
+            maximumJointStep = Mathf.Max(
+                maximumJointStep,
+                MaxRawJointStep(previous.Joints, current.Joints));
+            tcpPathLength +=
+                previous.TcpGlobal.DistanceTo(current.TcpGlobal);
+            previous = current;
+        }
+
+        return new TransferActionZeroTransitionResult(
+            true,
+            TransferActionZeroTransitionKind
+                .PlannedJointSpaceFoldThrough,
+            samples,
+            -1,
+            path.MinimumWristDistance,
+            maximumJointStep,
+            tcpPathLength,
+            "Intentional 1:-2:1 raw joint-space FoldThrough: the path " +
+            "crosses the fully folded pose exactly once, keeps tool angle " +
+            "fixed, does not call IK, and preserves unwrapped joint angles. " +
+            "The singular point is an explicit event marker, not silently " +
+            "avoided. This is still a 2D kinematic result, not equipment " +
+            "collision approval.");
+    }
+
     private static float MaxJointStep(
         PlanarJointPose from,
         PlanarJointPose to)
@@ -200,6 +327,17 @@ public static class TransferActionZeroTransitionAnalyzer
             Mathf.Max(
                 Mathf.Abs(Mathf.AngleDifference(from.Theta2, to.Theta2)),
                 Mathf.Abs(Mathf.AngleDifference(from.Theta3, to.Theta3))));
+    }
+
+    private static float MaxRawJointStep(
+        PlanarJointPose from,
+        PlanarJointPose to)
+    {
+        return Mathf.Max(
+            Mathf.Abs(from.Theta1 - to.Theta1),
+            Mathf.Max(
+                Mathf.Abs(from.Theta2 - to.Theta2),
+                Mathf.Abs(from.Theta3 - to.Theta3)));
     }
 
     private static TransferActionZeroTransitionResult Failed(

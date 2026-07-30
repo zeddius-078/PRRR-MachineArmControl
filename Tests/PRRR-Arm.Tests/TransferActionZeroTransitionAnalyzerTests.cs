@@ -53,4 +53,30 @@ public sealed class TransferActionZeroTransitionAnalyzerTests
         Assert.True(result.TcpPathLength > 50f);
         Assert.Contains("not equipment collision approval", result.Diagnostic);
     }
+
+    [Theory]
+    [InlineData(TransferActionZeroWristSide.Front)]
+    [InlineData(TransferActionZeroWristSide.Rear)]
+    public void PlannedJointSpaceFoldThroughIntentionallyCrossesOnce(
+        TransferActionZeroWristSide startSide)
+    {
+        TransferActionZeroProfileValue profile =
+            Profile with { DefaultWristSide = startSide };
+        TransferActionZeroTransitionResult result =
+            TransferActionZeroTransitionAnalyzer.Analyze(
+                profile,
+                TransferActionZeroTransitionKind
+                    .PlannedJointSpaceFoldThrough,
+                240);
+
+        Assert.True(result.IsSafe, result.Diagnostic);
+        Assert.Equal(-1, result.FailedSampleIndex);
+        Assert.Equal(0f, result.MinimumWristDistance, 4);
+        Assert.InRange(
+            Mathf.RadToDeg(result.MaximumJointStepRadians),
+            0f,
+            0.2f);
+        Assert.Contains("1:-2:1", result.Diagnostic);
+        Assert.Contains("does not call IK", result.Diagnostic);
+    }
 }

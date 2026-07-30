@@ -52,6 +52,9 @@ public partial class TransferMaskHeadlessSmoke : Node
     private float _ebToS03MaximumJ4DeltaDegrees;
     private int _validatedArm1HomeTransfers;
     private bool _ebToS03Observed;
+    private bool _arm2FoldPauseStarted;
+    private bool _arm2FoldPauseCompleted;
+    private PlanarJointPose _pausedArm2Joints;
 
     public override void _Ready()
     {
@@ -222,6 +225,42 @@ public partial class TransferMaskHeadlessSmoke : Node
 
     private void TickFullCycle()
     {
+        if (_snapshot.ActiveArm == TransferArmId.Arm2 &&
+            _snapshot.ExecutionPhase ==
+            TransferExecutionPhase.HomeTransfer &&
+            !_arm2FoldPauseCompleted)
+        {
+            if (!_arm2FoldPauseStarted)
+            {
+                _arm2FoldPauseStarted = true;
+                _pauseFrames = 0;
+                _pausedArm2Joints = CurrentArm2Joints();
+                _controller.Pause();
+                return;
+            }
+
+            if (_snapshot.IsPaused)
+            {
+                _pauseFrames++;
+                if (_pauseFrames < 12)
+                    return;
+
+                if (!JointPoseEqual(
+                        CurrentArm2Joints(),
+                        _pausedArm2Joints))
+                {
+                    Fail(
+                        "Pause advanced the explicit Arm2 FoldThrough " +
+                        "raw joint pose.");
+                    return;
+                }
+
+                _controller.Resume();
+                _arm2FoldPauseCompleted = true;
+                return;
+            }
+        }
+
         if (_snapshot.ExecutionPhase != TransferExecutionPhase.Idle)
             return;
 
@@ -334,10 +373,13 @@ public partial class TransferMaskHeadlessSmoke : Node
             return;
         }
 
-        if (!_ebToS03Observed || _validatedArm1HomeTransfers < 1)
+        if (!_ebToS03Observed ||
+            _validatedArm1HomeTransfers < 1 ||
+            !_arm2FoldPauseCompleted)
         {
             Fail(
-                "The constrained Arm1 HomeTransfer checks did not observe EB->S03.");
+                "The HomeTransfer checks did not observe Arm1 EB->S03 " +
+                "and a paused/resumed Arm2 FoldThrough.");
             return;
         }
 
@@ -355,6 +397,7 @@ public partial class TransferMaskHeadlessSmoke : Node
             $"ebToS03DeltaJ4={_ebToS03MaximumJ4DeltaDegrees:F4}deg, " +
             $"arm1ActionZeroJ3={_arm1ActionZeroBendDegrees:F2}deg, " +
             $"arm2ActionZeroJ3={_arm2ActionZeroBendDegrees:F2}deg, " +
+            $"arm2FoldPause={_arm2FoldPauseCompleted}, " +
             $"maxJointStep={_maximumJointStepDegrees:F2}deg, " +
             $"maxBaseStep={_maximumBaseStep:F2}px.");
         GetTree().Quit(0);
@@ -427,6 +470,14 @@ public partial class TransferMaskHeadlessSmoke : Node
             _controller.Arm1Joint2.Rotation,
             _controller.Arm1Joint3.Rotation,
             _controller.Arm1Joint4.Rotation);
+    }
+
+    private PlanarJointPose CurrentArm2Joints()
+    {
+        return new PlanarJointPose(
+            _controller.Arm2Joint2.Rotation,
+            _controller.Arm2Joint3.Rotation,
+            _controller.Arm2Joint4.Rotation);
     }
 
     private bool TrackArm1Continuity(out string error)

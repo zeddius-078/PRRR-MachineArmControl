@@ -12,6 +12,12 @@ public partial class TransferMaskVisualCapture : Node
         InitialActionZero,
         WaitingForArm2Radial,
         Arm2RadialPaused,
+        WaitingForFoldThroughSingular,
+        FoldThroughSingularPaused,
+        WaitingForFoldThroughRear,
+        FoldThroughRearPaused,
+        WaitingForTargetFront,
+        TargetFrontPaused,
         Complete
     }
 
@@ -118,9 +124,99 @@ public partial class TransferMaskVisualCapture : Node
                     return;
                 }
 
+                Demo.Resume();
+                _stage = CaptureStage.WaitingForFoldThroughSingular;
+                break;
+
+            case CaptureStage.WaitingForFoldThroughSingular:
+                if (_snapshot?.ActiveArm != TransferArmId.Arm2 ||
+                    _snapshot.ExecutionPhase !=
+                    TransferExecutionPhase.HomeTransfer ||
+                    _snapshot.Arm2WristSide.Region !=
+                    TransferWristTopologyRegion.Singular)
+                {
+                    return;
+                }
+
+                Demo.Pause();
+                _warmupFrames = 0;
+                _stage = CaptureStage.FoldThroughSingularPaused;
+                break;
+
+            case CaptureStage.FoldThroughSingularPaused:
+                _warmupFrames++;
+                if (_warmupFrames < 3)
+                    return;
+
+                if (!Capture(
+                        "transfer_mask_arm2_foldthrough_singular.png"))
+                {
+                    GetTree().Quit(3);
+                    return;
+                }
+
+                Demo.Resume();
+                _stage = CaptureStage.WaitingForFoldThroughRear;
+                break;
+
+            case CaptureStage.WaitingForFoldThroughRear:
+                if (_snapshot?.ActiveArm != TransferArmId.Arm2 ||
+                    _snapshot.ExecutionPhase !=
+                    TransferExecutionPhase.HomeTransfer ||
+                    Mathf.RadToDeg(Demo.Arm2Joint3.Rotation) > -189.8f)
+                {
+                    return;
+                }
+
+                Demo.Pause();
+                _warmupFrames = 0;
+                _stage = CaptureStage.FoldThroughRearPaused;
+                break;
+
+            case CaptureStage.FoldThroughRearPaused:
+                _warmupFrames++;
+                if (_warmupFrames < 3)
+                    return;
+
+                if (!Capture("transfer_mask_arm2_foldthrough_rear.png"))
+                {
+                    GetTree().Quit(3);
+                    return;
+                }
+
+                Demo.Resume();
+                _stage = CaptureStage.WaitingForTargetFront;
+                break;
+
+            case CaptureStage.WaitingForTargetFront:
+                if (_snapshot?.ActiveArm != TransferArmId.Arm2 ||
+                    _snapshot.ExecutionPhase !=
+                    TransferExecutionPhase.ExtendToPlace)
+                {
+                    return;
+                }
+
+                Demo.Pause();
+                _warmupFrames = 0;
+                _stage = CaptureStage.TargetFrontPaused;
+                break;
+
+            case CaptureStage.TargetFrontPaused:
+                _warmupFrames++;
+                if (_warmupFrames < 3)
+                    return;
+
+                if (!Capture(
+                        "transfer_mask_arm2_foldthrough_front_restored.png"))
+                {
+                    GetTree().Quit(3);
+                    return;
+                }
+
                 GD.Print(
                     "[TransferMaskVisualCapture] PASS: captured Arm1/Arm2 " +
-                    "Action Zero and a guarded Arm2 radial keyframe.");
+                    "Action Zero, guarded radial motion, and the explicit " +
+                    "Front-to-Rear-to-Front FoldThrough keyframes.");
                 _stage = CaptureStage.Complete;
                 GetTree().Quit();
                 break;
