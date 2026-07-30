@@ -116,6 +116,12 @@ public sealed class ActionZeroTopologyLabContractTests
         Assert.Contains("RefreshTopologyExplanation()", controller);
         Assert.Contains("R_TCP = t + d_w", controller);
         Assert.Contains("R_TCP = t - d_w", controller);
+        Assert.Contains("侧向符号 σ_w", controller);
+        Assert.Contains("有符号腕点距离 s_w", controller);
+        Assert.Contains("W = B + s_w · e_φ", controller);
+        Assert.Contains(
+            "奇异位（预留标记，本阶段略过）",
+            controller);
         Assert.Contains(
             "这是腕点拓扑造成的，不是 β 没有生效",
             controller);

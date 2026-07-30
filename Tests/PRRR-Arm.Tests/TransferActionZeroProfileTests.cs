@@ -42,6 +42,16 @@ public sealed class TransferActionZeroProfileTests
             frontSolution.TcpRadius,
             expectedFrontRadius - 0.05f,
             expectedFrontRadius + 0.05f);
+        Assert.Equal(-1, rearSolution.WristSideSign);
+        Assert.Equal(1, frontSolution.WristSideSign);
+        Assert.InRange(
+            rearSolution.SignedWristDistance,
+            -expectedWristDistance - 0.05f,
+            -expectedWristDistance + 0.05f);
+        Assert.InRange(
+            frontSolution.SignedWristDistance,
+            expectedWristDistance - 0.05f,
+            expectedWristDistance + 0.05f);
     }
 
     [Fact]

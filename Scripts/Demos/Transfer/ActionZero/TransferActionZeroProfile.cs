@@ -138,11 +138,13 @@ public readonly struct TransferActionZeroSolution
     public int BendSign { get; }
     public float TargetBendRadians { get; }
     public TransferActionZeroWristSide WristSide { get; }
+    public int WristSideSign { get; }
     public Vector2 LocalToolDirection { get; }
     public Vector2 LocalWrist { get; }
     public Vector2 LocalTcp { get; }
     public PlanarJointPose LocalJointPose { get; }
     public float WristDistance { get; }
+    public float SignedWristDistance { get; }
     public float TcpRadius { get; }
     public float WristSingularityMargin { get; }
 
@@ -163,11 +165,14 @@ public readonly struct TransferActionZeroSolution
         BendSign = bendSign;
         TargetBendRadians = targetBendRadians;
         WristSide = wristSide;
+        WristSideSign = (int)wristSide;
         LocalToolDirection = localToolDirection;
         LocalWrist = localWrist;
         LocalTcp = localTcp;
         LocalJointPose = localJointPose;
         WristDistance = wristDistance;
+        SignedWristDistance =
+            localWrist.Dot(localToolDirection);
         TcpRadius = tcpRadius;
         WristSingularityMargin = wristSingularityMargin;
     }
@@ -250,8 +255,11 @@ public static class TransferActionZeroResolver
             return false;
         }
 
+        int wristSideSign = (int)wristSide;
+        float signedWristDistance =
+            wristSideSign * wristDistance;
         Vector2 localWrist =
-            toolDirection * ((int)wristSide * wristDistance);
+            toolDirection * signedWristDistance;
         float toolAngle = toolDirection.Angle();
         Vector2 localTcp =
             localWrist +

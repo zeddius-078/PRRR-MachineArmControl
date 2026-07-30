@@ -286,6 +286,8 @@ public partial class ActionZeroTopologyLabController : Node2D
         WristSideInput.SetItemMetadata(
             1,
             (int)TransferActionZeroWristSide.Front);
+        SingularButton.Text =
+            "Singular 奇异位（预留标记，本阶段略过）";
     }
 
     private void ConnectControls()
@@ -397,20 +399,24 @@ public partial class ActionZeroTopologyLabController : Node2D
                 (float)ToolOffsetXInput.Value,
                 (float)ToolOffsetYInput.Value));
         StatusReadout.Text =
-            "[WristSingularityGuard] 已阻断：W = B，|β| = 180°，" +
-            "此时 Joint2 的方向不唯一。";
+            "奇异位预留标记：W = B，|β| = 180°。" +
+            "本阶段不展开奇异位路径分析。";
         StatusReadout.Modulate = SingularityColor;
         PoseReadout.Text =
             "奇异位预览（不可执行）\n" +
             $"J2 基座回转 = 0.00°\n" +
             $"J3 折弯角 β = {sign * 180f:F2}°\n" +
             $"J4 工具补偿 = {-sign * 180f:F2}°\n" +
-            "腕点距离 d_w = 0 px\n拓扑区域 = Singular";
-        RefreshTransitionReadout();
-        ModeReadout.Text = "场景：奇异位拦截（不可执行）";
+            "侧向符号 σ_w = 0（侧别未定义）\n" +
+            "有符号腕点距离 s_w = 0 px\n" +
+            "拓扑区域 = Singular（预留标记）";
+        TransitionReadout.Text =
+            "奇异位只保留红色位置标记。\n" +
+            "本阶段不对穿越方式、约束或路径可行性作结论。";
+        ModeReadout.Text = "场景：奇异位预留标记";
         TopologyExplanationReadout.Text =
-            "奇异位：真实腕点 W 与基座 B 重合。两段主连杆完全反折，" +
-            "Joint2 失去唯一指向，因此不能把 Front 与 Rear 用纯径向路径直接连起来。";
+            "奇异位预留：真实腕点 W 与基座 B 重合，侧向符号 σ_w 暂不定义。" +
+            "本阶段只标出该位置，不把它纳入 Front / Rear 数学结论。";
         TopologyExplanationReadout.Modulate = SingularityColor;
         QueueRedraw();
     }
@@ -454,20 +460,6 @@ public partial class ActionZeroTopologyLabController : Node2D
 
     private void RefreshReadouts()
     {
-        TransferActionZeroProfileValue value = _workingProfile.ToValue();
-        TransferActionZeroTransitionResult radial =
-            TransferActionZeroTransitionAnalyzer.Analyze(
-                value,
-                TransferActionZeroTransitionKind.PureRadial);
-        TransferActionZeroTransitionResult clockwise =
-            TransferActionZeroTransitionAnalyzer.Analyze(
-                value,
-                TransferActionZeroTransitionKind.ClockwiseWristArc);
-        TransferActionZeroTransitionResult counterClockwise =
-            TransferActionZeroTransitionAnalyzer.Analyze(
-                value,
-                TransferActionZeroTransitionKind.CounterClockwiseWristArc);
-
         PoseReadout.Text =
             $"J2 基座回转 = {Mathf.RadToDeg(
                 _solution.LocalJointPose.Theta1):F2}°\n" +
@@ -480,21 +472,21 @@ public partial class ActionZeroTopologyLabController : Node2D
             $"真实腕点 W = {_solution.LocalWrist}\n" +
             $"取放点 TCP = {_solution.LocalTcp}\n" +
             $"腕点距离 d_w = {_solution.WristDistance:F3} px\n" +
+            $"侧向符号 σ_w = {_solution.WristSideSign:+0;-0;0}\n" +
+            $"有符号腕点距离 s_w = {
+                _solution.SignedWristDistance:+0.000;-0.000;0.000} px\n" +
             $"TCP 半径 R_TCP = {_solution.TcpRadius:F3} px\n" +
             $"折弯分支 BendSign = {_solution.BendSign}\n" +
             $"腕点拓扑 WristSide = {_solution.WristSide}";
         TransitionReadout.Text =
-            $"纯径向切换：{(radial.IsSafe ? "可行" : "已阻断")}，" +
-            $"最小 d_w={radial.MinimumWristDistance:F3} px\n" +
-            $"顺时针腕点圆弧：{(
-                clockwise.IsSafe ? "运动学连续" : "已阻断")}，" +
-            $"最大 ΔJ={Mathf.RadToDeg(
-                clockwise.MaximumJointStepRadians):F2}°/采样\n" +
-            $"逆时针腕点圆弧：{(
-                counterClockwise.IsSafe ? "运动学连续" : "已阻断")}，" +
-            $"最大 ΔJ={Mathf.RadToDeg(
-                counterClockwise.MaximumJointStepRadians):F2}°/采样\n" +
-            "注意：圆弧连续不等于已经通过设备碰撞认证。";
+            "侧向数学模型：\n" +
+            $"σ_w = {_solution.WristSideSign:+0;-0;0}，" +
+            $"s_w = σ_w · d_w = {
+                _solution.SignedWristDistance:+0.000;-0.000;0.000} px\n" +
+            "W = B + s_w · e_φ\n" +
+            "P_TCP = W + R(φ) · t\n" +
+            $"当前侧别 = {WristSideChinese(_solution.WristSide)}\n" +
+            "奇异位暂只保留红色标记，不在本阶段展开。";
         StatusReadout.Text =
             "Profile 已通过 Exact IK。这里只修改隔离副本，" +
             "不会回写 TransferMaskDemo 的生产配置。";
@@ -616,8 +608,9 @@ public partial class ActionZeroTopologyLabController : Node2D
         if (_solution.WristSide == TransferActionZeroWristSide.Front)
         {
             TopologyExplanationReadout.Text =
-                "Front（前侧腕点）风险说明：真实腕点 W 位于工具正方向一侧，" +
-                "TCP 半径满足 R_TCP = t + d_w。它不是 Rear 的镜像折回姿态。" +
+                "Front（前侧腕点）：σ_w = +1，s_w = +d_w > 0，" +
+                "真实腕点满足 W = B + s_w·e_φ，位于工具正方向一侧。" +
+                "共线时 TCP 半径满足 R_TCP = t + d_w。它不是 Rear 的镜像折回姿态。" +
                 "因此即使 |β| 从 150° 增大到 170°，主连杆仍可能视觉上像“没有折回去”；" +
                 "这是腕点拓扑造成的，不是 β 没有生效。";
             TopologyExplanationReadout.Modulate =
@@ -626,7 +619,8 @@ public partial class ActionZeroTopologyLabController : Node2D
         }
 
         TopologyExplanationReadout.Text =
-            "Rear（后侧腕点）：真实腕点 W 位于工具反方向一侧，" +
+            "Rear（后侧腕点）：σ_w = -1，s_w = -d_w < 0，" +
+            "真实腕点满足 W = B + s_w·e_φ，位于工具反方向一侧。" +
             "TCP 半径满足 R_TCP = t - d_w。主连杆围绕基座向后折回，" +
             "所以 150° 与 170° 都更符合当前期望的回缩视觉。";
         TopologyExplanationReadout.Modulate = WristColor;

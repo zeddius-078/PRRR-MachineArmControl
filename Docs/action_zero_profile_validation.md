@@ -65,6 +65,53 @@ d_w
 d_w=2L\cos\left(\frac{\lvert\beta\rvert}{2}\right)
 \]
 
+“腕点位于哪一侧”作为数学模型的显式有符号变量：
+
+\[
+\sigma_w=
+\begin{cases}
+-1,&\text{Rear，腕点位于工具反方向}\\
++1,&\text{Front，腕点位于工具正方向}
+\end{cases}
+\]
+
+定义有符号腕点距离：
+
+\[
+s_w
+=
+\sigma_w d_w
+=
+(\mathbf W-\mathbf B)\cdot\mathbf e_\phi
+\]
+
+因此腕点位置统一写为：
+
+\[
+\mathbf W
+=
+\mathbf B+s_w\mathbf e_\phi
+\]
+
+TCP 位置为：
+
+\[
+\mathbf P_{\mathrm{TCP}}
+=
+\mathbf W+\mathbf R(\phi)\mathbf t
+\]
+
+在 TCP、腕点和基座共线，且工具偏移为
+\(\mathbf t=(t,0)\) 时：
+
+\[
+R_{\mathrm{TCP}}=t+\sigma_w d_w
+\]
+
+这意味着 `WristSide` 不只是文本标签，而是明确参与腕点和 TCP
+位置计算的离散侧向变量。解析结果同时输出 `WristSideSign`
+与 `SignedWristDistance`，用于日志、Lab 和测试核验。
+
 数值核验：
 
 | \(\lvert\beta\rvert\) | \(d_w\) | Rear TCP 半径 | Front TCP 半径 |
@@ -78,6 +125,9 @@ d_w=2L\cos\left(\frac{\lvert\beta\rvert}{2}\right)
 - Front 拓扑的 TCP 向内回缩约 34.676 px。
 
 这解释了此前“相同 β 调整却出现相反视觉趋势”的根因。
+
+奇异位置本阶段只作为 \(\sigma_w=0\)、\(s_w=0\) 的预留标记。
+不在本轮继续讨论跨越方式或生产路径约束。
 
 ## 3. Compatibility Override
 
