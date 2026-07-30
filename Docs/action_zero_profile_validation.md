@@ -1,0 +1,183 @@
+# Action Zero Profile 与腕点拓扑保护验证
+
+## 1. 验证结论
+
+本轮已将三个原本容易混淆的参数拆开：
+
+| 参数 | 单一语义 | 当前生产值 |
+|---|---|---|
+| `BendSign` | Joint3 采用哪一侧 IK 折叠分支 | Arm1/Arm2 均为 `-1` |
+| `TargetBendDegrees` | 折弯程度 \(\lvert\beta\rvert\) | Profile 为 \(150^\circ\)，Arm2 兼容覆盖为 \(170^\circ\) |
+| `WristSide` | 腕点沿工具方向位于基座前侧或后侧 | Arm1 `Rear`，Arm2 兼容覆盖为 `Front` |
+
+生产画面和数值保持原状：
+
+| 机械臂 | BendSign | TargetBend | WristSide | 局部姿态 \((J2,J3,J4)\) |
+|---|---:|---:|---|---|
+| Arm1 | -1 | \(150^\circ\) | Rear | \((-105^\circ,-150^\circ,-105^\circ)\) |
+| Arm2 | -1 | \(170^\circ\) | Front | \((85^\circ,-170^\circ,85^\circ)\) |
+
+Arm2 的 `Arm2ActionZeroTcp=(1174.6055,293)` 未改变。Arm1/Arm2 的工位、路径、速度、状态机、基座轴、Radial/Transition/Inline 和 Polar Motion 均未重写。
+
+## 2. 共享 Profile
+
+唯一机械参数源为：
+
+`PRRR_Arm/ActionZero/transfer_action_zero_profile.tres`
+
+源参数：
+
+| 参数 | 值 |
+|---|---:|
+| \(L_1\) | 101 px |
+| \(L_2\) | 101 px |
+| 工具局部偏移 | \((157,0)\) px |
+| ReachEpsilon | 0.5 px |
+| BendSign | -1 |
+| TargetBend | \(150^\circ\) |
+| DefaultWristSide | Rear |
+| LocalToolDirection | \(+X\) |
+| WristSingularityMargin | 0.5 px |
+
+TCP、真实腕点、关节姿态和半径均由 `TransferActionZeroResolver` 派生，不再作为可独立编辑的第二份真值。
+
+真实腕点使用完整向量计算：
+
+\[
+\mathbf W
+=
+\mathbf P_{\mathrm{TCP}}
+-
+\mathbf R(\phi)\mathbf t
+\]
+
+腕点距离为：
+
+\[
+d_w
+=
+\sqrt{L_1^2+L_2^2+2L_1L_2\cos\lvert\beta\rvert}
+\]
+
+当前等长连杆可化为：
+
+\[
+d_w=2L\cos\left(\frac{\lvert\beta\rvert}{2}\right)
+\]
+
+数值核验：
+
+| \(\lvert\beta\rvert\) | \(d_w\) | Rear TCP 半径 | Front TCP 半径 |
+|---:|---:|---:|---:|
+| \(150^\circ\) | 52.281 px | 104.719 px | 209.281 px |
+| \(170^\circ\) | 17.605 px | 139.395 px | 174.605 px |
+
+因此，同样把折弯角从 \(150^\circ\) 增加到 \(170^\circ\)：
+
+- Rear 拓扑的 TCP 反而向外移动约 34.676 px；
+- Front 拓扑的 TCP 向内回缩约 34.676 px。
+
+这解释了此前“相同 β 调整却出现相反视觉趋势”的根因。
+
+## 3. Compatibility Override
+
+Arm2 当前仍使用迁移兼容覆盖：
+
+```text
+Arm2UseCompatibilityTargetBendOverride = true
+Arm2CompatibilityTargetBendDegrees = 170
+Arm2UseCompatibilityWristSideOverride = true
+Arm2CompatibilityWristSide = Front
+```
+
+覆盖只改变 TargetBend 和 WristSide，不复制 \(L_1\)、\(L_2\)、工具偏移或 BendSign。启动日志会输出覆盖状态。Profile 或覆盖参数在运行动画期间发生变化时，控制器会在关节写入前停止，并要求重置场景。
+
+移除覆盖的前提是：
+
+1. 在独立 Lab 中批准两臂共同的 TargetBend 和 WristSide；
+2. 为 Front/Rear 切换选定有设备净空证据的非奇异路径；
+3. 完成设备碰撞包络验证；
+4. 再进入第三阶段生产接入。
+
+## 4. Arm2 腕点拓扑保护
+
+逐样本计算：
+
+\[
+d_w(t)=\left\|\mathbf W(t)-\mathbf B\right\|
+\]
+
+\[
+s_w(t)=
+\left(\mathbf W(t)-\mathbf B\right)\cdot\mathbf e_\phi(t)
+\]
+
+生产 Arm2 路径必须全程满足：
+
+\[
+d_w(t)-\lvert L_1-L_2\rvert >
+\text{WristSingularityMargin}
+\]
+
+且保持 `Front`。以下情况会在路径准备阶段阻断，并在运行时再次防御性检查：
+
+- 进入内奇异区；
+- 进入 `Lateral` 拓扑边界；
+- Front/Rear 符号翻转；
+- Exact IK 失败或发生投影；
+- BendSign 改变；
+- J2/J3/J4 补偿步长超过既有连续性阈值。
+
+错误统一使用：
+
+```text
+[WristTopologyViolation]
+[WristSingularityGuard]
+[ActionZeroProfileMismatch]
+```
+
+并包含路径上下文、TCP、腕点、腕点距离、带符号腕点距离、目标折弯和工具偏移。
+
+## 5. 自动验证结果
+
+环境：
+
+```text
+Godot 4.5 stable Mono
+.NET 8 test project
+NVIDIA GeForce RTX 5090 / Vulkan Forward+
+```
+
+| 验证 | 结果 | 关键证据 |
+|---|---|---|
+| `dotnet build PRRR-Arm.sln --no-restore` | PASS | 0 errors；保留 1 个既有测试程序集类型冲突 warning |
+| xUnit 全量 | PASS | 121/121 |
+| TransferMask 60 FPS | PASS | 完整流程、Pause/Resume、中途 Reset、10 个自动循环 |
+| TransferMask 240 FPS，1 循环 | PASS | 最大关节单步 2.91°，最大基座单步 0.41 px |
+| TransferMask 240 FPS，10 循环 | 既有 watchdog 未通过 | `ContinuousRestart` 阶段达到 120000 帧预算 |
+| Lab headless smoke | PASS | 场景加载、Profile 解析、UI/独立机械臂绑定无错误 |
+| Lab 真实 Vulkan 渲染 | PASS | 五组场景均输出 PNG |
+| TransferMask 真实 Vulkan 渲染 | PASS | 两臂 Action Zero 和 Arm2 合法径向关键帧均输出 PNG |
+
+60 FPS 十循环的最终关键量：
+
+```text
+validatedHomeTransfers = 47
+maxHomeTransferDeltaJ3 = 0.0000 deg
+maxHomeTransferDeltaJ4 = 0.0001 deg
+EB→S03 DeltaJ3 = 0.0000 deg
+EB→S03 DeltaJ4 = 0.0000 deg
+Arm1 Action Zero J3 = -150.00 deg
+Arm2 Action Zero J3 = -170.00 deg
+maxJointStep = 11.54 deg
+maxBaseStep = 1.64 px
+```
+
+240 FPS 十循环失败来自既有“按帧数” watchdog；同一代码在 240 FPS 单循环通过，不能把十循环结果包装成运动学通过，也不能仅凭该结果判定轨迹错误。
+
+## 6. 未扩展的边界
+
+- 非零半径 CW/CCW 腕点绕行只在 Lab 中计算，未接入生产。
+- Lab 的“运动学安全”不等于设备刚体碰撞认证。
+- 未修改 ProceduralTransferDemo、MovingBaseTransferDemo、全局 IK 评分、生产状态机和路径拓扑。
+- Marker 暂时保留为兼容校验参考；Profile 派生值与 Marker 不一致时阻断启动。
