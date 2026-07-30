@@ -40,15 +40,15 @@ CounterClockwiseButton = NodePath("UI/Panel/Layout/PathButtons/CCW")
 
 [node name="Background" type="ColorRect" parent="."]
 z_index = -100
-offset_right = 1600.0
-offset_bottom = 1000.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 mouse_filter = 2
 color = Color(0.055, 0.064, 0.078, 1)
 
 [node name="LabRig" type="Node2D" parent="."]
 
 [node name="Joint2" type="Node2D" parent="LabRig"]
-position = Vector2(900, 535)
+position = Vector2(1040, 575)
 
 [node name="Link1" type="Line2D" parent="LabRig/Joint2"]
 width = 28.0
@@ -101,14 +101,14 @@ layer = 10
 
 [node name="Panel" type="ColorRect" parent="UI"]
 offset_right = 460.0
-offset_bottom = 1000.0
+offset_bottom = 1080.0
 color = Color(0.02, 0.025, 0.032, 0.97)
 
 [node name="Layout" type="VBoxContainer" parent="UI/Panel"]
 offset_left = 18.0
 offset_top = 18.0
 offset_right = 442.0
-offset_bottom = 982.0
+offset_bottom = 1062.0
 theme_override_constants/separation = 1
 
 [node name="Title" type="Label" parent="UI/Panel/Layout"]
@@ -349,7 +349,7 @@ text = "逆时针圆弧"
 [node name="WorldHeader" type="VBoxContainer" parent="UI"]
 offset_left = 500.0
 offset_top = 22.0
-offset_right = 1580.0
+offset_right = 1900.0
 offset_bottom = 90.0
 
 [node name="Title" type="Label" parent="UI/WorldHeader"]
@@ -365,14 +365,14 @@ text = "Scenario"
 [node name="TopologyExplanationPanel" type="ColorRect" parent="UI"]
 offset_left = 500.0
 offset_top = 96.0
-offset_right = 1210.0
+offset_right = 1530.0
 offset_bottom = 210.0
 color = Color(0.09, 0.075, 0.035, 0.94)
 
 [node name="Explanation" type="Label" parent="UI/TopologyExplanationPanel"]
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 694.0
+offset_right = 1014.0
 offset_bottom = 102.0
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 2
@@ -380,24 +380,24 @@ text = "Front / Rear 拓扑解释"
 
 [node name="Legend" type="Label" parent="UI"]
 offset_left = 500.0
-offset_top = 900.0
-offset_right = 1060.0
-offset_bottom = 970.0
+offset_top = 980.0
+offset_right = 1220.0
+offset_bottom = 1050.0
 theme_override_colors/font_color = Color(0.7, 0.75, 0.82, 1)
 text = "绿色 = 真实腕点 W · 紫色 = TCP · 红色 = 奇异边界/非法纯径向路径\n本实验机械臂与 TransferMaskDemo 生产节点完全隔离。"
 
 [node name="ReadoutPanel" type="ColorRect" parent="UI"]
-offset_left = 1240.0
+offset_left = 1560.0
 offset_top = 130.0
-offset_right = 1580.0
-offset_bottom = 970.0
+offset_right = 1900.0
+offset_bottom = 1050.0
 color = Color(0.025, 0.032, 0.043, 0.92)
 
 [node name="ReadoutLayout" type="VBoxContainer" parent="UI/ReadoutPanel"]
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 324.0
-offset_bottom = 824.0
+offset_bottom = 904.0
 theme_override_constants/separation = 12
 
 [node name="PoseTitle" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]

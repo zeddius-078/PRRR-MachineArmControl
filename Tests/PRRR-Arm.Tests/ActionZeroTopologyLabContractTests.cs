@@ -121,6 +121,22 @@ public sealed class ActionZeroTopologyLabContractTests
             controller);
     }
 
+    [Fact]
+    public void LabUsesTheApprovedFullHdCanvasAndRightAlignedReadout()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/ActionZeroTopologyLab/action_zero_topology_lab.tscn"));
+
+        Assert.Contains("offset_right = 1920.0", scene);
+        Assert.Contains("offset_bottom = 1080.0", scene);
+        Assert.Contains("position = Vector2(1040, 575)", scene);
+        Assert.Contains(
+            "[node name=\"ReadoutPanel\" type=\"ColorRect\" parent=\"UI\"]",
+            scene);
+        Assert.Contains("offset_left = 1560.0", scene);
+        Assert.Contains("offset_right = 1900.0", scene);
+    }
+
     private static string RepoPath(string relativePath)
     {
         DirectoryInfo? current = new(AppContext.BaseDirectory);
