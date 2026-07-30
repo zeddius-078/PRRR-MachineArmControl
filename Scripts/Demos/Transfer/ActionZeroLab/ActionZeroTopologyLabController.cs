@@ -31,6 +31,7 @@ public partial class ActionZeroTopologyLabController : Node2D
     [Export] public Label TransitionReadout { get; set; }
     [Export] public Label StatusReadout { get; set; }
     [Export] public Label ModeReadout { get; set; }
+    [Export] public Label TopologyExplanationReadout { get; set; }
     [Export] public Button ApplyButton { get; set; }
     [Export] public Button SaveCandidateButton { get; set; }
     [Export] public Button Front150Button { get; set; }
@@ -48,6 +49,8 @@ public partial class ActionZeroTopologyLabController : Node2D
     [Export] public Color TcpColor { get; set; } = new("8e6cff");
     [Export] public Color SingularityColor { get; set; } = new("ff5a5f");
     [Export] public Color SafePathColor { get; set; } = new("3b9cff");
+    [Export] public Color FrontTopologyWarningColor { get; set; } =
+        new("ffc857");
 
     private TransferActionZeroProfile _workingProfile;
     private TransferActionZeroSolution _solution;
@@ -230,6 +233,10 @@ public partial class ActionZeroTopologyLabController : Node2D
         AddMissing(missing, TransitionReadout, nameof(TransitionReadout));
         AddMissing(missing, StatusReadout, nameof(StatusReadout));
         AddMissing(missing, ModeReadout, nameof(ModeReadout));
+        AddMissing(
+            missing,
+            TopologyExplanationReadout,
+            nameof(TopologyExplanationReadout));
         AddMissing(missing, ApplyButton, nameof(ApplyButton));
         AddMissing(
             missing,
@@ -265,17 +272,17 @@ public partial class ActionZeroTopologyLabController : Node2D
     private void ConfigureInputs()
     {
         BendSignInput.Clear();
-        BendSignInput.AddItem("Negative (-1)", 0);
+        BendSignInput.AddItem("负向折弯 Negative (-1)", 0);
         BendSignInput.SetItemMetadata(0, -1);
-        BendSignInput.AddItem("Positive (+1)", 1);
+        BendSignInput.AddItem("正向折弯 Positive (+1)", 1);
         BendSignInput.SetItemMetadata(1, 1);
 
         WristSideInput.Clear();
-        WristSideInput.AddItem("Rear", 0);
+        WristSideInput.AddItem("Rear（腕点后侧）", 0);
         WristSideInput.SetItemMetadata(
             0,
             (int)TransferActionZeroWristSide.Rear);
-        WristSideInput.AddItem("Front", 1);
+        WristSideInput.AddItem("Front（腕点前侧）", 1);
         WristSideInput.SetItemMetadata(
             1,
             (int)TransferActionZeroWristSide.Front);
@@ -390,16 +397,21 @@ public partial class ActionZeroTopologyLabController : Node2D
                 (float)ToolOffsetXInput.Value,
                 (float)ToolOffsetYInput.Value));
         StatusReadout.Text =
-            "[WristSingularityGuard] BLOCKED — W = B, |β| = 180°, " +
-            "Joint2 direction is not unique.";
+            "[WristSingularityGuard] 已阻断：W = B，|β| = 180°，" +
+            "此时 Joint2 的方向不唯一。";
         StatusReadout.Modulate = SingularityColor;
         PoseReadout.Text =
-            "Singular preview\n" +
-            $"J2 = 0.00°\nJ3 (β) = {sign * 180f:F2}°\n" +
-            $"J4 = {-sign * 180f:F2}°\n" +
-            "Wrist distance = 0 px\nTopology = Singular";
+            "奇异位预览（不可执行）\n" +
+            $"J2 基座回转 = 0.00°\n" +
+            $"J3 折弯角 β = {sign * 180f:F2}°\n" +
+            $"J4 工具补偿 = {-sign * 180f:F2}°\n" +
+            "腕点距离 d_w = 0 px\n拓扑区域 = Singular";
         RefreshTransitionReadout();
-        ModeReadout.Text = "Scenario: singular intercept (not executable)";
+        ModeReadout.Text = "场景：奇异位拦截（不可执行）";
+        TopologyExplanationReadout.Text =
+            "奇异位：真实腕点 W 与基座 B 重合。两段主连杆完全反折，" +
+            "Joint2 失去唯一指向，因此不能把 Front 与 Rear 用纯径向路径直接连起来。";
+        TopologyExplanationReadout.Modulate = SingularityColor;
         QueueRedraw();
     }
 
@@ -457,34 +469,41 @@ public partial class ActionZeroTopologyLabController : Node2D
                 TransferActionZeroTransitionKind.CounterClockwiseWristArc);
 
         PoseReadout.Text =
-            $"J2 = {Mathf.RadToDeg(_solution.LocalJointPose.Theta1):F2}°\n" +
-            $"J3 (β) = {Mathf.RadToDeg(_solution.LocalJointPose.Theta2):F2}°\n" +
-            $"J4 = {Mathf.RadToDeg(_solution.LocalJointPose.Theta3):F2}°\n" +
-            $"Tool angle = {Mathf.RadToDeg(
+            $"J2 基座回转 = {Mathf.RadToDeg(
+                _solution.LocalJointPose.Theta1):F2}°\n" +
+            $"J3 折弯角 β = {Mathf.RadToDeg(
+                _solution.LocalJointPose.Theta2):F2}°\n" +
+            $"J4 工具补偿 = {Mathf.RadToDeg(
+                _solution.LocalJointPose.Theta3):F2}°\n" +
+            $"片叉方向角 = {Mathf.RadToDeg(
                 _solution.LocalJointPose.ToolAngle):F2}°\n" +
-            $"Wrist = {_solution.LocalWrist}\n" +
-            $"TCP = {_solution.LocalTcp}\n" +
-            $"d_w = {_solution.WristDistance:F3} px\n" +
-            $"R_TCP = {_solution.TcpRadius:F3} px\n" +
-            $"BendSign = {_solution.BendSign}\n" +
-            $"WristSide = {_solution.WristSide}";
+            $"真实腕点 W = {_solution.LocalWrist}\n" +
+            $"取放点 TCP = {_solution.LocalTcp}\n" +
+            $"腕点距离 d_w = {_solution.WristDistance:F3} px\n" +
+            $"TCP 半径 R_TCP = {_solution.TcpRadius:F3} px\n" +
+            $"折弯分支 BendSign = {_solution.BendSign}\n" +
+            $"腕点拓扑 WristSide = {_solution.WristSide}";
         TransitionReadout.Text =
-            $"Pure radial: {(radial.IsSafe ? "SAFE" : "BLOCKED")} " +
-            $"(min d_w={radial.MinimumWristDistance:F3}px)\n" +
-            $"CW arc: {(clockwise.IsSafe ? "KINEMATICALLY SAFE" : "BLOCKED")}, " +
-            $"max ΔJ={Mathf.RadToDeg(
-                clockwise.MaximumJointStepRadians):F2}°/sample\n" +
-            $"CCW arc: {(counterClockwise.IsSafe ? "KINEMATICALLY SAFE" : "BLOCKED")}, " +
-            $"max ΔJ={Mathf.RadToDeg(
-                counterClockwise.MaximumJointStepRadians):F2}°/sample\n" +
-            "Arc results do not certify equipment collision clearance.";
+            $"纯径向切换：{(radial.IsSafe ? "可行" : "已阻断")}，" +
+            $"最小 d_w={radial.MinimumWristDistance:F3} px\n" +
+            $"顺时针腕点圆弧：{(
+                clockwise.IsSafe ? "运动学连续" : "已阻断")}，" +
+            $"最大 ΔJ={Mathf.RadToDeg(
+                clockwise.MaximumJointStepRadians):F2}°/采样\n" +
+            $"逆时针腕点圆弧：{(
+                counterClockwise.IsSafe ? "运动学连续" : "已阻断")}，" +
+            $"最大 ΔJ={Mathf.RadToDeg(
+                counterClockwise.MaximumJointStepRadians):F2}°/采样\n" +
+            "注意：圆弧连续不等于已经通过设备碰撞认证。";
         StatusReadout.Text =
-            "Profile resolved with Exact IK. Production configuration is " +
-            "read-only and was not modified.";
+            "Profile 已通过 Exact IK。这里只修改隔离副本，" +
+            "不会回写 TransferMaskDemo 的生产配置。";
         StatusReadout.Modulate = WristColor;
         ModeReadout.Text =
-            $"Scenario: {_solution.WristSide} / " +
-            $"{Mathf.RadToDeg(_solution.TargetBendRadians):F0}°";
+            $"当前场景：{WristSideChinese(_solution.WristSide)} / " +
+            $"折弯程度 {Mathf.RadToDeg(
+                _solution.TargetBendRadians):F0}°";
+        RefreshTopologyExplanation();
         QueueRedraw();
     }
 
@@ -495,12 +514,15 @@ public partial class ActionZeroTopologyLabController : Node2D
                 _workingProfile.ToValue(),
                 _transitionKind);
         TransitionReadout.Text =
-            $"{_transitionKind}: {(result.IsSafe ? "KINEMATICALLY SAFE" : "BLOCKED")}\n" +
-            $"min wrist distance={result.MinimumWristDistance:F3}px\n" +
-            $"max ΔJoint={Mathf.RadToDeg(
-                result.MaximumJointStepRadians):F3}°/sample\n" +
-            $"TCP path={result.TcpPathLength:F3}px\n" +
-            result.Diagnostic;
+            $"{TransitionKindChinese(_transitionKind)}：" +
+            $"{(result.IsSafe ? "运动学连续" : "已阻断")}\n" +
+            $"最小腕点距离 = {result.MinimumWristDistance:F3} px\n" +
+            $"最大单关节步长 = {Mathf.RadToDeg(
+                result.MaximumJointStepRadians):F3}°/采样\n" +
+            $"TCP 路径长度 = {result.TcpPathLength:F3} px\n" +
+            (result.IsSafe
+                ? "仅证明二维运动学连续，尚未完成设备碰撞认证。"
+                : "路径进入腕点奇异区，禁止作为生产运动输入。");
     }
 
     private void SetTransitionKind(
@@ -579,13 +601,57 @@ public partial class ActionZeroTopologyLabController : Node2D
         if (saveError != Error.Ok)
         {
             StatusReadout.Text =
-                $"Failed to save isolated candidate: {saveError}.";
+                $"隔离候选保存失败：{saveError}。";
             StatusReadout.Modulate = SingularityColor;
             return;
         }
 
         StatusReadout.Text =
-            $"Isolated candidate saved to {path}. Production resources remain unchanged.";
+            $"隔离候选已保存到 {path}。生产 Resource 未修改。";
         StatusReadout.Modulate = WristColor;
+    }
+
+    private void RefreshTopologyExplanation()
+    {
+        if (_solution.WristSide == TransferActionZeroWristSide.Front)
+        {
+            TopologyExplanationReadout.Text =
+                "Front（前侧腕点）风险说明：真实腕点 W 位于工具正方向一侧，" +
+                "TCP 半径满足 R_TCP = t + d_w。它不是 Rear 的镜像折回姿态。" +
+                "因此即使 |β| 从 150° 增大到 170°，主连杆仍可能视觉上像“没有折回去”；" +
+                "这是腕点拓扑造成的，不是 β 没有生效。";
+            TopologyExplanationReadout.Modulate =
+                FrontTopologyWarningColor;
+            return;
+        }
+
+        TopologyExplanationReadout.Text =
+            "Rear（后侧腕点）：真实腕点 W 位于工具反方向一侧，" +
+            "TCP 半径满足 R_TCP = t - d_w。主连杆围绕基座向后折回，" +
+            "所以 150° 与 170° 都更符合当前期望的回缩视觉。";
+        TopologyExplanationReadout.Modulate = WristColor;
+    }
+
+    private static string WristSideChinese(
+        TransferActionZeroWristSide side)
+    {
+        return side == TransferActionZeroWristSide.Front
+            ? "Front（腕点前侧）"
+            : "Rear（腕点后侧）";
+    }
+
+    private static string TransitionKindChinese(
+        TransferActionZeroTransitionKind kind)
+    {
+        return kind switch
+        {
+            TransferActionZeroTransitionKind.PureRadial =>
+                "纯径向 Front/Rear 切换",
+            TransferActionZeroTransitionKind.ClockwiseWristArc =>
+                "顺时针非零腕点圆弧",
+            TransferActionZeroTransitionKind.CounterClockwiseWristArc =>
+                "逆时针非零腕点圆弧",
+            _ => kind.ToString()
+        };
     }
 }

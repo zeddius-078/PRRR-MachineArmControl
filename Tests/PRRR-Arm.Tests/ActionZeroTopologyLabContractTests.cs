@@ -61,11 +61,11 @@ public sealed class ActionZeroTopologyLabContractTests
 
         foreach (string preset in new[]
                  {
-                     "Front / 150°",
-                     "Front / 170°",
-                     "Rear / 150°",
-                     "Rear / 170°",
-                     "singular intercept"
+                     "Front（腕点前侧）/ 150°",
+                     "Front（腕点前侧）/ 170°",
+                     "Rear（腕点后侧）/ 150°",
+                     "Rear（腕点后侧）/ 170°",
+                     "Singular（腕点零半径奇异位）"
                  })
         {
             Assert.Contains(preset, scene, StringComparison.OrdinalIgnoreCase);
@@ -79,6 +79,45 @@ public sealed class ActionZeroTopologyLabContractTests
             controller);
         Assert.Contains(
             "TransferActionZeroTransitionKind.CounterClockwiseWristArc",
+            controller);
+    }
+
+    [Fact]
+    public void LabExplainsEveryParameterAndFrontRearDifferenceInChinese()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/ActionZeroTopologyLab/action_zero_topology_lab.tscn"));
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/ActionZeroLab/" +
+            "ActionZeroTopologyLabController.cs"));
+
+        foreach (string explanation in new[]
+                 {
+                     "单位：长度使用 px（场景标定像素），不是英寸",
+                     "折弯程度 TargetBend",
+                     "折弯分支 BendSign",
+                     "腕点拓扑 WristSide",
+                     "第一主连杆 Link 1",
+                     "第二主连杆 Link 2",
+                     "工具偏移 X Tool offset X",
+                     "工具偏移 Y Tool offset Y",
+                     "片叉方向 Tool direction",
+                     "奇异余量 Singularity margin",
+                     "不等于腔室设备的碰撞安全半径"
+                 })
+        {
+            Assert.Contains(explanation, scene);
+        }
+
+        Assert.Contains(
+            "TopologyExplanationReadout = " +
+            "NodePath(\"UI/TopologyExplanationPanel/Explanation\")",
+            scene);
+        Assert.Contains("RefreshTopologyExplanation()", controller);
+        Assert.Contains("R_TCP = t + d_w", controller);
+        Assert.Contains("R_TCP = t - d_w", controller);
+        Assert.Contains(
+            "这是腕点拓扑造成的，不是 β 没有生效",
             controller);
     }
 

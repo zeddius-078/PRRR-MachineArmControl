@@ -29,7 +29,7 @@ Arm1 和 Arm2 的 Action Zero 截图刻意来自同一个稳定初始帧，因�
 | [Rear / 170°](../output/action_zero_lab/rendered/lab_rear_170.png) | \((-95^\circ,-170^\circ,-95^\circ)\)，\(R_{\mathrm{TCP}}=139.395\) px |
 | [Singular 拦截](../output/action_zero_lab/rendered/lab_singular_intercept.png) | \(W=B\)、\(\lvert\beta\rvert=180^\circ\)，Joint2 方向不唯一，明确阻断 |
 
-五张图均为 1280×720 的真实 Vulkan 渲染；生产三张图均为 1600×1000。
+Lab 五张图与生产三张图均为 1600×1000 的真实 Vulkan 渲染。
 
 Lab 图例：
 
