@@ -1,6 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=3 format=3 uid="uid://cmm0q1colhpl7"]
 
-[ext_resource type="Script" path="res://Scripts/Demos/Transfer/ActionZeroLab/ActionZeroTopologyLabController.cs" id="1_controller"]
+[ext_resource type="Script" uid="uid://b8v2c86o3s0nj" path="res://Scripts/Demos/Transfer/ActionZeroLab/ActionZeroTopologyLabController.cs" id="1_controller"]
 [ext_resource type="Resource" path="res://PRRR_Arm/ActionZero/transfer_action_zero_profile.tres" id="2_profile"]
 
 [node name="ActionZeroTopologyLab" type="Node2D" node_paths=PackedStringArray("Joint2", "Joint3", "Joint4", "EndEffector", "Link1Line", "Link2Line", "ToolLine", "BendDegreesInput", "BendSignInput", "WristSideInput", "Link1Input", "Link2Input", "ToolOffsetXInput", "ToolOffsetYInput", "ToolDirectionInput", "SingularityMarginInput", "PoseReadout", "TransitionReadout", "StatusReadout", "ModeReadout", "TopologyExplanationReadout", "ApplyButton", "SaveCandidateButton", "Front150Button", "Front170Button", "Rear150Button", "Rear170Button", "SingularButton", "RadialButton", "ClockwiseButton", "CounterClockwiseButton")]
@@ -51,47 +51,47 @@ color = Color(0.055, 0.064, 0.078, 1)
 position = Vector2(1040, 575)
 
 [node name="Link1" type="Line2D" parent="LabRig/Joint2"]
+points = PackedVector2Array(0, 0, 101, 0)
 width = 28.0
 default_color = Color(0.82, 0.84, 0.87, 1)
+joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
-joint_mode = 2
-points = PackedVector2Array(0, 0, 101, 0)
 
 [node name="Joint3" type="Node2D" parent="LabRig/Joint2"]
 position = Vector2(101, 0)
 
 [node name="Link2" type="Line2D" parent="LabRig/Joint2/Joint3"]
+points = PackedVector2Array(0, 0, 101, 0)
 width = 28.0
 default_color = Color(0.91, 0.92, 0.94, 1)
+joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
-joint_mode = 2
-points = PackedVector2Array(0, 0, 101, 0)
 
 [node name="Joint4" type="Node2D" parent="LabRig/Joint2/Joint3"]
 position = Vector2(101, 0)
 
 [node name="Tool" type="Line2D" parent="LabRig/Joint2/Joint3/Joint4"]
+points = PackedVector2Array(0, 0, 157, 0)
 width = 14.0
 default_color = Color(0.72, 0.75, 0.79, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
-points = PackedVector2Array(0, 0, 157, 0)
 
 [node name="ForkUpper" type="Line2D" parent="LabRig/Joint2/Joint3/Joint4"]
+points = PackedVector2Array(112, -11, 157, -11)
 width = 6.0
 default_color = Color(0.72, 0.75, 0.79, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
-points = PackedVector2Array(112, -11, 157, -11)
 
 [node name="ForkLower" type="Line2D" parent="LabRig/Joint2/Joint3/Joint4"]
+points = PackedVector2Array(112, 11, 157, 11)
 width = 6.0
 default_color = Color(0.72, 0.75, 0.79, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
-points = PackedVector2Array(112, 11, 157, 11)
 
 [node name="EndEffector" type="Node2D" parent="LabRig/Joint2/Joint3/Joint4"]
 position = Vector2(157, 0)
@@ -105,6 +105,7 @@ offset_bottom = 1080.0
 color = Color(0.02, 0.025, 0.032, 0.97)
 
 [node name="Layout" type="VBoxContainer" parent="UI/Panel"]
+layout_mode = 0
 offset_left = 18.0
 offset_top = 18.0
 offset_right = 442.0
@@ -112,123 +113,153 @@ offset_bottom = 1062.0
 theme_override_constants/separation = 1
 
 [node name="Title" type="Label" parent="UI/Panel/Layout"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
 theme_override_font_sizes/font_size = 21
 text = "动作零位拓扑实验室"
 
 [node name="Scope" type="Label" parent="UI/Panel/Layout"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.62, 0.7, 1)
 text = "独立机械臂 · 不回写生产 TransferMaskDemo"
 
 [node name="UnitNote" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.72, 0.95, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "单位：长度使用 px（场景标定像素），不是英寸；角度使用 °。"
+autowrap_mode = 2
 
 [node name="Separator" type="HSeparator" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="BendRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/BendRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "折弯程度 TargetBend |β|"
 
 [node name="BendDegrees" type="SpinBox" parent="UI/Panel/Layout/BendRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = 1.0
 max_value = 179.0
 step = 0.1
+value = 1.0
 suffix = "°"
 
 [node name="BendHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "Joint3 的包裹角绝对值。越接近 180°，两段主连杆越反折；它不决定腕点在前侧还是后侧。"
+autowrap_mode = 2
 
 [node name="BendSignRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/BendSignRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "折弯分支 BendSign"
 
 [node name="BendSign" type="OptionButton" parent="UI/Panel/Layout/BendSignRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 
 [node name="BendSignHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "选择肘部 IK 解支的正负方向。它只镜像折弯方向，不会自动把 Front 变成 Rear。"
+autowrap_mode = 2
 
 [node name="WristSideRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/WristSideRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "腕点拓扑 WristSide"
 
 [node name="WristSide" type="OptionButton" parent="UI/Panel/Layout/WristSideRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 
 [node name="WristSideHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.7, 0.34, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "Rear：腕点在工具反方向，视觉上向后折回。Front：腕点在工具正方向，不是 Rear 的镜像折叠；当前异常视觉主要由此参数造成。"
+autowrap_mode = 2
 
 [node name="Link1Row" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/Link1Row"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "第一主连杆 Link 1"
 
 [node name="Link1" type="SpinBox" parent="UI/Panel/Layout/Link1Row"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = 1.0
 max_value = 500.0
 step = 0.1
+value = 1.0
 suffix = " px"
 
 [node name="Link1Help" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "Joint2 基座轴心到 Joint3 肘关节轴心的中心线长度。"
+autowrap_mode = 2
 
 [node name="Link2Row" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/Link2Row"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "第二主连杆 Link 2"
 
 [node name="Link2" type="SpinBox" parent="UI/Panel/Layout/Link2Row"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = 1.0
 max_value = 500.0
 step = 0.1
+value = 1.0
 suffix = " px"
 
 [node name="Link2Help" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "Joint3 肘关节到 Joint4 腕关节轴心的中心线长度。"
+autowrap_mode = 2
 
 [node name="ToolXRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/ToolXRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "工具偏移 X Tool offset X"
 
 [node name="ToolX" type="SpinBox" parent="UI/Panel/Layout/ToolXRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = -500.0
 max_value = 500.0
 step = 0.1
@@ -236,19 +267,23 @@ suffix = " px"
 
 [node name="ToolXHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "Joint4 到 TCP 的工具局部 X 偏移。当前 157 px，直接参与 R_TCP = t ± d_w。"
+autowrap_mode = 2
 
 [node name="ToolYRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/ToolYRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "工具偏移 Y Tool offset Y"
 
 [node name="ToolY" type="SpinBox" parent="UI/Panel/Layout/ToolYRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = -500.0
 max_value = 500.0
 step = 0.1
@@ -256,19 +291,23 @@ suffix = " px"
 
 [node name="ToolYHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "Joint4 到 TCP 的工具局部侧向偏移。非零时腕点、TCP、基座不再共线，不能直接使用 t ± d_w 简式。"
+autowrap_mode = 2
 
 [node name="DirectionRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/DirectionRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "片叉方向 Tool direction"
 
 [node name="Direction" type="SpinBox" parent="UI/Panel/Layout/DirectionRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = -180.0
 max_value = 180.0
 step = 0.1
@@ -276,74 +315,94 @@ suffix = "°"
 
 [node name="DirectionHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "片叉/TCP 局部 +X 的目标方向。J4 会补偿 J2、J3，使片叉保持该方向。"
+autowrap_mode = 2
 
 [node name="MarginRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Panel/Layout/MarginRow"]
 custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 text = "奇异余量 Singularity margin"
 
 [node name="Margin" type="SpinBox" parent="UI/Panel/Layout/MarginRow"]
 custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
 min_value = 0.001
 max_value = 50.0
 step = 0.1
+value = 0.001
 suffix = " px"
 
 [node name="MarginHelp" type="Label" parent="UI/Panel/Layout"]
 custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.61, 0.69, 1)
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 2
 text = "真实腕点到内可达边界的最小数值余量。它用于阻断奇异位，不等于腔室设备的碰撞安全半径。"
+autowrap_mode = 2
 
 [node name="Apply" type="Button" parent="UI/Panel/Layout"]
+layout_mode = 2
 text = "应用隔离参数（不改生产场景）"
 
 [node name="SaveCandidate" type="Button" parent="UI/Panel/Layout"]
+layout_mode = 2
 text = "保存候选到 user://（仅实验数据）"
 
 [node name="PresetLabel" type="Label" parent="UI/Panel/Layout"]
+layout_mode = 2
 text = "拓扑对比预设"
 
 [node name="PresetGrid" type="GridContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 columns = 2
 
 [node name="Front150" type="Button" parent="UI/Panel/Layout/PresetGrid"]
 custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
 text = "Front（腕点前侧）/ 150°"
 
 [node name="Front170" type="Button" parent="UI/Panel/Layout/PresetGrid"]
 custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
 text = "Front（腕点前侧）/ 170°"
 
 [node name="Rear150" type="Button" parent="UI/Panel/Layout/PresetGrid"]
 custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
 text = "Rear（腕点后侧）/ 150°"
 
 [node name="Rear170" type="Button" parent="UI/Panel/Layout/PresetGrid"]
 custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
 text = "Rear（腕点后侧）/ 170°"
 
 [node name="Singular" type="Button" parent="UI/Panel/Layout"]
+layout_mode = 2
 text = "显示 Singular（腕点零半径奇异位）拦截"
 
 [node name="PathLabel" type="Label" parent="UI/Panel/Layout"]
+layout_mode = 2
 text = "拓扑切换诊断路径"
 
 [node name="PathButtons" type="HBoxContainer" parent="UI/Panel/Layout"]
+layout_mode = 2
 
 [node name="Radial" type="Button" parent="UI/Panel/Layout/PathButtons"]
+layout_mode = 2
 text = "纯径向"
 
 [node name="CW" type="Button" parent="UI/Panel/Layout/PathButtons"]
+layout_mode = 2
 text = "顺时针圆弧"
 
 [node name="CCW" type="Button" parent="UI/Panel/Layout/PathButtons"]
+layout_mode = 2
 text = "逆时针圆弧"
 
 [node name="WorldHeader" type="VBoxContainer" parent="UI"]
@@ -353,11 +412,13 @@ offset_right = 1900.0
 offset_bottom = 90.0
 
 [node name="Title" type="Label" parent="UI/WorldHeader"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 24
 text = "折弯分支 BendSign ≠ 折弯程度 TargetBend ≠ 腕点拓扑 WristSide"
 
 [node name="Mode" type="Label" parent="UI/WorldHeader"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.82, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "Scenario"
@@ -370,13 +431,14 @@ offset_bottom = 210.0
 color = Color(0.09, 0.075, 0.035, 0.94)
 
 [node name="Explanation" type="Label" parent="UI/TopologyExplanationPanel"]
+layout_mode = 0
 offset_left = 16.0
 offset_top = 12.0
 offset_right = 1014.0
 offset_bottom = 102.0
 theme_override_font_sizes/font_size = 15
-autowrap_mode = 2
 text = "Front / Rear 拓扑解释"
+autowrap_mode = 2
 
 [node name="Legend" type="Label" parent="UI"]
 offset_left = 500.0
@@ -384,7 +446,8 @@ offset_top = 980.0
 offset_right = 1220.0
 offset_bottom = 1050.0
 theme_override_colors/font_color = Color(0.7, 0.75, 0.82, 1)
-text = "绿色 = 真实腕点 W · 紫色 = TCP · 红色 = 奇异边界/非法纯径向路径\n本实验机械臂与 TransferMaskDemo 生产节点完全隔离。"
+text = "绿色 = 真实腕点 W · 紫色 = TCP · 红色 = 奇异边界/非法纯径向路径
+本实验机械臂与 TransferMaskDemo 生产节点完全隔离。"
 
 [node name="ReadoutPanel" type="ColorRect" parent="UI"]
 offset_left = 1560.0
@@ -394,6 +457,7 @@ offset_bottom = 1050.0
 color = Color(0.025, 0.032, 0.043, 0.92)
 
 [node name="ReadoutLayout" type="VBoxContainer" parent="UI/ReadoutPanel"]
+layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 324.0
@@ -401,28 +465,35 @@ offset_bottom = 904.0
 theme_override_constants/separation = 12
 
 [node name="PoseTitle" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "局部动作零位派生结果"
 
 [node name="Pose" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.89, 0.94, 1)
 text = "Pose"
 
 [node name="Separator1" type="HSeparator" parent="UI/ReadoutPanel/ReadoutLayout"]
+layout_mode = 2
 
 [node name="TransitionTitle" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Front / Rear 拓扑切换"
 
 [node name="Transition" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
 custom_minimum_size = Vector2(0, 220)
-autowrap_mode = 2
+layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.8, 0.87, 1)
 text = "Transition"
+autowrap_mode = 2
 
 [node name="Separator2" type="HSeparator" parent="UI/ReadoutPanel/ReadoutLayout"]
+layout_mode = 2
 
 [node name="Status" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
 custom_minimum_size = Vector2(0, 140)
-autowrap_mode = 2
+layout_mode = 2
 text = "Status"
+autowrap_mode = 2
