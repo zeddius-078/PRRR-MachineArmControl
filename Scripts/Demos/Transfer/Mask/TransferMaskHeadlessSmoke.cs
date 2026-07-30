@@ -634,16 +634,33 @@ public partial class TransferMaskHeadlessSmoke : Node
             return false;
         }
 
-        int sign = physicalBend < 0f ? -1 : 1;
-        if (sign != _controller.Arm2ActionZeroBendSign ||
-            Mathf.Abs(_arm2ActionZeroBendDegrees) + 0.01f <
-            _controller.Arm2MinimumActionZeroBendDegrees)
+        PlanarArmGeometry geometry = new(
+            _controller.Link1Length,
+            _controller.Link2Length,
+            _controller.Arm2EndEffector.Position +
+            _controller.PickupLocalOffset,
+            _controller.ReachEpsilon);
+        Vector2 radial = tcp - _controller.Arm2BaseOrigin.GlobalPosition;
+        if (!TransferActionZeroConstraint.TryValidate(
+                geometry,
+                _controller.Arm2BaseOrigin.GlobalPosition,
+                tcp,
+                radial,
+                physicalBend,
+                _controller.Arm2ActionZeroBendSign,
+                Mathf.DegToRad(
+                    _controller.Arm2ActionZeroTargetBendDegrees),
+                Mathf.DegToRad(
+                    _controller.ActionZeroBendToleranceDegrees),
+                _controller.Arm2ActionZeroExpectedWristSide,
+                Mathf.Max(_controller.ReachEpsilon, 0f),
+                Mathf.Max(_controller.PathResidualTolerance, 0.001f),
+                out _,
+                out string constraintError))
         {
             error =
-                $"Arm2 waiting pose has insufficient reverse fold: " +
-                $"Joint3={_arm2ActionZeroBendDegrees:F2}deg, " +
-                $"requiredSign={_controller.Arm2ActionZeroBendSign}, " +
-                $"minimum={_controller.Arm2MinimumActionZeroBendDegrees:F2}deg.";
+                $"Arm2 waiting pose violates its action-zero constraint: " +
+                constraintError;
             return false;
         }
 
@@ -762,16 +779,34 @@ public partial class TransferMaskHeadlessSmoke : Node
         float bend = PlanarArmKinematics.WrapAngle(
             _controller.Arm1Joint3.Rotation);
         _arm1ActionZeroBendDegrees = Mathf.RadToDeg(bend);
-        if (PlanarArmKinematics.PhysicalBendSign(bend) !=
-            _controller.Arm1ActionZeroBendSign ||
-            Mathf.RadToDeg(Mathf.Abs(bend)) + 0.1f <
-            _controller.Arm1MinimumActionZeroBendDegrees)
+        PlanarArmGeometry geometry = new(
+            _controller.Link1Length,
+            _controller.Link2Length,
+            _controller.Arm1EndEffector.Position +
+            _controller.PickupLocalOffset,
+            _controller.ReachEpsilon);
+        Vector2 toolDirection =
+            Vector2.FromAngle(_controller.Arm1EndEffector.GlobalRotation);
+        if (!TransferActionZeroConstraint.TryValidate(
+                geometry,
+                _controller.Arm1BaseOrigin.GlobalPosition,
+                tcp,
+                toolDirection,
+                bend,
+                _controller.Arm1ActionZeroBendSign,
+                Mathf.DegToRad(
+                    _controller.Arm1ActionZeroTargetBendDegrees),
+                Mathf.DegToRad(
+                    _controller.ActionZeroBendToleranceDegrees),
+                _controller.Arm1ActionZeroExpectedWristSide,
+                Mathf.Max(_controller.ReachEpsilon, 0f),
+                Mathf.Max(_controller.PathResidualTolerance, 0.001f),
+                out _,
+                out string constraintError))
         {
             error =
-                $"Arm1 idle action zero at {stationId} has invalid fold: " +
-                $"beta={Mathf.RadToDeg(bend):F3}deg, " +
-                $"requiredSign={_controller.Arm1ActionZeroBendSign}, " +
-                $"minimum={_controller.Arm1MinimumActionZeroBendDegrees:F3}deg.";
+                $"Arm1 idle action zero at {stationId} is invalid: " +
+                constraintError;
             return false;
         }
 

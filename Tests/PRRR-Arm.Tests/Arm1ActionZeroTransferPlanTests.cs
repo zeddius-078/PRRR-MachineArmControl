@@ -4,9 +4,9 @@ using Xunit;
 public sealed class Arm1ActionZeroTransferPlanTests
 {
     private static readonly PlanarJointPose Canonical = new(
-        Mathf.DegToRad(-92.5f),
-        Mathf.DegToRad(-175f),
-        Mathf.DegToRad(-92.5f));
+        Mathf.DegToRad(-95f),
+        Mathf.DegToRad(-170f),
+        Mathf.DegToRad(-95f));
 
     [Fact]
     public void ConstrainedPlanKeepsJoint3AndJoint4Fixed()

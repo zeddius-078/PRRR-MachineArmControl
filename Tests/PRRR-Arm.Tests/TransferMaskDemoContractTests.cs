@@ -282,7 +282,41 @@ public sealed class TransferMaskDemoContractTests
     }
 
     [Fact]
-    public void SceneUsesArm1RetractionAndArm2ChamberRetractionCalibration()
+    public void CentralJointCapIsHiddenWithoutRemovingStructuralJointMarkers()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+
+        foreach (string arm in new[] { "Arm1", "Arm2" })
+        {
+            string armAssembly =
+                $"Equipment/{arm}/BasePlate/ArmAssembly";
+            Assert.Contains(
+                "visible = false",
+                AnyNodeBlock(
+                    scene,
+                    "Joint2Sprite",
+                    $"{armAssembly}/Joint2"));
+            Assert.DoesNotContain(
+                "visible = false",
+                AnyNodeBlock(scene, "ArmAssemblySprite", armAssembly));
+            Assert.DoesNotContain(
+                "visible = false",
+                AnyNodeBlock(
+                    scene,
+                    "Joint3Sprite",
+                    $"{armAssembly}/Joint2/Joint3"));
+            Assert.DoesNotContain(
+                "visible = false",
+                AnyNodeBlock(
+                    scene,
+                    "Joint4Sprite",
+                    $"{armAssembly}/Joint2/Joint3/Joint4"));
+        }
+    }
+
+    [Fact]
+    public void ScenePreservesArm1RetractionWhileArm2UsesExplicitWristTopology()
     {
         string scene = File.ReadAllText(RepoPath(
             "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
@@ -290,8 +324,12 @@ public sealed class TransferMaskDemoContractTests
             "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
 
         string root = RootNodeBlock(scene, "TransferMaskDemo");
-        Assert.Contains("Arm1MinimumActionZeroBendDegrees = 150.0", root);
-        Assert.Contains("Arm2MinimumActionZeroBendDegrees = 169.9", root);
+        Assert.Contains("Arm1ActionZeroTargetBendDegrees = 150.0", root);
+        Assert.Contains("Arm1ActionZeroExpectedWristSide = -1", root);
+        Assert.Contains("Arm2ActionZeroTargetBendDegrees = 170.0", root);
+        Assert.Contains("Arm2ActionZeroExpectedWristSide = 1", root);
+        Assert.Contains("ActionZeroBendToleranceDegrees = 0.1", root);
+        Assert.DoesNotContain("MinimumActionZeroBendDegrees", root);
         Assert.Contains(
             "Arm2ActionZeroTcp = NodePath(\"Calibration/Arm2ActionZeroTcp\")",
             root);
@@ -323,6 +361,12 @@ public sealed class TransferMaskDemoContractTests
 
         Assert.InRange(arm1Bend, 149.99d, 150.01d);
         Assert.InRange(arm2Bend, 169.99d, 170.01d);
+        Assert.True(
+            arm1Base.DistanceTo(arm1ActionZero) - toolOffset < 0d,
+            "Arm1 action-zero wrist must remain behind its tool direction.");
+        Assert.True(
+            arm2Base.DistanceTo(arm2ActionZero) - toolOffset > 0d,
+            "Arm2 action-zero wrist must remain ahead of the chamber base.");
         AssertClose(arm1ActionZero, new Vector2Value(1087.7186d, 724d));
         AssertClose(arm1Direction, new Vector2Value(1107.7186d, 724d));
         AssertClose(arm2ActionZero, new Vector2Value(1174.6055d, 293d));

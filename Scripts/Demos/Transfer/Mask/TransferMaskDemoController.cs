@@ -35,7 +35,10 @@ public partial class TransferMaskDemoController : Node2D
     [Export(PropertyHint.Range, "-1,1,2")]
     public int Arm1ActionZeroBendSign { get; set; } = -1;
     [Export(PropertyHint.Range, "90,175,0.1")]
-    public float Arm1MinimumActionZeroBendDegrees { get; set; } = 175f;
+    public float Arm1ActionZeroTargetBendDegrees { get; set; } = 150f;
+    [Export]
+    public TransferActionZeroWristSide Arm1ActionZeroExpectedWristSide { get; set; } =
+        TransferActionZeroWristSide.BehindToolDirection;
     [Export(PropertyHint.Range, "0.01,2,0.01")]
     public float Arm1ActionZeroJointToleranceDegrees { get; set; } = 0.1f;
     [Export] public Arm1HomeTransferMode Arm1HomeTransferMode { get; set; } =
@@ -65,9 +68,16 @@ public partial class TransferMaskDemoController : Node2D
     [Export(PropertyHint.Range, "-1,1,2")]
     public int Arm2ActionZeroBendSign { get; set; } = -1;
     [Export(PropertyHint.Range, "90,179,0.1")]
-    public float Arm2MinimumActionZeroBendDegrees { get; set; } = 174.9f;
+    public float Arm2ActionZeroTargetBendDegrees { get; set; } = 170f;
+    [Export]
+    public TransferActionZeroWristSide Arm2ActionZeroExpectedWristSide { get; set; } =
+        TransferActionZeroWristSide.AheadOfToolDirection;
     [Export(PropertyHint.Range, "0.001,5,0.001")]
     public float Arm2PolarInterlockTolerance { get; set; } = 0.05f;
+
+    [ExportGroup("Shared action zero constraint")]
+    [Export(PropertyHint.Range, "0.01,2,0.01")]
+    public float ActionZeroBendToleranceDegrees { get; set; } = 0.1f;
 
     [ExportGroup("Scene data")]
     [Export] public Node StationsRoot { get; set; }
@@ -630,21 +640,29 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        float arm1ActionZeroBend =
-            Mathf.Abs(PlanarArmKinematics.WrapAngle(
-                _arm1CanonicalActionZero.Joints.Theta2));
-        if (PlanarArmKinematics.PhysicalBendSign(
-                _arm1CanonicalActionZero.Joints.Theta2) !=
-            Arm1ActionZeroBendSign ||
-            arm1ActionZeroBend + Mathf.DegToRad(0.01f) <
-            Mathf.DegToRad(Mathf.Max(Arm1MinimumActionZeroBendDegrees, 0f)))
+        PlanarArmGeometry arm1Geometry = new(
+            Link1Length,
+            Link2Length,
+            ToolLocalOffset(_arm1),
+            ReachEpsilon);
+        if (!TransferActionZeroConstraint.TryValidate(
+                arm1Geometry,
+                _arm1BaseAxis.DockA + _arm1.BaseOffsetFromMover,
+                Arm1ActionZeroTcpReference.GlobalPosition,
+                canonicalDirection,
+                _arm1CanonicalActionZero.Joints.Theta2,
+                Arm1ActionZeroBendSign,
+                Mathf.DegToRad(Arm1ActionZeroTargetBendDegrees),
+                Mathf.DegToRad(ActionZeroBendToleranceDegrees),
+                Arm1ActionZeroExpectedWristSide,
+                Mathf.Max(ReachEpsilon, 0f),
+                Mathf.Max(PathResidualTolerance, 0.001f),
+                out TransferActionZeroMetrics arm1ActionZeroMetrics,
+                out string arm1ConstraintError))
         {
             error =
-                $"TransferMaskDemo Arm1 canonical action-zero bend is " +
-                $"{Mathf.RadToDeg(arm1ActionZeroBend):F2}deg with sign " +
-                $"{PlanarArmKinematics.PhysicalBendSign(_arm1CanonicalActionZero.Joints.Theta2)}, " +
-                $"required sign={Arm1ActionZeroBendSign} and magnitude>=" +
-                $"{Arm1MinimumActionZeroBendDegrees:F2}deg.";
+                $"TransferMaskDemo Arm1 canonical action-zero constraint is " +
+                $"invalid: {arm1ConstraintError}";
             return false;
         }
 
@@ -663,7 +681,12 @@ public partial class TransferMaskDemoController : Node2D
                 _arm2.BaseOrigin.GlobalPosition,
                 Arm2ActionZeroTcp.GlobalPosition,
                 arm2Geometry,
-                Mathf.DegToRad(Arm2MinimumActionZeroBendDegrees),
+                Arm2ActionZeroBendSign,
+                Mathf.DegToRad(Arm2ActionZeroTargetBendDegrees),
+                Mathf.DegToRad(ActionZeroBendToleranceDegrees),
+                Arm2ActionZeroExpectedWristSide,
+                Mathf.Max(ReachEpsilon, 0f),
+                Mathf.Max(PathResidualTolerance, 0.001f),
                 out _arm2ActionZeroCalibration,
                 out string arm2ActionZeroError))
         {
@@ -682,8 +705,12 @@ public partial class TransferMaskDemoController : Node2D
                 $"{Mathf.RadToDeg(PlanarArmKinematics.WrapAngle(_arm1ParkB.Joints.Theta2)):F2}deg, " +
                 $"canonical ActionZero beta=" +
                 $"{Mathf.RadToDeg(PlanarArmKinematics.WrapAngle(_arm1CanonicalActionZero.Joints.Theta2)):F2}deg, " +
+                $"Arm1 signed wrist=" +
+                $"{arm1ActionZeroMetrics.SignedWristDistance:F3}px, " +
                 $"Arm2 ActionZero beta=-" +
-                $"{Mathf.RadToDeg(_arm2ActionZeroCalibration.ReverseBendRadians):F2}deg.");
+                $"{Mathf.RadToDeg(_arm2ActionZeroCalibration.ReverseBendRadians):F2}deg, " +
+                $"Arm2 signed wrist=" +
+                $"{_arm2ActionZeroCalibration.SignedWristDistance:F3}px.");
         }
 
         foreach (TransferStationId stationId in Enum.GetValues<TransferStationId>())
@@ -960,7 +987,11 @@ public partial class TransferMaskDemoController : Node2D
                 }
 
                 if (IsArm2ActionZeroSample(motion, sample) &&
-                    !ValidateArm2ActionZeroBend(j3, out string bendError))
+                    !ValidateArm2ActionZeroPose(
+                        motion,
+                        sample,
+                        j3,
+                        out string bendError))
                 {
                     RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
                     error =
@@ -2212,7 +2243,11 @@ public partial class TransferMaskDemoController : Node2D
         }
 
         if (IsArm2ActionZeroSample(motion, sample) &&
-            !ValidateArm2ActionZeroBend(j3, out string bendError))
+            !ValidateArm2ActionZeroPose(
+                motion,
+                sample,
+                j3,
+                out string bendError))
         {
             return StopForArm2MotionError(context, bendError);
         }
@@ -2255,27 +2290,34 @@ public partial class TransferMaskDemoController : Node2D
                Mathf.Max(Arm2PolarInterlockTolerance, 0.001f);
     }
 
-    private bool ValidateArm2ActionZeroBend(float joint3, out string error)
+    private bool ValidateArm2ActionZeroPose(
+        TransferPolarMotionPath motion,
+        TransferPolarMotionSample sample,
+        float joint3,
+        out string error)
     {
-        float physicalBend = Mathf.Wrap(joint3, -Mathf.Pi, Mathf.Pi);
-        float minimumBend = Mathf.DegToRad(
-            Mathf.Max(Arm2MinimumActionZeroBendDegrees, 0f));
-        int physicalSign = physicalBend < 0f ? -1 : 1;
-        if (physicalSign != Arm2ActionZeroBendSign)
+        PlanarArmGeometry geometry = new(
+            Link1Length,
+            Link2Length,
+            ToolLocalOffset(_arm2),
+            ReachEpsilon);
+        if (!TransferActionZeroConstraint.TryValidate(
+                geometry,
+                motion.BaseGlobal,
+                sample.TcpGlobal,
+                sample.ToolDirection,
+                joint3,
+                Arm2ActionZeroBendSign,
+                Mathf.DegToRad(Arm2ActionZeroTargetBendDegrees),
+                Mathf.DegToRad(ActionZeroBendToleranceDegrees),
+                Arm2ActionZeroExpectedWristSide,
+                Mathf.Max(ReachEpsilon, 0f),
+                Mathf.Max(PathResidualTolerance, 0.001f),
+                out _,
+                out string constraintError))
         {
             error =
-                $"Arm2 action-zero Joint3 has the wrong fold branch: " +
-                $"actual={Mathf.RadToDeg(physicalBend):F2}deg, " +
-                $"requiredSign={Arm2ActionZeroBendSign}.";
-            return false;
-        }
-
-        if (Mathf.Abs(physicalBend) + 0.0001f < minimumBend)
-        {
-            error =
-                $"Arm2 action-zero Joint3 reverse bend " +
-                $"{Mathf.RadToDeg(physicalBend):F2}deg is shallower than " +
-                $"{Arm2MinimumActionZeroBendDegrees:F2}deg.";
+                $"Arm2 action-zero constraint failed: {constraintError}";
             return false;
         }
 
@@ -2294,7 +2336,8 @@ public partial class TransferMaskDemoController : Node2D
             $"base={FormatVector(_arm2?.BaseOrigin?.GlobalPosition ?? Vector2.Zero)}, " +
             $"TCP={FormatVector(_arm2 == null ? Vector2.Zero : PickupGlobalPosition(_arm2))}, " +
             $"actionZeroRadius={_arm2ActionZeroCalibration.Radius:F3}, " +
-            $"minimumReverseBend={Arm2MinimumActionZeroBendDegrees:F2}deg. " +
+            $"targetReverseBend={Arm2ActionZeroTargetBendDegrees:F2}deg, " +
+            $"expectedWristSide={Arm2ActionZeroExpectedWristSide}. " +
             detail);
         return false;
     }
@@ -2606,6 +2649,30 @@ public partial class TransferMaskDemoController : Node2D
                 $"action zero within {Arm1ActionZeroJointToleranceDegrees:F3}deg; " +
                 $"expected={FormatJoints(canonicalActionZero)}, " +
                 $"actual={FormatJoints(path.HomeJoints)}.";
+            path = null;
+            return false;
+        }
+
+        Vector2 actionZeroToolDirection =
+            Vector2.FromAngle(path.HomeJoints.ToolAngle);
+        if (!TransferActionZeroConstraint.TryValidate(
+                geometry,
+                baseGlobal,
+                path.HomeGlobal,
+                actionZeroToolDirection,
+                path.HomeJoints.Theta2,
+                Arm1ActionZeroBendSign,
+                Mathf.DegToRad(Arm1ActionZeroTargetBendDegrees),
+                Mathf.DegToRad(ActionZeroBendToleranceDegrees),
+                Arm1ActionZeroExpectedWristSide,
+                Mathf.Max(ReachEpsilon, 0f),
+                Mathf.Max(PathResidualTolerance, 0.001f),
+                out _,
+                out string actionZeroConstraintError))
+        {
+            error =
+                $"Station {station.StationId} Home action-zero constraint is " +
+                $"invalid: {actionZeroConstraintError}";
             path = null;
             return false;
         }

@@ -12,10 +12,6 @@
 
 [node name="ProceduralTransferDemo" type="Node2D" node_paths=PackedStringArray("BaseOrigin", "Joint2", "Joint3", "Joint4", "EndEffector", "Wafer", "StationVisual", "StationSideSlider", "AxisDistanceSlider", "LateralOffsetSlider", "InlineStrokeSlider", "RetractRadiusSlider", "MotionSpeedSlider", "StationSideLabel", "AxisDistanceLabel", "LateralOffsetLabel", "InlineStrokeLabel", "RetractRadiusLabel", "MotionSpeedLabel", "ModeLabel", "PhaseLabel", "RunButton", "CenterLineButton", "PresetButton", "AutoLoopButton", "ResetButton")]
 script = ExtResource("1_controller")
-InlinePlanner = 1
-FallbackToLegacyOnPlannerFailure = true
-DebugDrawInlinePlanner = false
-OptimizedTransitionOrientation = 1
 BaseOrigin = NodePath("PRRRAnimation/BasePlate")
 Joint2 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2")
 Joint3 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3")
@@ -116,7 +112,7 @@ texture = ExtResource("8_wafer")
 [node name="ControlPanel" type="ColorRect" parent="CanvasLayer"]
 offset_right = 360.0
 offset_bottom = 1080.0
-color = Color(0, 0.40943334, 0.46374995, 0.9490196)
+color = Color(0, 0, 0, 0.9490196)
 
 [node name="TitleLabel" type="Label" parent="CanvasLayer/ControlPanel"]
 layout_mode = 0

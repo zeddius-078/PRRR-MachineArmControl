@@ -78,6 +78,12 @@ public enum Arm1HomeTransferMode
     ConstrainedActionZero
 }
 
+public enum TransferActionZeroWristSide
+{
+    BehindToolDirection = -1,
+    AheadOfToolDirection = 1
+}
+
 public readonly record struct TransferRouteStepValue(
     TransferStationId Station,
     TransferArmId ArrivalArm,

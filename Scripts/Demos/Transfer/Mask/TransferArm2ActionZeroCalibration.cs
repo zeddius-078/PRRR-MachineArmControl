@@ -7,25 +7,36 @@ public readonly struct TransferArm2ActionZeroCalibration
     public Vector2 MarkerGlobal { get; }
     public float Radius { get; }
     public float WristRadius { get; }
+    public float SignedWristDistance { get; }
     public float ReverseBendRadians { get; }
+    public TransferActionZeroWristSide WristSide { get; }
 
     private TransferArm2ActionZeroCalibration(
         Vector2 markerGlobal,
         float radius,
         float wristRadius,
-        float reverseBendRadians)
+        float signedWristDistance,
+        float reverseBendRadians,
+        TransferActionZeroWristSide wristSide)
     {
         MarkerGlobal = markerGlobal;
         Radius = radius;
         WristRadius = wristRadius;
+        SignedWristDistance = signedWristDistance;
         ReverseBendRadians = reverseBendRadians;
+        WristSide = wristSide;
     }
 
     public static bool TryCreate(
         Vector2 baseGlobal,
         Vector2 actionZeroMarkerGlobal,
         PlanarArmGeometry geometry,
-        float minimumReverseBendRadians,
+        int expectedBendSign,
+        float targetReverseBendRadians,
+        float bendToleranceRadians,
+        TransferActionZeroWristSide expectedWristSide,
+        float wristSideMargin,
+        float radialTolerance,
         out TransferArm2ActionZeroCalibration calibration,
         out string error)
     {
@@ -33,16 +44,19 @@ public readonly struct TransferArm2ActionZeroCalibration
         if (!geometry.IsValid ||
             !IsFinite(baseGlobal) ||
             !IsFinite(actionZeroMarkerGlobal) ||
-            !float.IsFinite(minimumReverseBendRadians))
+            !float.IsFinite(targetReverseBendRadians) ||
+            !float.IsFinite(bendToleranceRadians) ||
+            !float.IsFinite(wristSideMargin) ||
+            !float.IsFinite(radialTolerance))
         {
             error = "Arm2 action-zero calibration contains invalid or non-finite data.";
             return false;
         }
 
-        if (minimumReverseBendRadians < 0f ||
-            minimumReverseBendRadians >= Mathf.Pi)
+        if (targetReverseBendRadians <= 0f ||
+            targetReverseBendRadians >= Mathf.Pi)
         {
-            error = "Arm2 minimum reverse-bend angle must be in [0, 180) degrees.";
+            error = "Arm2 target reverse-bend angle must be in (0, 180) degrees.";
             return false;
         }
 
@@ -54,48 +68,43 @@ public readonly struct TransferArm2ActionZeroCalibration
             return false;
         }
 
-        float toolAngle = radial.Angle();
-        Vector2 wristGlobal =
-            actionZeroMarkerGlobal -
-            geometry.ToolLocalOffset.Rotated(toolAngle);
-        float wristRadius = wristGlobal.DistanceTo(baseGlobal);
-        if (wristRadius < geometry.MinWristReach ||
-            wristRadius > geometry.MaxWristReach)
+        if (!TransferActionZeroConstraint.TryValidate(
+                geometry,
+                baseGlobal,
+                actionZeroMarkerGlobal,
+                radial,
+                expectedBendSign * targetReverseBendRadians,
+                expectedBendSign,
+                targetReverseBendRadians,
+                bendToleranceRadians,
+                expectedWristSide,
+                wristSideMargin,
+                radialTolerance,
+                out TransferActionZeroMetrics metrics,
+                out string constraintError))
         {
             error =
-                $"Arm2 action-zero wrist radius {wristRadius:F3} is outside the " +
-                $"reachable interval [{geometry.MinWristReach:F3}, " +
+                $"Arm2 action-zero constraint failed: {constraintError}";
+            return false;
+        }
+
+        if (metrics.WristRadius < geometry.MinWristReach ||
+            metrics.WristRadius > geometry.MaxWristReach)
+        {
+            error =
+                $"Arm2 action-zero wrist radius {metrics.WristRadius:F3} is outside " +
+                $"the reachable interval [{geometry.MinWristReach:F3}, " +
                 $"{geometry.MaxWristReach:F3}].";
-            return false;
-        }
-
-        float cosBend =
-            (wristRadius * wristRadius -
-             geometry.Link1Length * geometry.Link1Length -
-             geometry.Link2Length * geometry.Link2Length) /
-            (2f * geometry.Link1Length * geometry.Link2Length);
-        float bend = Mathf.Acos(Mathf.Clamp(cosBend, -1f, 1f));
-        if (!float.IsFinite(bend))
-        {
-            error = "Arm2 action-zero reverse-bend calculation is not finite.";
-            return false;
-        }
-
-        if (bend + GeometryEpsilon < minimumReverseBendRadians)
-        {
-            error =
-                $"Arm2 action-zero reverse bend {Mathf.RadToDeg(bend):F2} degrees " +
-                $"is below the configured minimum " +
-                $"{Mathf.RadToDeg(minimumReverseBendRadians):F2} degrees; " +
-                $"TCP radius={radius:F3}, wrist radius={wristRadius:F3}.";
             return false;
         }
 
         calibration = new TransferArm2ActionZeroCalibration(
             actionZeroMarkerGlobal,
             radius,
-            wristRadius,
-            bend);
+            metrics.WristRadius,
+            metrics.SignedWristDistance,
+            metrics.GeometricBendRadians,
+            expectedWristSide);
         error = string.Empty;
         return true;
     }

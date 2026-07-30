@@ -93,14 +93,17 @@ Arm1ParkDirectionB = NodePath("Calibration/Arm1ParkPoseB/ToolDirection")
 Arm1ParkBendSign = -1
 Arm1ActionZeroTcpReference = NodePath("Calibration/Arm1ActionZeroReference/Tcp")
 Arm1ActionZeroDirectionReference = NodePath("Calibration/Arm1ActionZeroReference/ToolDirection")
-Arm1MinimumActionZeroBendDegrees = 150.0
+Arm1ActionZeroTargetBendDegrees = 150.0
+Arm1ActionZeroExpectedWristSide = -1
 Arm2BaseOrigin = NodePath("Equipment/Arm2/BasePlate")
 Arm2Joint2 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2")
 Arm2Joint3 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3")
 Arm2Joint4 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
 Arm2EndEffector = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 Arm2ActionZeroTcp = NodePath("Calibration/Arm2ActionZeroTcp")
-Arm2MinimumActionZeroBendDegrees = 169.9
+Arm2ActionZeroTargetBendDegrees = 170.0
+Arm2ActionZeroExpectedWristSide = 1
+ActionZeroBendToleranceDegrees = 0.1
 StationsRoot = NodePath("Stations")
 PathsRoot = NodePath("TransferPaths")
 Arm2AllowedMotionArea = NodePath("Arm2AllowedMotionArea")
@@ -209,6 +212,7 @@ texture = ExtResource("19_joint")
 [node name="Joint2" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly"]
 
 [node name="Joint2Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2"]
+visible = false
 z_index = 8
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("19_joint")
@@ -273,6 +277,7 @@ texture = ExtResource("19_joint")
 [node name="Joint2" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly"]
 
 [node name="Joint2Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2"]
+visible = false
 z_index = 8
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("19_joint")
@@ -716,7 +721,7 @@ texture = ExtResource("17_mask")
 offset_right = 360.0
 offset_bottom = 1000.0
 theme = ExtResource("6_theme")
-color = Color(0, 0.409433, 0.46375, 0.94902)
+color = Color(0, 0, 0, 0.9490196)
 script = ExtResource("4_panel")
 Controller = NodePath("../..")
 RouteSelector = NodePath("Margin/Layout/RouteSelector")
