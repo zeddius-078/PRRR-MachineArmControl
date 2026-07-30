@@ -125,11 +125,19 @@ public partial class TransferMaskDemoController : Node2D
         Mathf.RadToDeg(_arm1ActionZeroSolution.TargetBendRadians);
     public TransferActionZeroWristSide Arm1ActionZeroExpectedWristSide =>
         _arm1ActionZeroSolution.WristSide;
+    public int Arm1ActionZeroWristSideSign =>
+        _arm1ActionZeroSolution.WristSideSign;
+    public float Arm1ActionZeroSignedWristDistance =>
+        _arm1ActionZeroSolution.SignedWristDistance;
     public int Arm2ActionZeroBendSign => _arm2ActionZeroSolution.BendSign;
     public float Arm2ActionZeroTargetBendDegrees =>
         Mathf.RadToDeg(_arm2ActionZeroSolution.TargetBendRadians);
     public TransferActionZeroWristSide Arm2ActionZeroExpectedWristSide =>
         _arm2ActionZeroSolution.WristSide;
+    public int Arm2ActionZeroWristSideSign =>
+        _arm2ActionZeroSolution.WristSideSign;
+    public float Arm2ActionZeroSignedWristDistance =>
+        _arm2ActionZeroSolution.SignedWristDistance;
 
     private sealed class RobotRig
     {
@@ -675,7 +683,10 @@ public partial class TransferMaskDemoController : Node2D
             $"(profile={ActionZeroProfile.TargetBendDegrees:F2}deg), " +
             $"wristSideOverride={Arm2UseCompatibilityWristSideOverride}, " +
             $"wristSide={Arm2ActionZeroExpectedWristSide} " +
-            $"(profile={ActionZeroProfile.DefaultWristSide}).");
+            $"(profile={ActionZeroProfile.DefaultWristSide}), " +
+            $"sigmaW={Arm2ActionZeroWristSideSign:+0;-0;0}, " +
+            $"signedWristDistance=" +
+            $"{Arm2ActionZeroSignedWristDistance:+0.000;-0.000;0.000}px.");
 
         bool arm1GeometryValid = ValidateRigGeometryAgainstProfile(
             _arm1,
@@ -2529,24 +2540,10 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        if (!TransferWristTopologyGuard.TryRequireSide(
-                metrics,
-                _arm2ActionZeroSolution.WristSide,
-                out string sideError))
-        {
-            error =
-                $"{sideError} context={context}, " +
-                $"TCP={FormatVector(metrics.TcpGlobal)}, " +
-                $"wrist={FormatVector(metrics.WristGlobal)}, " +
-                $"wristDistance={metrics.WristDistance:F4}, " +
-                $"signedWristSide={metrics.SignedWristDistance:F4}, " +
-                $"expected={_arm2ActionZeroSolution.WristSide}, " +
-                $"targetBend={Arm2ActionZeroTargetBendDegrees:F3}deg, " +
-                $"toolOffset={FormatVector(
-                    _arm2ActionZeroSolution.Geometry.ToolLocalOffset)}.";
-            return false;
-        }
-
+        // Wrist side is a measured mathematical state, not a path switch.
+        // Singular/Lateral regions are published as markers. Exact IK,
+        // chamber bounds, branch continuity and polar interlocks remain the
+        // execution constraints.
         error = string.Empty;
         return true;
     }
@@ -3404,8 +3401,67 @@ public partial class TransferMaskDemoController : Node2D
             _paused,
             canRun,
             ContinuousEnabled,
+            BuildWristSideSnapshot(
+                _arm1,
+                _arm1ActionZeroSolution),
+            BuildWristSideSnapshot(
+                _arm2,
+                _arm2ActionZeroSolution),
             _diagnostic);
         ProgressChanged?.Invoke(snapshot);
+    }
+
+    private TransferWristSideSnapshot BuildWristSideSnapshot(
+        RobotRig rig,
+        TransferActionZeroSolution actionZero)
+    {
+        if (rig?.BaseOrigin == null ||
+            rig.EndEffector == null ||
+            !actionZero.Geometry.IsValid)
+        {
+            return new TransferWristSideSnapshot(
+                rig?.Id ?? TransferArmId.None,
+                false,
+                TransferWristTopologyRegion.Lateral,
+                0,
+                float.NaN,
+                float.NaN);
+        }
+
+        Vector2 toolDirection =
+            AngleToVector(rig.EndEffector.GlobalRotation);
+        if (!TransferWristTopologyGuard.TryEvaluate(
+                actionZero.Geometry,
+                rig.BaseOrigin.GlobalPosition,
+                PickupGlobalPosition(rig),
+                toolDirection,
+                actionZero.WristSingularityMargin,
+                Mathf.Max(actionZero.WristSingularityMargin, 0.001f),
+                out TransferWristTopologyMetrics metrics,
+                out _))
+        {
+            return new TransferWristSideSnapshot(
+                rig.Id,
+                false,
+                TransferWristTopologyRegion.Lateral,
+                0,
+                float.NaN,
+                float.NaN);
+        }
+
+        int sideSign = metrics.Region switch
+        {
+            TransferWristTopologyRegion.Rear => -1,
+            TransferWristTopologyRegion.Front => 1,
+            _ => 0
+        };
+        return new TransferWristSideSnapshot(
+            rig.Id,
+            true,
+            metrics.Region,
+            sideSign,
+            metrics.WristDistance,
+            metrics.SignedWristDistance);
     }
 
     private void ReportError(string message)

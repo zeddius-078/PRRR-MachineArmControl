@@ -129,6 +129,22 @@ R_{\mathrm{TCP}}=t+\sigma_w d_w
 奇异位置本阶段只作为 \(\sigma_w=0\)、\(s_w=0\) 的预留标记。
 不在本轮继续讨论跨越方式或生产路径约束。
 
+TransferMaskDemo 使用同一模型发布两臂的实时侧向状态：
+
+```text
+Arm1 / Arm2
+→ 当前 TCP 与工具方向
+→ 真实腕点 W
+→ σ_w、s_w、d_w 与侧向区域
+→ TransferProgressSnapshot
+→ 左侧只读状态显示
+```
+
+生产路径不再把 `Front` 或 `Rear` 相等性当作动作开关。
+`TryRequireSide` 已从 Arm2 路径准备和运行时关节写入链中移除；
+侧别变化和奇异位置只作为可观测标记。有限数值、腔室边界、
+Exact IK、Joint 分支连续性，以及径向/旋转互锁仍然是硬性执行条件。
+
 ## 3. Compatibility Override
 
 Arm2 当前仍使用迁移兼容覆盖：
@@ -149,7 +165,7 @@ Arm2CompatibilityWristSide = Front
 3. 完成设备碰撞包络验证；
 4. 再进入第三阶段生产接入。
 
-## 4. Arm2 腕点拓扑保护
+## 4. TransferMaskDemo 实时腕点侧向模型
 
 逐样本计算：
 
@@ -162,31 +178,33 @@ s_w(t)=
 \left(\mathbf W(t)-\mathbf B\right)\cdot\mathbf e_\phi(t)
 \]
 
-生产 Arm2 路径必须全程满足：
+控制器逐帧派生：
 
 \[
-d_w(t)-\lvert L_1-L_2\rvert >
-\text{WristSingularityMargin}
+\sigma_w(t)=
+\begin{cases}
+-1,&s_w(t)<-\epsilon\\
+0,&\lvert s_w(t)\rvert\le\epsilon\\
++1,&s_w(t)>\epsilon
+\end{cases}
 \]
 
-且保持 `Front`。以下情况会在路径准备阶段阻断，并在运行时再次防御性检查：
+并通过 `TransferProgressSnapshot` 将两臂当前的 `Region`、
+\(\sigma_w\) 和 \(s_w\) 发送给左侧只读状态区。
 
-- 进入内奇异区；
-- 进入 `Lateral` 拓扑边界；
-- Front/Rear 符号翻转；
+`Front`、`Rear`、`Lateral` 和 `Singular` 不再作为路径切换命令，
+也不要求运行状态始终等于 Action Zero 的初始侧别。`Singular`
+只显示为诊断标记。
+
+仍然阻断执行的条件包括：
+
+- 输入出现 NaN/Infinity；
+- TCP 离开腔室边界；
 - Exact IK 失败或发生投影；
-- BendSign 改变；
-- J2/J3/J4 补偿步长超过既有连续性阈值。
+- BendSign 或关节连续性发生异常；
+- 径向运动和基座旋转互锁失败。
 
-错误统一使用：
-
-```text
-[WristTopologyViolation]
-[WristSingularityGuard]
-[ActionZeroProfileMismatch]
-```
-
-并包含路径上下文、TCP、腕点、腕点距离、带符号腕点距离、目标折弯和工具偏移。
+因此侧向模型只描述“当前腕点位于工具轴哪一侧”，不反向控制运动。
 
 ## 5. 自动验证结果
 
@@ -201,7 +219,7 @@ NVIDIA GeForce RTX 5090 / Vulkan Forward+
 | 验证 | 结果 | 关键证据 |
 |---|---|---|
 | `dotnet build PRRR-Arm.sln --no-restore` | PASS | 0 errors；保留 1 个既有测试程序集类型冲突 warning |
-| xUnit 全量 | PASS | 121/121 |
+| xUnit 全量 | PASS | 124/124 |
 | TransferMask 60 FPS | PASS | 完整流程、Pause/Resume、中途 Reset、10 个自动循环 |
 | TransferMask 240 FPS，1 循环 | PASS | 最大关节单步 2.91°，最大基座单步 0.41 px |
 | TransferMask 240 FPS，10 循环 | 既有 watchdog 未通过 | `ContinuousRestart` 阶段达到 120000 帧预算 |

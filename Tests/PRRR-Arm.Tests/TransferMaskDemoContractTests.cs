@@ -316,7 +316,7 @@ public sealed class TransferMaskDemoContractTests
     }
 
     [Fact]
-    public void ScenePreservesArm1RetractionWhileArm2UsesExplicitWristTopology()
+    public void ScenePreservesArm1RetractionAndUsesControllerCompatibilityDefaults()
     {
         string scene = File.ReadAllText(RepoPath(
             "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
@@ -329,11 +329,27 @@ public sealed class TransferMaskDemoContractTests
         Assert.Contains(
             "ActionZeroProfile = ExtResource(\"24_action_profile\")",
             root);
-        Assert.Contains("Arm2UseCompatibilityTargetBendOverride = true", root);
-        Assert.Contains("Arm2CompatibilityTargetBendDegrees = 170.0", root);
-        Assert.Contains("Arm2UseCompatibilityWristSideOverride = true", root);
-        Assert.Contains("Arm2CompatibilityWristSide = 1", root);
-        Assert.Contains("ActionZeroBendToleranceDegrees = 0.1", root);
+        Assert.DoesNotContain(
+            "Arm2UseCompatibilityTargetBendOverride",
+            root);
+        Assert.DoesNotContain(
+            "Arm2UseCompatibilityWristSideOverride",
+            root);
+        Assert.Contains(
+            "Arm2UseCompatibilityTargetBendOverride { get; set; } = true",
+            controller);
+        Assert.Contains(
+            "Arm2CompatibilityTargetBendDegrees { get; set; } = 170f",
+            controller);
+        Assert.Contains(
+            "Arm2UseCompatibilityWristSideOverride { get; set; } = true",
+            controller);
+        Assert.Contains(
+            "TransferActionZeroWristSide.Front",
+            controller);
+        Assert.Contains(
+            "ActionZeroBendToleranceDegrees { get; set; } = 0.1f",
+            controller);
         Assert.DoesNotContain("MinimumActionZeroBendDegrees", root);
         Assert.Contains("Link1Length = 101.0", profile);
         Assert.Contains("Link2Length = 101.0", profile);
@@ -404,6 +420,26 @@ public sealed class TransferMaskDemoContractTests
         Assert.DoesNotContain(
             "Arm2SafeRotationRadius { get; set; } = 200f",
             controller);
+    }
+
+    [Fact]
+    public void ProductionSnapshotPublishesSignedWristSideToThePanel()
+    {
+        string contracts = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskContracts.cs"));
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+        string panel = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferProgressPanel.cs"));
+
+        Assert.Contains("TransferWristSideSnapshot", contracts);
+        Assert.Contains("Arm1WristSide", contracts);
+        Assert.Contains("Arm2WristSide", contracts);
+        Assert.Contains("BuildWristSideSnapshot(", controller);
+        Assert.Contains("metrics.SignedWristDistance", controller);
+        Assert.Contains("σ_w=", panel);
+        Assert.Contains("s_w=", panel);
+        Assert.Contains("奇异位标记", panel);
     }
 
     private static TransferRouteStepValue Step(

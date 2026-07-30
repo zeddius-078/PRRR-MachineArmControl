@@ -132,7 +132,7 @@ public sealed class TransferWristTopologyGuardTests
     }
 
     [Fact]
-    public void ProductionControllerGuardsTopologyBeforeEveryArm2JointWrite()
+    public void ProductionControllerMeasuresTopologyBeforeEveryArm2JointWrite()
     {
         string controller = File.ReadAllText(RepoPath(
             "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
@@ -155,7 +155,19 @@ public sealed class TransferWristTopologyGuardTests
                 "TryValidateArm2WristTopology(",
                 StringComparison.Ordinal) <
             preparation.IndexOf("TrySolvePose(", StringComparison.Ordinal));
-        Assert.Contains("[WristTopologyViolation]", runtime);
+        string measurement = MethodBlock(
+            controller,
+            "private bool TryValidateArm2WristTopology(",
+            "private bool IsArm2ActionZeroSample(");
+        Assert.Contains(
+            "TransferWristTopologyGuard.TryEvaluate(",
+            measurement);
+        Assert.DoesNotContain(
+            "TransferWristTopologyGuard.TryRequireSide(",
+            measurement);
+        Assert.Contains(
+            "Wrist side is a measured mathematical state",
+            measurement);
         Assert.Contains("PhysicalBendSign(j3)", runtime);
         Assert.Contains("source.StationId", preparation);
         Assert.Contains("target.StationId", preparation);

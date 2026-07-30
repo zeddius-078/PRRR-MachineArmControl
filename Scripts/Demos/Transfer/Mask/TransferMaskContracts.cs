@@ -84,6 +84,14 @@ public enum TransferActionZeroWristSide
     Front = 1
 }
 
+public readonly record struct TransferWristSideSnapshot(
+    TransferArmId Arm,
+    bool IsValid,
+    TransferWristTopologyRegion Region,
+    int SideSign,
+    float WristDistance,
+    float SignedWristDistance);
+
 public readonly record struct TransferRouteStepValue(
     TransferStationId Station,
     TransferArmId ArrivalArm,
@@ -269,6 +277,8 @@ public sealed class TransferProgressSnapshot
     public bool IsPaused { get; }
     public bool CanRun { get; }
     public bool ContinuousEnabled { get; }
+    public TransferWristSideSnapshot Arm1WristSide { get; }
+    public TransferWristSideSnapshot Arm2WristSide { get; }
     public string Diagnostic { get; }
 
     public TransferProgressSnapshot(
@@ -283,6 +293,8 @@ public sealed class TransferProgressSnapshot
         bool isPaused,
         bool canRun,
         bool continuousEnabled,
+        TransferWristSideSnapshot arm1WristSide,
+        TransferWristSideSnapshot arm2WristSide,
         string diagnostic)
     {
         Route = route;
@@ -296,6 +308,8 @@ public sealed class TransferProgressSnapshot
         IsPaused = isPaused;
         CanRun = canRun;
         ContinuousEnabled = continuousEnabled;
+        Arm1WristSide = arm1WristSide;
+        Arm2WristSide = arm2WristSide;
         Diagnostic = diagnostic ?? string.Empty;
     }
 }

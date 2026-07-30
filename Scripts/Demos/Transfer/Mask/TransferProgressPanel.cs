@@ -110,7 +110,10 @@ public partial class TransferProgressPanel : Control
         }
 
         PhaseLabel.Text = $"Path: {PathPhaseName(snapshot.PathPhase)} | Motion: {snapshot.ExecutionPhase}";
-        ActiveArmLabel.Text = $"Active arm: {snapshot.ActiveArm}";
+        ActiveArmLabel.Text =
+            $"Active arm: {snapshot.ActiveArm}\n" +
+            FormatWristSide(snapshot.Arm1WristSide) + "\n" +
+            FormatWristSide(snapshot.Arm2WristSide);
         DiagnosticLabel.Text = snapshot.Diagnostic;
         DiagnosticLabel.Visible = !string.IsNullOrWhiteSpace(snapshot.Diagnostic);
 
@@ -152,4 +155,26 @@ public partial class TransferProgressPanel : Control
         TransferPathPhase.Return => "Return",
         _ => "Shuttle"
     };
+
+    private static string FormatWristSide(
+        TransferWristSideSnapshot snapshot)
+    {
+        if (!snapshot.IsValid)
+            return $"{snapshot.Arm}: 腕点侧向暂不可用";
+
+        string sign = snapshot.SideSign switch
+        {
+            < 0 => "-1",
+            > 0 => "+1",
+            _ => "0"
+        };
+        string marker = snapshot.Region ==
+                        TransferWristTopologyRegion.Singular
+            ? " · 奇异位标记"
+            : string.Empty;
+        return
+            $"{snapshot.Arm}: σ_w={sign} {snapshot.Region} · " +
+            $"s_w={snapshot.SignedWristDistance:+0.00;-0.00;0.00}px" +
+            marker;
+    }
 }
