@@ -1,0 +1,341 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/ActionZeroLab/ActionZeroTopologyLabController.cs" id="1_controller"]
+[ext_resource type="Resource" path="res://PRRR_Arm/ActionZero/transfer_action_zero_profile.tres" id="2_profile"]
+
+[node name="ActionZeroTopologyLab" type="Node2D" node_paths=PackedStringArray("Joint2", "Joint3", "Joint4", "EndEffector", "Link1Line", "Link2Line", "ToolLine", "BendDegreesInput", "BendSignInput", "WristSideInput", "Link1Input", "Link2Input", "ToolOffsetXInput", "ToolOffsetYInput", "ToolDirectionInput", "SingularityMarginInput", "PoseReadout", "TransitionReadout", "StatusReadout", "ModeReadout", "ApplyButton", "SaveCandidateButton", "Front150Button", "Front170Button", "Rear150Button", "Rear170Button", "SingularButton", "RadialButton", "ClockwiseButton", "CounterClockwiseButton")]
+script = ExtResource("1_controller")
+SourceProfile = ExtResource("2_profile")
+Joint2 = NodePath("LabRig/Joint2")
+Joint3 = NodePath("LabRig/Joint2/Joint3")
+Joint4 = NodePath("LabRig/Joint2/Joint3/Joint4")
+EndEffector = NodePath("LabRig/Joint2/Joint3/Joint4/EndEffector")
+Link1Line = NodePath("LabRig/Joint2/Link1")
+Link2Line = NodePath("LabRig/Joint2/Joint3/Link2")
+ToolLine = NodePath("LabRig/Joint2/Joint3/Joint4/Tool")
+BendDegreesInput = NodePath("UI/Panel/Layout/BendRow/BendDegrees")
+BendSignInput = NodePath("UI/Panel/Layout/BendSignRow/BendSign")
+WristSideInput = NodePath("UI/Panel/Layout/WristSideRow/WristSide")
+Link1Input = NodePath("UI/Panel/Layout/Link1Row/Link1")
+Link2Input = NodePath("UI/Panel/Layout/Link2Row/Link2")
+ToolOffsetXInput = NodePath("UI/Panel/Layout/ToolXRow/ToolX")
+ToolOffsetYInput = NodePath("UI/Panel/Layout/ToolYRow/ToolY")
+ToolDirectionInput = NodePath("UI/Panel/Layout/DirectionRow/Direction")
+SingularityMarginInput = NodePath("UI/Panel/Layout/MarginRow/Margin")
+PoseReadout = NodePath("UI/ReadoutPanel/ReadoutLayout/Pose")
+TransitionReadout = NodePath("UI/ReadoutPanel/ReadoutLayout/Transition")
+StatusReadout = NodePath("UI/ReadoutPanel/ReadoutLayout/Status")
+ModeReadout = NodePath("UI/WorldHeader/Mode")
+ApplyButton = NodePath("UI/Panel/Layout/Apply")
+SaveCandidateButton = NodePath("UI/Panel/Layout/SaveCandidate")
+Front150Button = NodePath("UI/Panel/Layout/PresetGrid/Front150")
+Front170Button = NodePath("UI/Panel/Layout/PresetGrid/Front170")
+Rear150Button = NodePath("UI/Panel/Layout/PresetGrid/Rear150")
+Rear170Button = NodePath("UI/Panel/Layout/PresetGrid/Rear170")
+SingularButton = NodePath("UI/Panel/Layout/Singular")
+RadialButton = NodePath("UI/Panel/Layout/PathButtons/Radial")
+ClockwiseButton = NodePath("UI/Panel/Layout/PathButtons/CW")
+CounterClockwiseButton = NodePath("UI/Panel/Layout/PathButtons/CCW")
+
+[node name="Background" type="ColorRect" parent="."]
+z_index = -100
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.055, 0.064, 0.078, 1)
+
+[node name="LabRig" type="Node2D" parent="."]
+
+[node name="Joint2" type="Node2D" parent="LabRig"]
+position = Vector2(780, 395)
+
+[node name="Link1" type="Line2D" parent="LabRig/Joint2"]
+width = 28.0
+default_color = Color(0.82, 0.84, 0.87, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+joint_mode = 2
+points = PackedVector2Array(0, 0, 101, 0)
+
+[node name="Joint3" type="Node2D" parent="LabRig/Joint2"]
+position = Vector2(101, 0)
+
+[node name="Link2" type="Line2D" parent="LabRig/Joint2/Joint3"]
+width = 28.0
+default_color = Color(0.91, 0.92, 0.94, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+joint_mode = 2
+points = PackedVector2Array(0, 0, 101, 0)
+
+[node name="Joint4" type="Node2D" parent="LabRig/Joint2/Joint3"]
+position = Vector2(101, 0)
+
+[node name="Tool" type="Line2D" parent="LabRig/Joint2/Joint3/Joint4"]
+width = 14.0
+default_color = Color(0.72, 0.75, 0.79, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+points = PackedVector2Array(0, 0, 157, 0)
+
+[node name="ForkUpper" type="Line2D" parent="LabRig/Joint2/Joint3/Joint4"]
+width = 6.0
+default_color = Color(0.72, 0.75, 0.79, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+points = PackedVector2Array(112, -11, 157, -11)
+
+[node name="ForkLower" type="Line2D" parent="LabRig/Joint2/Joint3/Joint4"]
+width = 6.0
+default_color = Color(0.72, 0.75, 0.79, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+points = PackedVector2Array(112, 11, 157, 11)
+
+[node name="EndEffector" type="Node2D" parent="LabRig/Joint2/Joint3/Joint4"]
+position = Vector2(157, 0)
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Panel" type="ColorRect" parent="UI"]
+offset_right = 340.0
+offset_bottom = 720.0
+color = Color(0.02, 0.025, 0.032, 0.97)
+
+[node name="Layout" type="VBoxContainer" parent="UI/Panel"]
+offset_left = 18.0
+offset_top = 18.0
+offset_right = 322.0
+offset_bottom = 702.0
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="UI/Panel/Layout"]
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 21
+text = "Action Zero Topology Lab"
+
+[node name="Scope" type="Label" parent="UI/Panel/Layout"]
+theme_override_colors/font_color = Color(0.55, 0.62, 0.7, 1)
+text = "Isolated rig · no production write-back"
+
+[node name="Separator" type="HSeparator" parent="UI/Panel/Layout"]
+
+[node name="BendRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/BendRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "Target bend |β|"
+
+[node name="BendDegrees" type="SpinBox" parent="UI/Panel/Layout/BendRow"]
+custom_minimum_size = Vector2(150, 0)
+min_value = 1.0
+max_value = 179.0
+step = 0.1
+suffix = "°"
+
+[node name="BendSignRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/BendSignRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "BendSign"
+
+[node name="BendSign" type="OptionButton" parent="UI/Panel/Layout/BendSignRow"]
+custom_minimum_size = Vector2(150, 0)
+
+[node name="WristSideRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/WristSideRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "WristSide"
+
+[node name="WristSide" type="OptionButton" parent="UI/Panel/Layout/WristSideRow"]
+custom_minimum_size = Vector2(150, 0)
+
+[node name="Link1Row" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/Link1Row"]
+custom_minimum_size = Vector2(142, 0)
+text = "Link 1"
+
+[node name="Link1" type="SpinBox" parent="UI/Panel/Layout/Link1Row"]
+custom_minimum_size = Vector2(150, 0)
+min_value = 1.0
+max_value = 500.0
+step = 0.1
+suffix = " px"
+
+[node name="Link2Row" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/Link2Row"]
+custom_minimum_size = Vector2(142, 0)
+text = "Link 2"
+
+[node name="Link2" type="SpinBox" parent="UI/Panel/Layout/Link2Row"]
+custom_minimum_size = Vector2(150, 0)
+min_value = 1.0
+max_value = 500.0
+step = 0.1
+suffix = " px"
+
+[node name="ToolXRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/ToolXRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "Tool offset X"
+
+[node name="ToolX" type="SpinBox" parent="UI/Panel/Layout/ToolXRow"]
+custom_minimum_size = Vector2(150, 0)
+min_value = -500.0
+max_value = 500.0
+step = 0.1
+suffix = " px"
+
+[node name="ToolYRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/ToolYRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "Tool offset Y"
+
+[node name="ToolY" type="SpinBox" parent="UI/Panel/Layout/ToolYRow"]
+custom_minimum_size = Vector2(150, 0)
+min_value = -500.0
+max_value = 500.0
+step = 0.1
+suffix = " px"
+
+[node name="DirectionRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/DirectionRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "Tool direction"
+
+[node name="Direction" type="SpinBox" parent="UI/Panel/Layout/DirectionRow"]
+custom_minimum_size = Vector2(150, 0)
+min_value = -180.0
+max_value = 180.0
+step = 0.1
+suffix = "°"
+
+[node name="MarginRow" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Label" type="Label" parent="UI/Panel/Layout/MarginRow"]
+custom_minimum_size = Vector2(142, 0)
+text = "Singularity margin"
+
+[node name="Margin" type="SpinBox" parent="UI/Panel/Layout/MarginRow"]
+custom_minimum_size = Vector2(150, 0)
+min_value = 0.001
+max_value = 50.0
+step = 0.1
+suffix = " px"
+
+[node name="Apply" type="Button" parent="UI/Panel/Layout"]
+text = "Apply isolated parameters"
+
+[node name="SaveCandidate" type="Button" parent="UI/Panel/Layout"]
+text = "Save candidate to user:// only"
+
+[node name="PresetLabel" type="Label" parent="UI/Panel/Layout"]
+text = "Approved comparison presets"
+
+[node name="PresetGrid" type="GridContainer" parent="UI/Panel/Layout"]
+columns = 2
+
+[node name="Front150" type="Button" parent="UI/Panel/Layout/PresetGrid"]
+custom_minimum_size = Vector2(148, 0)
+text = "Front / 150°"
+
+[node name="Front170" type="Button" parent="UI/Panel/Layout/PresetGrid"]
+custom_minimum_size = Vector2(148, 0)
+text = "Front / 170°"
+
+[node name="Rear150" type="Button" parent="UI/Panel/Layout/PresetGrid"]
+custom_minimum_size = Vector2(148, 0)
+text = "Rear / 150°"
+
+[node name="Rear170" type="Button" parent="UI/Panel/Layout/PresetGrid"]
+custom_minimum_size = Vector2(148, 0)
+text = "Rear / 170°"
+
+[node name="Singular" type="Button" parent="UI/Panel/Layout"]
+text = "Show singular intercept (blocked)"
+
+[node name="PathLabel" type="Label" parent="UI/Panel/Layout"]
+text = "Transition diagnostic overlay"
+
+[node name="PathButtons" type="HBoxContainer" parent="UI/Panel/Layout"]
+
+[node name="Radial" type="Button" parent="UI/Panel/Layout/PathButtons"]
+text = "Radial"
+
+[node name="CW" type="Button" parent="UI/Panel/Layout/PathButtons"]
+text = "CW arc"
+
+[node name="CCW" type="Button" parent="UI/Panel/Layout/PathButtons"]
+text = "CCW arc"
+
+[node name="WorldHeader" type="VBoxContainer" parent="UI"]
+offset_left = 370.0
+offset_top = 22.0
+offset_right = 1250.0
+offset_bottom = 90.0
+
+[node name="Title" type="Label" parent="UI/WorldHeader"]
+theme_override_colors/font_color = Color(0.94, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "BendSign ≠ TargetBend ≠ WristSide"
+
+[node name="Mode" type="Label" parent="UI/WorldHeader"]
+theme_override_colors/font_color = Color(0.55, 0.82, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Scenario"
+
+[node name="Legend" type="Label" parent="UI"]
+offset_left = 390.0
+offset_top = 610.0
+offset_right = 800.0
+offset_bottom = 690.0
+theme_override_colors/font_color = Color(0.7, 0.75, 0.82, 1)
+text = "Green = wrist · Purple = TCP · Red = singular boundary/path\nThe rig is independent from TransferMaskDemo."
+
+[node name="ReadoutPanel" type="ColorRect" parent="UI"]
+offset_left = 940.0
+offset_top = 110.0
+offset_right = 1260.0
+offset_bottom = 690.0
+color = Color(0.025, 0.032, 0.043, 0.92)
+
+[node name="ReadoutLayout" type="VBoxContainer" parent="UI/ReadoutPanel"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 304.0
+offset_bottom = 564.0
+theme_override_constants/separation = 12
+
+[node name="PoseTitle" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+theme_override_font_sizes/font_size = 17
+text = "Derived local pose"
+
+[node name="Pose" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+theme_override_colors/font_color = Color(0.86, 0.89, 0.94, 1)
+text = "Pose"
+
+[node name="Separator1" type="HSeparator" parent="UI/ReadoutPanel/ReadoutLayout"]
+
+[node name="TransitionTitle" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+theme_override_font_sizes/font_size = 17
+text = "Topology transition"
+
+[node name="Transition" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+custom_minimum_size = Vector2(0, 150)
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.87, 1)
+text = "Transition"
+
+[node name="Separator2" type="HSeparator" parent="UI/ReadoutPanel/ReadoutLayout"]
+
+[node name="Status" type="Label" parent="UI/ReadoutPanel/ReadoutLayout"]
+custom_minimum_size = Vector2(0, 105)
+autowrap_mode = 2
+text = "Status"

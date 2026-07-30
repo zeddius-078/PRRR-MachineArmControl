@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Mask/Diagnostics/TransferMaskVisualCapture.cs" id="1_capture"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn" id="2_demo"]
+
+[node name="TransferMaskVisualCapture" type="Node" node_paths=PackedStringArray("Demo")]
+script = ExtResource("1_capture")
+Demo = NodePath("TransferMaskDemo")
+
+[node name="TransferMaskDemo" parent="." instance=ExtResource("2_demo")]
