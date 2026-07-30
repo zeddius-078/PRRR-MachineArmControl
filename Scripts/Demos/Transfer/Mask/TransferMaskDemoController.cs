@@ -210,6 +210,7 @@ public partial class TransferMaskDemoController : Node2D
     private TransferActionZeroSolution _arm1ActionZeroSolution;
     private TransferActionZeroSolution _arm2ActionZeroSolution;
     private TransferActionZeroProfileFingerprint _actionZeroProfileFingerprint;
+    private TransferActionZeroCompatibilityOverride _arm2ActionZeroCompatibility;
     private Arm1TransferMotion _arm1TransferMotion;
     private TransferArm2ActionZeroCalibration _arm2ActionZeroCalibration;
     private TransferPolarMotionPath _arm2TransferMotion;
@@ -583,6 +584,23 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
+        if (_arm2ActionZeroCompatibility.UseTargetBendOverride !=
+                Arm2UseCompatibilityTargetBendOverride ||
+            Mathf.Abs(
+                _arm2ActionZeroCompatibility.TargetBendDegrees -
+                Arm2CompatibilityTargetBendDegrees) > 0.0001f ||
+            _arm2ActionZeroCompatibility.UseWristSideOverride !=
+                Arm2UseCompatibilityWristSideOverride ||
+            _arm2ActionZeroCompatibility.WristSide !=
+                Arm2CompatibilityWristSide)
+        {
+            error =
+                "[ActionZeroProfileMismatch] Arm2 compatibility override changed " +
+                "after scene configuration. Reset the scene before applying a " +
+                "different TargetBend or WristSide.";
+            return false;
+        }
+
         error = string.Empty;
         return true;
     }
@@ -631,13 +649,13 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        TransferActionZeroCompatibilityOverride arm2Compatibility = new(
+        _arm2ActionZeroCompatibility = new(
             Arm2UseCompatibilityTargetBendOverride,
             Arm2CompatibilityTargetBendDegrees,
             Arm2UseCompatibilityWristSideOverride,
             Arm2CompatibilityWristSide);
         if (!ActionZeroProfile.TryResolve(
-                arm2Compatibility,
+                _arm2ActionZeroCompatibility,
                 out _arm2ActionZeroSolution,
                 out string arm2ProfileError))
         {
@@ -1060,6 +1078,19 @@ public partial class TransferMaskDemoController : Node2D
                     return false;
                 }
 
+                if (!TryValidateArm2WristTopology(
+                        motion,
+                        sample,
+                        $"{source.StationId}->{target.StationId}, " +
+                        $"segment={segment}, sample={i}/{samples}",
+                        out _,
+                        out string topologyError))
+                {
+                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
+                    error = topologyError;
+                    return false;
+                }
+
                 Vector2 localPoint =
                     Arm2AllowedMotionArea.ToLocal(sample.TcpGlobal);
                 if (!Geometry2D.IsPointInPolygon(
@@ -1125,6 +1156,22 @@ public partial class TransferMaskDemoController : Node2D
                         $"Arm2 polar motion {source.StationId}->{target.StationId} " +
                         $"has residual {residual:F3} during {segment} at " +
                         $"{i}/{samples}.";
+                    return false;
+                }
+
+                if (PlanarArmKinematics.PhysicalBendSign(j3) !=
+                    Arm2ActionZeroBendSign)
+                {
+                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
+                    error =
+                        "[WristTopologyViolation] Arm2 polar motion " +
+                        $"{source.StationId}->{target.StationId} changed its " +
+                        $"BendSign during {segment} at sample {i}/{samples}: " +
+                        $"expected={Arm2ActionZeroBendSign}, " +
+                        $"actual={PlanarArmKinematics.PhysicalBendSign(j3)}, " +
+                        $"joints=({Mathf.RadToDeg(j2):F3}, " +
+                        $"{Mathf.RadToDeg(j3):F3}, " +
+                        $"{Mathf.RadToDeg(j4):F3})deg.";
                     return false;
                 }
 
@@ -2336,6 +2383,16 @@ public partial class TransferMaskDemoController : Node2D
             return StopForArm2MotionError(context, interlockError);
         }
 
+        if (!TryValidateArm2WristTopology(
+                motion,
+                sample,
+                context,
+                out _,
+                out string topologyError))
+        {
+            return StopForArm2MotionError(context, topologyError);
+        }
+
         Vector2 localPoint =
             Arm2AllowedMotionArea.ToLocal(sample.TcpGlobal);
         if (!Geometry2D.IsPointInPolygon(
@@ -2390,6 +2447,40 @@ public partial class TransferMaskDemoController : Node2D
                 $"{PathResidualTolerance:F3} during {segment}.");
         }
 
+        if (PlanarArmKinematics.PhysicalBendSign(j3) !=
+            Arm2ActionZeroBendSign)
+        {
+            return StopForArm2MotionError(
+                context,
+                "[WristTopologyViolation] Exact IK changed the configured " +
+                $"BendSign: expected={Arm2ActionZeroBendSign}, " +
+                $"actual={PlanarArmKinematics.PhysicalBendSign(j3)}, " +
+                $"joints=({Mathf.RadToDeg(j2):F3}, " +
+                $"{Mathf.RadToDeg(j3):F3}, " +
+                $"{Mathf.RadToDeg(j4):F3})deg.");
+        }
+
+        if (_arm2CommandReady)
+        {
+            float jointStepLimit = Mathf.DegToRad(
+                Mathf.Max(ValidationJointStepLimitDegrees, 1f));
+            if (Mathf.Abs(AngleDelta(_arm2.J2, j2)) > jointStepLimit ||
+                Mathf.Abs(AngleDelta(_arm2.J3, j3)) > jointStepLimit ||
+                Mathf.Abs(AngleDelta(_arm2.J4, j4)) > jointStepLimit)
+            {
+                return StopForArm2MotionError(
+                    context,
+                    "[WristTopologyViolation] Runtime IK compensation step " +
+                    $"exceeds {ValidationJointStepLimitDegrees:F2}deg: " +
+                    $"previous=({Mathf.RadToDeg(_arm2.J2):F3}, " +
+                    $"{Mathf.RadToDeg(_arm2.J3):F3}, " +
+                    $"{Mathf.RadToDeg(_arm2.J4):F3})deg, next=" +
+                    $"({Mathf.RadToDeg(j2):F3}, " +
+                    $"{Mathf.RadToDeg(j3):F3}, " +
+                    $"{Mathf.RadToDeg(j4):F3})deg.");
+            }
+        }
+
         Vector2 solvedTcp = ComputeEndEffectorPosition(
             _arm2,
             j2,
@@ -2408,6 +2499,55 @@ public partial class TransferMaskDemoController : Node2D
         ApplyJoints(_arm2, j2, j3, j4);
         _arm2LastCommandedTcp = sample.TcpGlobal;
         _arm2CommandReady = true;
+        return true;
+    }
+
+    private bool TryValidateArm2WristTopology(
+        TransferPolarMotionPath motion,
+        TransferPolarMotionSample sample,
+        string context,
+        out TransferWristTopologyMetrics metrics,
+        out string error)
+    {
+        if (!TransferWristTopologyGuard.TryEvaluate(
+                _arm2ActionZeroSolution.Geometry,
+                motion.BaseGlobal,
+                sample.TcpGlobal,
+                sample.ToolDirection,
+                _arm2ActionZeroSolution.WristSingularityMargin,
+                Mathf.Max(
+                    _arm2ActionZeroSolution.WristSingularityMargin,
+                    0.001f),
+                out metrics,
+                out string evaluateError))
+        {
+            error =
+                $"{evaluateError} context={context}, " +
+                $"TCP={FormatVector(sample.TcpGlobal)}, " +
+                $"base={FormatVector(motion.BaseGlobal)}, " +
+                $"targetBend={Arm2ActionZeroTargetBendDegrees:F3}deg.";
+            return false;
+        }
+
+        if (!TransferWristTopologyGuard.TryRequireSide(
+                metrics,
+                _arm2ActionZeroSolution.WristSide,
+                out string sideError))
+        {
+            error =
+                $"{sideError} context={context}, " +
+                $"TCP={FormatVector(metrics.TcpGlobal)}, " +
+                $"wrist={FormatVector(metrics.WristGlobal)}, " +
+                $"wristDistance={metrics.WristDistance:F4}, " +
+                $"signedWristSide={metrics.SignedWristDistance:F4}, " +
+                $"expected={_arm2ActionZeroSolution.WristSide}, " +
+                $"targetBend={Arm2ActionZeroTargetBendDegrees:F3}deg, " +
+                $"toolOffset={FormatVector(
+                    _arm2ActionZeroSolution.Geometry.ToolLocalOffset)}.";
+            return false;
+        }
+
+        error = string.Empty;
         return true;
     }
 
