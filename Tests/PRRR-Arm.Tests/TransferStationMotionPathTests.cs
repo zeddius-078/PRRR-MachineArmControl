@@ -245,11 +245,15 @@ public sealed class TransferStationMotionPathTests
             string block = NodeBlock(scene, station, "Stations");
             Assert.Contains("Arm1HomeTcp = NodePath(\"Arm1HomeTcp\")", block);
             Assert.Contains("Arm1InlineStart = NodePath(\"Arm1InlineStart\")", block);
+            Assert.DoesNotContain("Arm1BendSign", block);
             Assert.Contains(
                 $"type=\"Marker2D\" parent=\"Stations/{station}\"",
                 scene);
         }
-        Assert.Contains("Arm1BendSign = -1", NodeBlock(scene, "EB", "Stations"));
+
+        string profile = File.ReadAllText(RepoPath(
+            "PRRR_Arm/ActionZero/transfer_action_zero_profile.tres"));
+        Assert.Contains("BendSign = -1", profile);
     }
 
     [Fact]

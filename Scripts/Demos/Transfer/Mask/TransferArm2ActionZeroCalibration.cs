@@ -8,7 +8,7 @@ public readonly struct TransferArm2ActionZeroCalibration
     public float Radius { get; }
     public float WristRadius { get; }
     public float SignedWristDistance { get; }
-    public float ReverseBendRadians { get; }
+    public float BendMagnitudeRadians { get; }
     public TransferActionZeroWristSide WristSide { get; }
 
     private TransferArm2ActionZeroCalibration(
@@ -16,14 +16,14 @@ public readonly struct TransferArm2ActionZeroCalibration
         float radius,
         float wristRadius,
         float signedWristDistance,
-        float reverseBendRadians,
+        float bendMagnitudeRadians,
         TransferActionZeroWristSide wristSide)
     {
         MarkerGlobal = markerGlobal;
         Radius = radius;
         WristRadius = wristRadius;
         SignedWristDistance = signedWristDistance;
-        ReverseBendRadians = reverseBendRadians;
+        BendMagnitudeRadians = bendMagnitudeRadians;
         WristSide = wristSide;
     }
 
@@ -32,7 +32,7 @@ public readonly struct TransferArm2ActionZeroCalibration
         Vector2 actionZeroMarkerGlobal,
         PlanarArmGeometry geometry,
         int expectedBendSign,
-        float targetReverseBendRadians,
+        float targetBendRadians,
         float bendToleranceRadians,
         TransferActionZeroWristSide expectedWristSide,
         float wristSideMargin,
@@ -44,7 +44,7 @@ public readonly struct TransferArm2ActionZeroCalibration
         if (!geometry.IsValid ||
             !IsFinite(baseGlobal) ||
             !IsFinite(actionZeroMarkerGlobal) ||
-            !float.IsFinite(targetReverseBendRadians) ||
+            !float.IsFinite(targetBendRadians) ||
             !float.IsFinite(bendToleranceRadians) ||
             !float.IsFinite(wristSideMargin) ||
             !float.IsFinite(radialTolerance))
@@ -53,10 +53,10 @@ public readonly struct TransferArm2ActionZeroCalibration
             return false;
         }
 
-        if (targetReverseBendRadians <= 0f ||
-            targetReverseBendRadians >= Mathf.Pi)
+        if (targetBendRadians <= 0f ||
+            targetBendRadians >= Mathf.Pi)
         {
-            error = "Arm2 target reverse-bend angle must be in (0, 180) degrees.";
+            error = "Arm2 target bend angle must be in (0, 180) degrees.";
             return false;
         }
 
@@ -73,9 +73,9 @@ public readonly struct TransferArm2ActionZeroCalibration
                 baseGlobal,
                 actionZeroMarkerGlobal,
                 radial,
-                expectedBendSign * targetReverseBendRadians,
+                expectedBendSign * targetBendRadians,
                 expectedBendSign,
-                targetReverseBendRadians,
+                targetBendRadians,
                 bendToleranceRadians,
                 expectedWristSide,
                 wristSideMargin,

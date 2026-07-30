@@ -12,8 +12,6 @@ public partial class TransferStationNode : Node2D
     [Export] public Marker2D Arm1BaseAnchor { get; set; }
     [Export] public Marker2D Arm1HomeTcp { get; set; }
     [Export] public Marker2D Arm1InlineStart { get; set; }
-    [Export(PropertyHint.Range, "-1,1,2")]
-    public int Arm1BendSign { get; set; } = 1;
 
     public override void _Ready()
     {

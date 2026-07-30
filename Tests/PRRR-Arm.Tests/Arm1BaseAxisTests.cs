@@ -308,10 +308,17 @@ public sealed class Arm1BaseAxisTests
             scene);
         foreach (string station in new[] { "F01", "F02", "EA", "EB", "S03" })
         {
-            Assert.Contains(
-                "Arm1BendSign = -1",
+            Assert.DoesNotContain(
+                "Arm1BendSign",
                 NodeBlock(scene, station, "Stations"));
         }
+
+        Assert.Contains(
+            "ActionZeroProfile = ExtResource(\"24_action_profile\")",
+            scene);
+        string profile = File.ReadAllText(RepoPath(
+            "PRRR_Arm/ActionZero/transfer_action_zero_profile.tres"));
+        Assert.Contains("BendSign = -1", profile);
     }
 
     private static bool TryCreate(out TransferBaseAxis axis, out string error)

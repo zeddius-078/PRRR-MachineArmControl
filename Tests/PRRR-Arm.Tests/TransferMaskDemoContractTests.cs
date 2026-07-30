@@ -322,14 +322,25 @@ public sealed class TransferMaskDemoContractTests
             "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
         string controller = File.ReadAllText(RepoPath(
             "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+        string profile = File.ReadAllText(RepoPath(
+            "PRRR_Arm/ActionZero/transfer_action_zero_profile.tres"));
 
         string root = RootNodeBlock(scene, "TransferMaskDemo");
-        Assert.Contains("Arm1ActionZeroTargetBendDegrees = 150.0", root);
-        Assert.Contains("Arm1ActionZeroExpectedWristSide = -1", root);
-        Assert.Contains("Arm2ActionZeroTargetBendDegrees = 170.0", root);
-        Assert.Contains("Arm2ActionZeroExpectedWristSide = 1", root);
+        Assert.Contains(
+            "ActionZeroProfile = ExtResource(\"24_action_profile\")",
+            root);
+        Assert.Contains("Arm2UseCompatibilityTargetBendOverride = true", root);
+        Assert.Contains("Arm2CompatibilityTargetBendDegrees = 170.0", root);
+        Assert.Contains("Arm2UseCompatibilityWristSideOverride = true", root);
+        Assert.Contains("Arm2CompatibilityWristSide = 1", root);
         Assert.Contains("ActionZeroBendToleranceDegrees = 0.1", root);
         Assert.DoesNotContain("MinimumActionZeroBendDegrees", root);
+        Assert.Contains("Link1Length = 101.0", profile);
+        Assert.Contains("Link2Length = 101.0", profile);
+        Assert.Contains("ToolLocalOffset = Vector2(157, 0)", profile);
+        Assert.Contains("BendSign = -1", profile);
+        Assert.Contains("TargetBendDegrees = 150.0", profile);
+        Assert.Contains("DefaultWristSide = -1", profile);
         Assert.Contains(
             "Arm2ActionZeroTcp = NodePath(\"Calibration/Arm2ActionZeroTcp\")",
             root);
@@ -386,7 +397,10 @@ public sealed class TransferMaskDemoContractTests
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/S03")),
             new Vector2Value(-7.3036d, 87.6432d));
         Assert.Contains("[Export] public Marker2D Arm2ActionZeroTcp", controller);
-        Assert.Contains("Arm2ActionZeroBendSign", controller);
+        Assert.Contains("_arm2ActionZeroSolution.BendSign", controller);
+        Assert.DoesNotContain(
+            "[Export] public int Arm2ActionZeroBendSign",
+            controller);
         Assert.DoesNotContain(
             "Arm2SafeRotationRadius { get; set; } = 200f",
             controller);

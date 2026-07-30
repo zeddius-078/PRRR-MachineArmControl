@@ -32,13 +32,6 @@ public partial class TransferMaskDemoController : Node2D
     [ExportGroup("Arm 1 action zero calibration")]
     [Export] public Marker2D Arm1ActionZeroTcpReference { get; set; }
     [Export] public Marker2D Arm1ActionZeroDirectionReference { get; set; }
-    [Export(PropertyHint.Range, "-1,1,2")]
-    public int Arm1ActionZeroBendSign { get; set; } = -1;
-    [Export(PropertyHint.Range, "90,175,0.1")]
-    public float Arm1ActionZeroTargetBendDegrees { get; set; } = 150f;
-    [Export]
-    public TransferActionZeroWristSide Arm1ActionZeroExpectedWristSide { get; set; } =
-        TransferActionZeroWristSide.BehindToolDirection;
     [Export(PropertyHint.Range, "0.01,2,0.01")]
     public float Arm1ActionZeroJointToleranceDegrees { get; set; } = 0.1f;
     [Export] public Arm1HomeTransferMode Arm1HomeTransferMode { get; set; } =
@@ -65,17 +58,18 @@ public partial class TransferMaskDemoController : Node2D
     [Export] public Node2D Arm2Joint4 { get; set; }
     [Export] public Node2D Arm2EndEffector { get; set; }
     [Export] public Marker2D Arm2ActionZeroTcp { get; set; }
-    [Export(PropertyHint.Range, "-1,1,2")]
-    public int Arm2ActionZeroBendSign { get; set; } = -1;
-    [Export(PropertyHint.Range, "90,179,0.1")]
-    public float Arm2ActionZeroTargetBendDegrees { get; set; } = 170f;
-    [Export]
-    public TransferActionZeroWristSide Arm2ActionZeroExpectedWristSide { get; set; } =
-        TransferActionZeroWristSide.AheadOfToolDirection;
     [Export(PropertyHint.Range, "0.001,5,0.001")]
     public float Arm2PolarInterlockTolerance { get; set; } = 0.05f;
 
-    [ExportGroup("Shared action zero constraint")]
+    [ExportGroup("Shared action zero")]
+    [Export] public TransferActionZeroProfile ActionZeroProfile { get; set; }
+    [Export] public bool Arm2UseCompatibilityTargetBendOverride { get; set; } = true;
+    [Export(PropertyHint.Range, "1,179,0.1")]
+    public float Arm2CompatibilityTargetBendDegrees { get; set; } = 170f;
+    [Export] public bool Arm2UseCompatibilityWristSideOverride { get; set; } = true;
+    [Export]
+    public TransferActionZeroWristSide Arm2CompatibilityWristSide { get; set; } =
+        TransferActionZeroWristSide.Front;
     [Export(PropertyHint.Range, "0.01,2,0.01")]
     public float ActionZeroBendToleranceDegrees { get; set; } = 0.1f;
 
@@ -90,11 +84,8 @@ public partial class TransferMaskDemoController : Node2D
     [Export] public int DefaultRouteIndex { get; set; }
     [Export] public bool ContinuousEnabled { get; set; } = true;
 
-    [ExportGroup("Kinematics")]
-    [Export] public float Link1Length { get; set; } = 101f;
-    [Export] public float Link2Length { get; set; } = 101f;
+    [ExportGroup("Rig pickup binding")]
     [Export] public Vector2 PickupLocalOffset { get; set; } = new(41f, 0f);
-    [Export] public float ReachEpsilon { get; set; } = 0.5f;
 
     [ExportGroup("Path sampling")]
     [Export(PropertyHint.Range, "0.05,0.45,0.01")]
@@ -126,6 +117,19 @@ public partial class TransferMaskDemoController : Node2D
     public event Action<TransferProgressSnapshot> ProgressChanged;
 
     public int SelectedRouteIndex { get; private set; } = -1;
+    public float Link1Length => ActionZeroProfile?.Link1Length ?? float.NaN;
+    public float Link2Length => ActionZeroProfile?.Link2Length ?? float.NaN;
+    public float ReachEpsilon => ActionZeroProfile?.ReachEpsilon ?? float.NaN;
+    public int Arm1ActionZeroBendSign => _arm1ActionZeroSolution.BendSign;
+    public float Arm1ActionZeroTargetBendDegrees =>
+        Mathf.RadToDeg(_arm1ActionZeroSolution.TargetBendRadians);
+    public TransferActionZeroWristSide Arm1ActionZeroExpectedWristSide =>
+        _arm1ActionZeroSolution.WristSide;
+    public int Arm2ActionZeroBendSign => _arm2ActionZeroSolution.BendSign;
+    public float Arm2ActionZeroTargetBendDegrees =>
+        Mathf.RadToDeg(_arm2ActionZeroSolution.TargetBendRadians);
+    public TransferActionZeroWristSide Arm2ActionZeroExpectedWristSide =>
+        _arm2ActionZeroSolution.WristSide;
 
     private sealed class RobotRig
     {
@@ -203,6 +207,9 @@ public partial class TransferMaskDemoController : Node2D
     private Arm1ParkPose _arm1ParkA;
     private Arm1ParkPose _arm1ParkB;
     private Arm1ParkPose _arm1CanonicalActionZero;
+    private TransferActionZeroSolution _arm1ActionZeroSolution;
+    private TransferActionZeroSolution _arm2ActionZeroSolution;
+    private TransferActionZeroProfileFingerprint _actionZeroProfileFingerprint;
     private Arm1TransferMotion _arm1TransferMotion;
     private TransferArm2ActionZeroCalibration _arm2ActionZeroCalibration;
     private TransferPolarMotionPath _arm2TransferMotion;
@@ -285,6 +292,16 @@ public partial class TransferMaskDemoController : Node2D
 
         if (_paused)
         {
+            EmitProgress();
+            return;
+        }
+
+        if (_phase != TransferExecutionPhase.Idle &&
+            !ValidateActionZeroProfileUnchanged(
+                out string activeProfileError))
+        {
+            _running = false;
+            ReportError(activeProfileError);
             EmitProgress();
             return;
         }
@@ -505,6 +522,7 @@ public partial class TransferMaskDemoController : Node2D
     {
         return ValidateRig(_arm1) &&
                ValidateRig(_arm2) &&
+               ActionZeroProfile != null &&
                Arm1BaseMover != null &&
                Arm1DockA != null &&
                Arm1DockB != null &&
@@ -530,6 +548,43 @@ public partial class TransferMaskDemoController : Node2D
                rig.Joint3 != null &&
                rig.Joint4 != null &&
                rig.EndEffector != null;
+    }
+
+    private bool ValidateRigGeometryAgainstProfile(
+        RobotRig rig,
+        out string error)
+    {
+        PlanarSceneGeometryValidation validation =
+            PlanarArmKinematics.ValidateSceneGeometry(
+                _arm1ActionZeroSolution.Geometry,
+                rig.Joint3.Position,
+                rig.Joint4.Position,
+                rig.EndEffector.Position,
+                PickupLocalOffset,
+                0.01f);
+        if (!validation.IsValid)
+        {
+            error = validation.ToString();
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private bool ValidateActionZeroProfileUnchanged(out string error)
+    {
+        if (!_actionZeroProfileFingerprint.Matches(ActionZeroProfile))
+        {
+            error =
+                "[ActionZeroProfileMismatch] Shared Action Zero profile changed " +
+                "after scene configuration. Reset the scene before applying a " +
+                "different profile.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
     }
 
     private static void CacheRigAngles(RobotRig rig)
@@ -565,6 +620,60 @@ public partial class TransferMaskDemoController : Node2D
 
     private bool ValidateConfiguration(out string error)
     {
+        if (!ActionZeroProfile.TryResolve(
+                TransferActionZeroCompatibilityOverride.None,
+                out _arm1ActionZeroSolution,
+                out string arm1ProfileError))
+        {
+            error =
+                $"TransferMaskDemo Arm1 action-zero profile is invalid: " +
+                arm1ProfileError;
+            return false;
+        }
+
+        TransferActionZeroCompatibilityOverride arm2Compatibility = new(
+            Arm2UseCompatibilityTargetBendOverride,
+            Arm2CompatibilityTargetBendDegrees,
+            Arm2UseCompatibilityWristSideOverride,
+            Arm2CompatibilityWristSide);
+        if (!ActionZeroProfile.TryResolve(
+                arm2Compatibility,
+                out _arm2ActionZeroSolution,
+                out string arm2ProfileError))
+        {
+            error =
+                $"TransferMaskDemo Arm2 action-zero profile is invalid: " +
+                arm2ProfileError;
+            return false;
+        }
+
+        _actionZeroProfileFingerprint =
+            ActionZeroProfile.CaptureFingerprint();
+        GD.Print(
+            "[ActionZeroCompatibilityOverride] " +
+            $"arm=Arm2, targetOverride=" +
+            $"{Arm2UseCompatibilityTargetBendOverride}, " +
+            $"target={Arm2ActionZeroTargetBendDegrees:F2}deg " +
+            $"(profile={ActionZeroProfile.TargetBendDegrees:F2}deg), " +
+            $"wristSideOverride={Arm2UseCompatibilityWristSideOverride}, " +
+            $"wristSide={Arm2ActionZeroExpectedWristSide} " +
+            $"(profile={ActionZeroProfile.DefaultWristSide}).");
+
+        bool arm1GeometryValid = ValidateRigGeometryAgainstProfile(
+            _arm1,
+            out string arm1GeometryError);
+        bool arm2GeometryValid = ValidateRigGeometryAgainstProfile(
+            _arm2,
+            out string arm2GeometryError);
+        if (!arm1GeometryValid || !arm2GeometryValid)
+        {
+            error =
+                "[ActionZeroProfileMismatch] Scene rig geometry does not match " +
+                $"the shared profile. Arm1={arm1GeometryError}; " +
+                $"Arm2={arm2GeometryError}.";
+            return false;
+        }
+
         if (!TransferBaseAxis.TryCreate(
                 Arm1DockA.GlobalPosition,
                 Arm1DockB.GlobalPosition,
@@ -600,17 +709,43 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        if (Arm1ActionZeroBendSign is not (-1 or 1))
+        Vector2 arm1CanonicalBase =
+            _arm1BaseAxis.DockA + _arm1.BaseOffsetFromMover;
+        float arm1BaseRotation = _arm1.BaseOrigin.GlobalRotation;
+        Vector2 canonicalTcp =
+            arm1CanonicalBase +
+            PlanarArmKinematics.Rotate(
+                _arm1ActionZeroSolution.LocalTcp,
+                arm1BaseRotation);
+        Vector2 canonicalDirection =
+            PlanarArmKinematics.Rotate(
+                _arm1ActionZeroSolution.LocalToolDirection,
+                arm1BaseRotation);
+        Vector2 markerDirection =
+            Arm1ActionZeroDirectionReference.GlobalPosition -
+            Arm1ActionZeroTcpReference.GlobalPosition;
+        if (Arm1ActionZeroTcpReference.GlobalPosition.DistanceTo(
+                canonicalTcp) > PathEndpointTolerance ||
+            markerDirection.LengthSquared() <= 0.000001f ||
+            Mathf.Abs(Mathf.AngleDifference(
+                markerDirection.Angle(),
+                canonicalDirection.Angle())) >
+            Mathf.DegToRad(
+                Mathf.Max(Arm1ParkDirectionToleranceDegrees, 0f)))
         {
-            error = "TransferMaskDemo Arm1 action-zero bend sign must be -1 or 1.";
+            error =
+                "[ActionZeroProfileMismatch] Arm1 canonical reference Marker " +
+                $"does not match the shared profile: derivedTcp=" +
+                $"{FormatVector(canonicalTcp)}, markerTcp=" +
+                $"{FormatVector(Arm1ActionZeroTcpReference.GlobalPosition)}.";
             return false;
         }
 
-        if (!TryBuildArm1ParkPose(
+        if (!TryBuildArm1Pose(
                 _arm1BaseAxis.DockA,
-                Arm1ActionZeroTcpReference,
-                Arm1ActionZeroDirectionReference,
-                Arm1ActionZeroBendSign,
+                canonicalTcp,
+                canonicalDirection,
+                _arm1ActionZeroSolution.BendSign,
                 out _arm1CanonicalActionZero,
                 out string actionZeroError))
         {
@@ -620,42 +755,19 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        Vector2 canonicalRadial =
-            Arm1ActionZeroTcpReference.GlobalPosition - _arm1BaseAxis.DockA;
-        Vector2 canonicalDirection =
-            Arm1ActionZeroDirectionReference.GlobalPosition -
-            Arm1ActionZeroTcpReference.GlobalPosition;
-        float canonicalDirectionError =
-            Mathf.Abs(Mathf.AngleDifference(
-                canonicalRadial.Angle(),
-                canonicalDirection.Angle()));
-        if (canonicalRadial.LengthSquared() <= 0.000001f ||
-            canonicalDirection.LengthSquared() <= 0.000001f ||
-            canonicalDirectionError >
-            Mathf.DegToRad(Mathf.Max(Arm1ParkDirectionToleranceDegrees, 0f)))
-        {
-            error =
-                "TransferMaskDemo Arm1 canonical action-zero TCP and tool direction " +
-                "must be non-zero and radially aligned.";
-            return false;
-        }
-
-        PlanarArmGeometry arm1Geometry = new(
-            Link1Length,
-            Link2Length,
-            ToolLocalOffset(_arm1),
-            ReachEpsilon);
+        PlanarArmGeometry arm1Geometry =
+            _arm1ActionZeroSolution.Geometry;
         if (!TransferActionZeroConstraint.TryValidate(
                 arm1Geometry,
-                _arm1BaseAxis.DockA + _arm1.BaseOffsetFromMover,
-                Arm1ActionZeroTcpReference.GlobalPosition,
+                arm1CanonicalBase,
+                canonicalTcp,
                 canonicalDirection,
                 _arm1CanonicalActionZero.Joints.Theta2,
-                Arm1ActionZeroBendSign,
-                Mathf.DegToRad(Arm1ActionZeroTargetBendDegrees),
+                _arm1ActionZeroSolution.BendSign,
+                _arm1ActionZeroSolution.TargetBendRadians,
                 Mathf.DegToRad(ActionZeroBendToleranceDegrees),
-                Arm1ActionZeroExpectedWristSide,
-                Mathf.Max(ReachEpsilon, 0f),
+                _arm1ActionZeroSolution.WristSide,
+                _arm1ActionZeroSolution.WristSingularityMargin,
                 Mathf.Max(PathResidualTolerance, 0.001f),
                 out TransferActionZeroMetrics arm1ActionZeroMetrics,
                 out string arm1ConstraintError))
@@ -666,26 +778,31 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        if (Arm2ActionZeroBendSign is not (-1 or 1))
+        PlanarArmGeometry arm2Geometry =
+            _arm2ActionZeroSolution.Geometry;
+        Vector2 arm2DerivedTcp =
+            _arm2.BaseOrigin.ToGlobal(
+                _arm2ActionZeroSolution.LocalTcp);
+        if (Arm2ActionZeroTcp.GlobalPosition.DistanceTo(arm2DerivedTcp) >
+            PathEndpointTolerance)
         {
-            error = "TransferMaskDemo Arm2 action-zero bend sign must be -1 or 1.";
+            error =
+                "[ActionZeroProfileMismatch] Arm2 action-zero reference Marker " +
+                $"does not match the shared profile with compatibility override: " +
+                $"derived={FormatVector(arm2DerivedTcp)}, " +
+                $"marker={FormatVector(Arm2ActionZeroTcp.GlobalPosition)}.";
             return false;
         }
 
-        PlanarArmGeometry arm2Geometry = new(
-            Link1Length,
-            Link2Length,
-            ToolLocalOffset(_arm2),
-            ReachEpsilon);
         if (!TransferArm2ActionZeroCalibration.TryCreate(
                 _arm2.BaseOrigin.GlobalPosition,
-                Arm2ActionZeroTcp.GlobalPosition,
+                arm2DerivedTcp,
                 arm2Geometry,
-                Arm2ActionZeroBendSign,
-                Mathf.DegToRad(Arm2ActionZeroTargetBendDegrees),
+                _arm2ActionZeroSolution.BendSign,
+                _arm2ActionZeroSolution.TargetBendRadians,
                 Mathf.DegToRad(ActionZeroBendToleranceDegrees),
-                Arm2ActionZeroExpectedWristSide,
-                Mathf.Max(ReachEpsilon, 0f),
+                _arm2ActionZeroSolution.WristSide,
+                _arm2ActionZeroSolution.WristSingularityMargin,
                 Mathf.Max(PathResidualTolerance, 0.001f),
                 out _arm2ActionZeroCalibration,
                 out string arm2ActionZeroError))
@@ -708,7 +825,7 @@ public partial class TransferMaskDemoController : Node2D
                 $"Arm1 signed wrist=" +
                 $"{arm1ActionZeroMetrics.SignedWristDistance:F3}px, " +
                 $"Arm2 ActionZero beta=-" +
-                $"{Mathf.RadToDeg(_arm2ActionZeroCalibration.ReverseBendRadians):F2}deg, " +
+                $"{Mathf.RadToDeg(_arm2ActionZeroCalibration.BendMagnitudeRadians):F2}deg, " +
                 $"Arm2 signed wrist=" +
                 $"{_arm2ActionZeroCalibration.SignedWristDistance:F3}px.");
         }
@@ -1208,6 +1325,13 @@ public partial class TransferMaskDemoController : Node2D
     {
         if (_phase != TransferExecutionPhase.Idle || !_routeAligned)
             return;
+
+        if (!ValidateActionZeroProfileUnchanged(out string profileError))
+        {
+            _running = false;
+            ReportError(profileError);
+            return;
+        }
 
         if (_sourceStepIndex < 0 || _sourceStepIndex >= _route.Steps.Count)
         {
@@ -1956,6 +2080,12 @@ public partial class TransferMaskDemoController : Node2D
                float.IsFinite(pose.Theta3);
     }
 
+    private static bool IsFinite(Vector2 value)
+    {
+        return float.IsFinite(value.X) &&
+               float.IsFinite(value.Y);
+    }
+
     private void TickArm2PolarMotion(
         TransferPolarMotionSegment segment,
         float from,
@@ -2336,7 +2466,7 @@ public partial class TransferMaskDemoController : Node2D
             $"base={FormatVector(_arm2?.BaseOrigin?.GlobalPosition ?? Vector2.Zero)}, " +
             $"TCP={FormatVector(_arm2 == null ? Vector2.Zero : PickupGlobalPosition(_arm2))}, " +
             $"actionZeroRadius={_arm2ActionZeroCalibration.Radius:F3}, " +
-            $"targetReverseBend={Arm2ActionZeroTargetBendDegrees:F2}deg, " +
+            $"targetBend={Arm2ActionZeroTargetBendDegrees:F2}deg, " +
             $"expectedWristSide={Arm2ActionZeroExpectedWristSide}. " +
             detail);
         return false;
@@ -2481,28 +2611,51 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
+        return TryBuildArm1Pose(
+            moverGlobal,
+            tcpMarker.GlobalPosition,
+            direction,
+            preferredBendSign,
+            out park,
+            out error);
+    }
+
+    private bool TryBuildArm1Pose(
+        Vector2 moverGlobal,
+        Vector2 tcpGlobal,
+        Vector2 toolDirection,
+        int preferredBendSign,
+        out Arm1ParkPose park,
+        out string error)
+    {
+        park = default;
+        if (!IsFinite(tcpGlobal) ||
+            !IsFinite(toolDirection) ||
+            toolDirection.LengthSquared() <= 0.000001f)
+        {
+            error = "Action-zero TCP or tool direction is invalid.";
+            return false;
+        }
+
         Vector2 baseGlobal = moverGlobal + _arm1.BaseOffsetFromMover;
-        PlanarArmGeometry geometry = new(
-            Link1Length,
-            Link2Length,
-            ToolLocalOffset(_arm1),
-            ReachEpsilon);
+        PlanarArmGeometry geometry =
+            _arm1ActionZeroSolution.Geometry;
         PlanarIkResult result = PlanarArmKinematics.Solve(
             geometry,
-            tcpMarker.GlobalPosition,
+            tcpGlobal,
             baseGlobal,
-            direction.Angle(),
+            toolDirection.Angle(),
             PlanarJointPose.Zero,
             preferredBendSign,
             PlanarJointLimits.Unbounded,
-            direction,
+            toolDirection,
             true);
         if (!result.Success || result.WasProjected)
         {
             error =
                 $"Park IK must be exact; status={result.Status}, " +
                 $"projection={result.ProjectionReason}, " +
-                $"target={FormatVector(tcpMarker.GlobalPosition)}, " +
+                $"target={FormatVector(tcpGlobal)}, " +
                 $"base={FormatVector(baseGlobal)}.";
             return false;
         }
@@ -2518,8 +2671,8 @@ public partial class TransferMaskDemoController : Node2D
 
         park = new Arm1ParkPose(
             moverGlobal,
-            tcpMarker.GlobalPosition,
-            direction.Angle(),
+            tcpGlobal,
+            toolDirection.Angle(),
             result.Pose);
         error = string.Empty;
         return true;
@@ -2602,11 +2755,23 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        PlanarArmGeometry geometry = new(
-            Link1Length,
-            Link2Length,
-            ToolLocalOffset(_arm1),
-            ReachEpsilon);
+        PlanarArmGeometry geometry =
+            _arm1ActionZeroSolution.Geometry;
+        Vector2 derivedHomeGlobal = PlanarArmKinematics.Forward(
+            geometry,
+            canonicalActionZero,
+            baseGlobal);
+        if (station.Arm1HomeTcp.GlobalPosition.DistanceTo(
+                derivedHomeGlobal) > PathEndpointTolerance)
+        {
+            error =
+                $"[ActionZeroProfileMismatch] Station {station.StationId} Home " +
+                $"reference does not match the shared profile: derived=" +
+                $"{FormatVector(derivedHomeGlobal)}, marker=" +
+                $"{FormatVector(station.Arm1HomeTcp.GlobalPosition)}.";
+            return false;
+        }
+
         TransferStationMotionSettings settings = new(
             geometry,
             Mathf.Max(Arm1CenterLineTolerance, 0f),
@@ -2621,10 +2786,10 @@ public partial class TransferMaskDemoController : Node2D
         if (!TransferStationMotionPlanner.TryBuild(
             baseGlobal,
             station.GlobalPosition,
-            station.Arm1HomeTcp.GlobalPosition,
+            derivedHomeGlobal,
             station.Arm1InlineStart.GlobalPosition,
             canonicalActionZero,
-            station.Arm1BendSign,
+            _arm1ActionZeroSolution.BendSign,
             settings,
             out path,
             out error))
@@ -2661,11 +2826,11 @@ public partial class TransferMaskDemoController : Node2D
                 path.HomeGlobal,
                 actionZeroToolDirection,
                 path.HomeJoints.Theta2,
-                Arm1ActionZeroBendSign,
-                Mathf.DegToRad(Arm1ActionZeroTargetBendDegrees),
+                _arm1ActionZeroSolution.BendSign,
+                _arm1ActionZeroSolution.TargetBendRadians,
                 Mathf.DegToRad(ActionZeroBendToleranceDegrees),
-                Arm1ActionZeroExpectedWristSide,
-                Mathf.Max(ReachEpsilon, 0f),
+                _arm1ActionZeroSolution.WristSide,
+                _arm1ActionZeroSolution.WristSingularityMargin,
                 Mathf.Max(PathResidualTolerance, 0.001f),
                 out _,
                 out string actionZeroConstraintError))
@@ -2701,7 +2866,7 @@ public partial class TransferMaskDemoController : Node2D
         Vector2 motionDirection =
             station.GlobalPosition - station.Arm1InlineStart.GlobalPosition;
         Vector2 radialDirection =
-            station.Arm1HomeTcp.GlobalPosition - baseGlobal;
+            station.GlobalPosition - baseGlobal;
         if (motionDirection.LengthSquared() <= 0.000001f ||
             radialDirection.LengthSquared() <= 0.000001f)
         {
@@ -2726,21 +2891,18 @@ public partial class TransferMaskDemoController : Node2D
             _arm1CanonicalActionZero.Joints.Theta2,
             _arm1CanonicalActionZero.Joints.Theta3);
 
-        if (station.Arm1BendSign !=
+        if (_arm1ActionZeroSolution.BendSign !=
             PlanarArmKinematics.PhysicalBendSign(pose.Theta2))
         {
             error =
-                $"Station {station.StationId} Arm1BendSign={station.Arm1BendSign} " +
-                $"conflicts with canonical sign " +
+                $"Station {station.StationId} shared action-zero BendSign=" +
+                $"{_arm1ActionZeroSolution.BendSign} conflicts with canonical sign " +
                 $"{PlanarArmKinematics.PhysicalBendSign(pose.Theta2)}.";
             return false;
         }
 
-        PlanarArmGeometry geometry = new(
-            Link1Length,
-            Link2Length,
-            ToolLocalOffset(_arm1),
-            ReachEpsilon);
+        PlanarArmGeometry geometry =
+            _arm1ActionZeroSolution.Geometry;
         Vector2 expectedTcp = PlanarArmKinematics.Forward(
             geometry,
             pose,

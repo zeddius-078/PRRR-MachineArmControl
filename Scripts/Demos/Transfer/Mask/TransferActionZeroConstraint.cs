@@ -67,8 +67,8 @@ internal static class TransferActionZeroConstraint
         }
 
         if (expectedWristSide is not (
-                TransferActionZeroWristSide.BehindToolDirection or
-                TransferActionZeroWristSide.AheadOfToolDirection))
+                TransferActionZeroWristSide.Rear or
+                TransferActionZeroWristSide.Front))
         {
             error = "Action-zero wrist side is not a supported topology.";
             return false;

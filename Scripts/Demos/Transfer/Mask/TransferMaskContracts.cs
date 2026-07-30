@@ -80,8 +80,8 @@ public enum Arm1HomeTransferMode
 
 public enum TransferActionZeroWristSide
 {
-    BehindToolDirection = -1,
-    AheadOfToolDirection = 1
+    Rear = -1,
+    Front = 1
 }
 
 public readonly record struct TransferRouteStepValue(

@@ -22,7 +22,7 @@ public sealed class TransferArm2ActionZeroCalibrationTests
             -1,
             TargetBend,
             BendTolerance,
-            TransferActionZeroWristSide.AheadOfToolDirection,
+            TransferActionZeroWristSide.Front,
             Geometry.ReachEpsilon,
             0.01f,
             out _,
@@ -42,7 +42,7 @@ public sealed class TransferArm2ActionZeroCalibrationTests
             -1,
             TargetBend,
             BendTolerance,
-            TransferActionZeroWristSide.AheadOfToolDirection,
+            TransferActionZeroWristSide.Front,
             Geometry.ReachEpsilon,
             0.01f,
             out TransferArm2ActionZeroCalibration calibration,
@@ -52,10 +52,10 @@ public sealed class TransferArm2ActionZeroCalibrationTests
         Assert.InRange(calibration.WristRadius, 17.60f, 17.61f);
         Assert.InRange(calibration.SignedWristDistance, 17.60f, 17.61f);
         Assert.Equal(
-            TransferActionZeroWristSide.AheadOfToolDirection,
+            TransferActionZeroWristSide.Front,
             calibration.WristSide);
         Assert.InRange(
-            Mathf.RadToDeg(calibration.ReverseBendRadians),
+            Mathf.RadToDeg(calibration.BendMagnitudeRadians),
             169.99f,
             170.01f);
     }
@@ -72,7 +72,7 @@ public sealed class TransferArm2ActionZeroCalibrationTests
             -1,
             TargetBend,
             BendTolerance,
-            TransferActionZeroWristSide.AheadOfToolDirection,
+            TransferActionZeroWristSide.Front,
             Geometry.ReachEpsilon,
             0.01f,
             out _,
@@ -90,7 +90,7 @@ public sealed class TransferArm2ActionZeroCalibrationTests
             -1,
             TargetBend,
             BendTolerance,
-            TransferActionZeroWristSide.AheadOfToolDirection,
+            TransferActionZeroWristSide.Front,
             Geometry.ReachEpsilon,
             0.01f,
             out TransferArm2ActionZeroCalibration calibration,
@@ -112,7 +112,7 @@ public sealed class TransferArm2ActionZeroCalibrationTests
             -1,
             TargetBend,
             BendTolerance,
-            TransferActionZeroWristSide.AheadOfToolDirection,
+            TransferActionZeroWristSide.Front,
             Geometry.ReachEpsilon,
             0.01f,
             out _,

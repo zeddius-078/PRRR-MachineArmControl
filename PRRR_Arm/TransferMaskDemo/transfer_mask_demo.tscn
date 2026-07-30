@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3 uid="uid://d3xqw0cbhkq0m"]
+[gd_scene load_steps=34 format=3 uid="uid://d3xqw0cbhkq0m"]
 
 [ext_resource type="Script" uid="uid://cb62vdckldp2" path="res://Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs" id="1_controller"]
 [ext_resource type="Script" uid="uid://b8y2vn6q4k1wc" path="res://Scripts/Demos/Transfer/Mask/TransferStationNode.cs" id="2_station"]
@@ -23,6 +23,7 @@
 [ext_resource type="Texture2D" uid="uid://c5c6dcd8cdoqm" path="res://PRRR_Arm/TransWafer_demo/Arm2.png" id="21_arm2"]
 [ext_resource type="Texture2D" uid="uid://bt6275lbi32py" path="res://PRRR_Arm/TransWafer_demo/Arm3.png" id="22_arm3"]
 [ext_resource type="Texture2D" uid="uid://b5uw2it5flqdv" path="res://PRRR_Arm/TransWafer_demo/EndEffected.png" id="23_end"]
+[ext_resource type="Resource" path="res://PRRR_Arm/ActionZero/transfer_action_zero_profile.tres" id="24_action_profile"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_station"]
 font_size = 18
@@ -93,16 +94,17 @@ Arm1ParkDirectionB = NodePath("Calibration/Arm1ParkPoseB/ToolDirection")
 Arm1ParkBendSign = -1
 Arm1ActionZeroTcpReference = NodePath("Calibration/Arm1ActionZeroReference/Tcp")
 Arm1ActionZeroDirectionReference = NodePath("Calibration/Arm1ActionZeroReference/ToolDirection")
-Arm1ActionZeroTargetBendDegrees = 150.0
-Arm1ActionZeroExpectedWristSide = -1
 Arm2BaseOrigin = NodePath("Equipment/Arm2/BasePlate")
 Arm2Joint2 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2")
 Arm2Joint3 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3")
 Arm2Joint4 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
 Arm2EndEffector = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 Arm2ActionZeroTcp = NodePath("Calibration/Arm2ActionZeroTcp")
-Arm2ActionZeroTargetBendDegrees = 170.0
-Arm2ActionZeroExpectedWristSide = 1
+ActionZeroProfile = ExtResource("24_action_profile")
+Arm2UseCompatibilityTargetBendOverride = true
+Arm2CompatibilityTargetBendDegrees = 170.0
+Arm2UseCompatibilityWristSideOverride = true
+Arm2CompatibilityWristSide = 1
 ActionZeroBendToleranceDegrees = 0.1
 StationsRoot = NodePath("Stations")
 PathsRoot = NodePath("TransferPaths")
@@ -335,7 +337,6 @@ NameLabel = NodePath("NameLabel")
 Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockA")
 Arm1HomeTcp = NodePath("Arm1HomeTcp")
 Arm1InlineStart = NodePath("Arm1InlineStart")
-Arm1BendSign = -1
 
 [node name="Visual" type="Sprite2D" parent="Stations/F01"]
 z_index = 12
@@ -370,7 +371,6 @@ NameLabel = NodePath("NameLabel")
 Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockB")
 Arm1HomeTcp = NodePath("Arm1HomeTcp")
 Arm1InlineStart = NodePath("Arm1InlineStart")
-Arm1BendSign = -1
 
 [node name="Visual" type="Sprite2D" parent="Stations/F02"]
 z_index = 12
@@ -405,7 +405,6 @@ NameLabel = NodePath("NameLabel")
 Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockA")
 Arm1HomeTcp = NodePath("Arm1HomeTcp")
 Arm1InlineStart = NodePath("Arm1InlineStart")
-Arm1BendSign = -1
 
 [node name="Visual" type="Sprite2D" parent="Stations/EA"]
 z_index = 12
@@ -440,7 +439,6 @@ NameLabel = NodePath("NameLabel")
 Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockB")
 Arm1HomeTcp = NodePath("Arm1HomeTcp")
 Arm1InlineStart = NodePath("Arm1InlineStart")
-Arm1BendSign = -1
 
 [node name="Visual" type="Sprite2D" parent="Stations/EB"]
 z_index = 12
@@ -475,7 +473,6 @@ NameLabel = NodePath("NameLabel")
 Arm1BaseAnchor = NodePath("../../Calibration/Arm1BaseAxis/DockA")
 Arm1HomeTcp = NodePath("Arm1HomeTcp")
 Arm1InlineStart = NodePath("Arm1InlineStart")
-Arm1BendSign = -1
 
 [node name="Visual" type="Sprite2D" parent="Stations/S03"]
 z_index = 12
