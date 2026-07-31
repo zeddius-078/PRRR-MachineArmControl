@@ -1,0 +1,122 @@
+\chapter{工位参数化、路由资源与双臂交接}
+\label{chap:station-route}
+
+\section{工位不是一个位置点}
+
+一个可执行工位至少包含目标中心、允许机械臂、物料放置方向；Arm1 可访问工位还需给出 Base Dock、Home TCP 和 Inline Start。场景中的 \code{TransferStationNode} 正是这组数据的容器。目标中心决定最终 TCP，PlacementOrientation 决定无机械臂持有时掩膜的显示方向，三个 Arm1 Marker 决定局部动作几何。
+
+\input{tables/stations}
+
+\section{工位局部参数}
+
+设工位目标为 \(\bm p_K\)，Inline 起点为 \(\bm p_I\)，当前基座为 \(\bm p_B\)，则工位进出单位方向、法向和目标相对基座向量为
+
+\begin{equation}
+\bm e_m=\frac{\bm p_K-\bm p_I}{\|\bm p_K-\bm p_I\|},
+\qquad
+\bm e_t=\begin{bmatrix}-e_{m,y}&e_{m,x}\end{bmatrix}^{\trans},
+\qquad
+\bm r_K=\bm p_K-\bm p_B.
+\label{eq:station-frame}
+\end{equation}
+
+对应参数为
+
+\begin{align}
+d_{\mathrm{axis}}&=\bm r_K^{\trans}\bm e_m,\label{eq:station-axis-distance}\\
+d_{\mathrm{off}}&=\bm r_K^{\trans}\bm e_t,\label{eq:station-offset}\\
+l_{\mathrm{inline}}&=(\bm p_K-\bm p_I)^{\trans}\bm e_m.\label{eq:inline-stroke}
+\end{align}
+
+若 \(|d_{\mathrm{off}}|\le\varepsilon_c\)，当前 \(\varepsilon_c=8\ \mathrm{MU}\)，规划器把工位视为对心；否则构造偏置路径。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/station_parameters}
+\caption{Arm1 工位的 Base、Home、Inline Start 与目标参数}
+\label{fig:station-parameters}
+\end{figure}
+
+以 F01 为例，三个场景点为
+\begin{equation*}
+\bm p_B=(983,724)^G,\qquad
+\bm p_K=(983,892)^G,\qquad
+\bm p_I=(983,832)^G.
+\end{equation*}
+因此进出方向向下、Inline 行程为 \SI{60}{\modelunit}、横向偏置为 0，属于对心纯径向。
+
+EA 使用同一 Dock A，但目标为 \((783,662)^G\)，Inline Start 为 \((795,662)^G\)。其进出方向向左，目标相对基座还含竖直偏置，因此属于 Radial--Transition--Inline。
+
+\section{工位权限和交接点}
+
+F01、F02、EA、EB 只允许 Arm1；S04--S09 只允许 Arm2；S03 的 \code{AccessibleArms=3}，按位标志同时包含 Arm1 和 Arm2。S03 因而是路由层面的交接工位：一条腿完成后掩膜先归属 S03，下一条腿可由另一机械臂重新取走。当前实现没有“两个机械臂同时持片”的中间状态。
+
+\section{路由资源与发生序列}
+
+路由不是任意图搜索结果，而是序列化 \code{TransferRouteDefinition} 中的明确步骤数组。完整循环为
+
+\begin{equation}
+\mathrm{F01}\xrightarrow{A1}\mathrm{EA}\xrightarrow{A1}\mathrm{EB}
+\xrightarrow{A1}\mathrm{S03}\xrightarrow{A2}\mathrm{S08}
+\xrightarrow{A2}\mathrm{S07}\xrightarrow{A2}\mathrm{S06}
+\xrightarrow{A2}\mathrm{S03}\xrightarrow{A1}\mathrm{F01}.
+\label{eq:full-route}
+\end{equation}
+
+S07 的该次出现带有 Turnaround 标记，目标索引小于等于该点时显示 Inbound，之后显示 Return。EA/EB 往返路由为
+
+\begin{equation}
+\mathrm{EA}\xrightarrow{A1}\mathrm{EB}\xrightarrow{A1}\mathrm{EA}.
+\label{eq:shuttle-route}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/route_graph}
+\caption{当前场景工位权限、边和两条序列化路由}
+\label{fig:route-graph}
+\end{figure}
+
+\section{路由约束}
+
+完整入站/回程路由必须从 F01 开始并返回 F01；必须且只能有一个 Turnaround；该标记必须位于 S07；首步骤 \code{ArrivalArm=None}，其余步骤必须声明执行臂。每条腿还要满足源、目标工位都允许对应机械臂。
+
+\section{Path2D 边与实际执行轨迹的区别}
+
+\sourcefact 场景声明八个 \code{TransferPathEdge}。对 Arm2，控制器要求存在边、端点与工位匹配、Curve2D 非空，并用其验证路由拓扑；实际普通运动仍由极坐标路径对象生成，其类型为 \code{TransferPolarMotionPath}。
+
+对 Arm1，当前路由验证不要求 Path2D 边，实际局部轨迹由 Marker 驱动的工位规划器生成，其类型为 \code{TransferStationMotionPlanner}。因此不能把编辑器中看到的 Curve2D 直接称为“控制器逐帧执行轨迹”。
+
+\section{掩膜归属不变量}
+
+令 \(c_w\in\{\mathrm{None},\mathrm{Arm1},\mathrm{Arm2}\}\) 为承载者，\(k_w\) 为当前工位。系统维持：
+
+\begin{equation}
+c_w=\mathrm{None}\Rightarrow \bm p_w=\bm p_{k_w},
+\qquad
+c_w=\mathrm{Arm}i\Rightarrow \bm p_w=\bm p_{TCP,i}.
+\label{eq:wafer-owner-invariant}
+\end{equation}
+
+\code{RefreshWafer()} 通过全局位置写回实现跟随，不把 Wafer 重设为机械臂节点子对象。进入 PickDwell 即把承载者设为当前臂；进入 PlaceDwell 时先把工位改为目标、承载者清空，再把掩膜放到工位中心及其放置方向。
+
+\section{代码映射}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{工位、路由和物料状态映射}
+\label{tab:route-code-map}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}X@{}}
+\toprule
+概念 & 代码对象 & 作用\\
+\midrule
+工位 & \code{TransferStationNode} & ID、权限、放置方向和 Arm1 Marker\\
+路由步骤 & \code{TransferRouteStep} & 工位、到达臂、Turnaround 标记\\
+路由规则 & \code{TransferMaskRouteRules} & 起终点、标记数、执行臂合法性\\
+拓扑边 & \code{TransferPathEdge} & From/To/Arm/Bidirectional 与可视 Curve2D\\
+场景发现 & \code{DiscoverSceneData()} & 从 StationsRoot/PathsRoot 建立运行字典与列表\\
+物料跟随 & \code{RefreshWafer()} & 根据 carrier 写 TCP 或工位全局姿态\\
+\bottomrule
+\end{tabularx}
+\end{table}

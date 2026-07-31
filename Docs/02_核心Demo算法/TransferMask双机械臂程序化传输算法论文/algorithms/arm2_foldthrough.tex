@@ -1,0 +1,14 @@
+\begin{algorithm}[htbp]
+\caption{Arm2 默认 FoldThrough HomeTransfer 构建}
+\label{alg:arm2-foldthrough}
+\KwInput{Front Action Zero、固定基座、源/目标方位、关节速度、坡道和 \(1\!:\!-2\!:\!1\) 设置}
+\KwOutput{三段 \code{TransferArm2FoldedHomeMotion} 或明确失败}
+把局部 Front 姿态旋转到源方位并按当前关节展开\;
+以目标有符号腕距 \(-r_w^0\) 创建源 Front→Rear 路径\;
+计算最短 \(\Delta\theta=\wrap(\theta_T-\theta_S)\)\;
+把 Front 姿态旋转到目标方位，创建目标 Front→Rear 路径\;
+验证源 Rear 只改变 Joint2 后等于目标 Rear\;
+分别创建源穿越、Rear 回转、目标穿越三个半余弦轮廓\;
+逐样本验证 FK、拓扑、中心线包络和原始关节步长\;
+\eIf{恰好两次方向相反的单次穿越且全部通过}{\KwSuccess 返回复合运动\;}{\KwFail 关节写入前拒绝\;}
+\end{algorithm}

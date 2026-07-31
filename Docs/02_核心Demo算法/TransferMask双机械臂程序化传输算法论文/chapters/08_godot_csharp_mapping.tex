@@ -1,0 +1,70 @@
+\chapter{Godot 4.5 Mono 场景与 C\# 实现映射}
+\label{chap:godot-mapping}
+
+\section{场景节点是执行器，不是算法参数库}
+
+机械结构通过 Node2D 父子链表达：Joint2 旋转带动 Joint3，Joint3 带动 Joint4，Joint4 带动 EndEffector。每帧最终只把连续关节角写入三个 \code{Node2D.Rotation}；Arm1 另把受约束基座位置写入 \code{Arm1BaseMover.GlobalPosition}。纹理、Sprite offset 和 scale 只影响显示。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/class_diagram}
+\caption{TransferMask 主要 C\# 类型及职责关系}
+\label{fig:class-diagram}
+\end{figure}
+
+\section{初始化校验链}
+
+配置阶段按下列顺序 fail closed（失败关闭）：
+
+\begin{enumerate}[label=\arabic*)]
+\item 检查两套 Rig、Marker、Stations、Paths、AllowedMotionArea、Wafer 和 Routes 绑定；
+\item 解析 Arm1 Action Zero 和 Arm2 兼容覆盖；
+\item 对照场景节点验证 \(L_1,L_2,\bm r_T\)；
+\item 建立 Dock A--B 轴和 Park/Action Zero 姿态；
+\item 发现所有工位和 Path2D 边；
+\item 为每个 Arm1 工位预建局部路径并验证弧长时间律；
+\item 对每条路由腿验证权限、拓扑边、Arm2 极坐标/FoldThrough 样本；
+\item 全部通过后才启用状态机。
+\end{enumerate}
+
+\section{控制器、纯数学对象与 UI 的边界}
+
+\code{TransferMaskDemoController} 同时承担场景编排和运行状态，但几何对象保持无节点状态。共享运动学和基座约束由 \code{PlanarArmKinematics}、\code{TransferBaseAxis} 承担；两臂路径分别由 Station、Polar、JointSpaceRadial 和 FoldedHomeMotion 类型承担。这些对象均可独立采样或测试。UI 通过 \code{ProgressChanged} 获取快照，不读取内部可变字段。
+
+\input{tables/code_mapping}
+\input{tables/formula_traceability}
+
+\section{关节和基座写回}
+
+Arm1 写回先调用 \code{TryWriteArm1BasePosition()}；该函数重新检查 Dock Marker 未变，再把请求位置限制在标定轴上。Cartesian 样本通过精确 IK 和残差检查后调用 \code{ApplyJoints()}；携带关节姿态的 Radial 样本先按当前姿态展开，再直接写回。
+
+Arm2 普通路径在每个样本写回前依次检查：固定基座未变、Action Zero Marker 未变、极坐标互锁、Front 拓扑、AllowedMotionArea、精确 IK、Action Zero 约束、BendSign、关节步长和 FK 残差。FoldThrough 路径不运行 IK，改为检查复合样本、Rear 拓扑、中心线包络、速度推导步长和 FK 残差。
+
+\section{错误类别及其机械含义}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{主要错误前缀与停止原因}
+\label{tab:error-categories}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}XX@{}}
+\toprule
+错误类别 & 机械/数学含义 & 行为\\
+\midrule
+\code{ActionZeroProfile}\newline\code{Mismatch} & Resource、兼容覆盖、Marker 或场景几何不一致 & 初始化或运行前停止\\
+\code{JointSpaceRadial}\newline\code{Invalid} & 等长、对齐、搜索终点、单调或限位不成立 & 拒绝生成路径\\
+\code{WristTopologyViolation} & 普通路径进入错误腕点侧或横向边界 & 关节写入前停止\\
+\code{WristSingularityGuard} & 腕点进入内奇异裕量 & 关节写入前停止\\
+\code{PlannedFoldThrough}\newline\code{Violation} & 穿越次数、Rear 回转、包络、步长或 FK 失效 & 关节写入前停止\\
+Arm1 base error & 轴标定变化、轴外或行程外请求 & 基座写入前停止\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{进度快照与可观测性}
+
+\code{TransferProgressSnapshot} 发布路由、每一步状态、当前源索引、执行阶段、入站/回程阶段、活动臂、到达进度、播放/暂停/连续状态、Arm1/Arm2 腕点侧快照和诊断文本。进度面板据此渲染，不推导运动学。腕点侧用 \(\sigma_w\) 符号、Front/Rear/Singular 标签和有符号距离向观察者解释当前拓扑。
+
+\section{场景资源的实际引用}
+
+主场景直接引用旧机械臂纹理路径作为视觉资源，但核心逻辑长度来自 Action Zero Resource 和 Joint 节点位置。本文只是解释当前 TransferMask 事实，不把其视觉资源组织方式误写为通用素材适配架构。UI 主题和 StationProgressItem 只控制状态显示，不影响路径规划。

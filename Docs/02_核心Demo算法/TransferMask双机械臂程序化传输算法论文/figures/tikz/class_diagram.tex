@@ -1,0 +1,28 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Latex,
+  cls/.style={draw,rounded corners,align=center,minimum width=35mm,minimum height=13mm,fill=blue!5},
+  data/.style={cls,fill=green!7},
+  path/.style={cls,fill=purple!7},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+  \node[cls] (controller) at (0,0) {\code{TransferMaskDemoController}\\编排/状态/运行守卫};
+  \node[data] (station) at (-5.0,-2.3) {\code{TransferStationNode}\\工位 Marker 与权限};
+  \node[data] (route) at (-1.7,-2.3) {\code{TransferRouteDefinition}\\路由顺序};
+  \node[data] (az) at (1.8,-2.3) {\code{ActionZeroCalibration}\\共享结构定义};
+  \node[path] (planner) at (5.2,-2.3) {\code{TransferStationMotionPlanner}\\Arm1 局部规划};
+  \node[path] (paths) at (-4.8,-4.8) {\code{StationMotionPath}\\\code{PolarMotionPath}};
+  \node[path] (fold) at (-.8,-4.8) {\code{JointSpaceRadialPath}\\\code{Arm2FoldedHomeMotion}};
+  \node[cls] (kin) at (3.2,-4.8) {\code{PlanarArmKinematics}\\FK/IK};
+  \node[cls,fill=orange!10] (nodes) at (7.1,-4.8) {Godot Node2D\\BaseMover/Joint2--4};
+  \draw[arr] (station)--(controller);
+  \draw[arr] (route)--(controller);
+  \draw[arr] (az)--(controller);
+  \draw[arr] (controller)--(planner);
+  \draw[arr] (planner)--(paths);
+  \draw[arr] (controller)--(fold);
+  \draw[arr] (paths)--(kin);
+  \draw[arr] (fold)--(kin);
+  \draw[arr] (controller)--(nodes);
+  \draw[arr,dashed] (kin)--(controller);
+\end{tikzpicture}}

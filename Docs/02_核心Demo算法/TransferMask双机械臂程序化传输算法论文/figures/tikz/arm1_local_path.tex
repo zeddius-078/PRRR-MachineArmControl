@@ -1,0 +1,26 @@
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,line cap=round,line join=round]
+  \begin{scope}
+    \coordinate (b) at (0,0);
+    \coordinate (r) at (3.0,0);
+    \coordinate (i) at (5.2,1.9);
+    \coordinate (k) at (7.8,1.9);
+    \draw[->,gray] (-.5,0)--(4.0,0) node[right]{Action Zero 径向轴};
+    \draw[very thick,blue!70!black,->] (b)--(r) node[midway,below]{Radial};
+    \draw[very thick,purple,->] (r) .. controls (4.0,0) and (4.15,1.9) .. (i)
+      node[midway,above left]{Transition};
+    \draw[very thick,orange!85!black,->] (i)--(k) node[midway,below]{Inline};
+    \foreach \p/\n in {b/Base,r/\(\bm P_0\),i/\(\bm P_3=\bm p_I\),k/\(\bm p_K\)}
+      {\filldraw[fill=white] (\p) circle (2.3pt) node[above=3pt]{\n};}
+    \node[font=\bfseries] at (3.7,-1.0){(a) 偏置工位：三段路径};
+  \end{scope}
+  \begin{scope}[xshift=10cm]
+    \coordinate (b2) at (0,0);
+    \coordinate (k2) at (6.2,0);
+    \draw[->,gray] (-.5,0)--(7.0,0) node[right]{工位进出方向};
+    \draw[very thick,blue!70!black,->] (b2)--(k2) node[midway,above]{Joint-space Radial};
+    \filldraw[fill=white] (b2) circle (2.3pt) node[below]{Base};
+    \filldraw[fill=white] (k2) circle (2.3pt) node[below]{Station};
+    \node[font=\bfseries] at (3.0,-1.0){(b) 对心工位：纯径向路径};
+  \end{scope}
+\end{tikzpicture}}

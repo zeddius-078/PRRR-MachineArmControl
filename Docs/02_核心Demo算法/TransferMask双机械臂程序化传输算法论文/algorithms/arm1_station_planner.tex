@@ -1,0 +1,21 @@
+\begin{algorithm}[htbp]
+\caption{Arm1 工位局部路径构建}
+\label{alg:arm1-station-planner}
+\KwInput{基座 \(\bm p_B\)，目标 \(\bm p_K\)，Home \(\bm p_H\)，Inline 起点 \(\bm p_I\)，规范关节 \(\bm q_H\)，设置}
+\KwOutput{可按弧长采样的 \code{TransferStationMotionPath} 或明确失败}
+检查有限值、结构几何和非零方向\;
+计算 \(\bm e_m,\bm e_r\) 与横向偏置\;
+以指定 BendSign 对 Home 做精确 IK\;
+\eIf{工位对心}{
+  用 \(1\!:\!-2\!:\!1\) 关节空间规划器求 Home→Target\;
+  检查终点 TCP 残差\;
+}{
+  由 Inline 投影、净空、裁切和奇异裕量确定径向目标\;
+  用 \(1\!:\!-2\!:\!1\) 生成 Radial\;
+  由径向切线和 \(\bm e_m\) 生成三次 Bézier Transition\;
+  添加 Inline 直线\;
+}
+为各段建立弧长 LUT\;
+逐样本验证有限值、Exact IK/FK、残差和关节步长\;
+\eIf{全部通过}{\KwSuccess 返回不可变路径\;}{\KwFail 返回具体原因\;}
+\end{algorithm}

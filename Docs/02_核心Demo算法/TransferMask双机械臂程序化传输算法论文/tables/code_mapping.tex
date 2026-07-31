@@ -1,0 +1,35 @@
+\section{全局代码映射表}
+
+\begin{table}[htbp]
+\centering
+\footnotesize\sloppy
+\caption{数学/机械概念与当前 C\# 实现位置}
+\label{tab:global-code-map}
+\begin{tabularx}{\textwidth}{@{}p{0.17\textwidth}p{0.35\textwidth}X@{}}
+\toprule
+概念 & 代码类型或函数 & 当前职责与维护边界\\
+\midrule
+双臂 Rig 绑定 & \code{TransferMaskDemoController}\newline\code{RobotRig} & 聚合节点和缓存角；不生成路径\\
+共享几何/IK & \code{PlanarArmKinematics} & 无状态 FK、腕点、解析 IK、角度工具函数\\
+共享 Action Zero & \code{TransferActionZeroProfile}\newline\code{TransferActionZeroResolver} & Resource 到可验证局部姿态；Arm2 有显式兼容覆盖\\
+腕点拓扑 & \code{TransferWristTopologyGuard} & 从真实工具偏移计算 Front/Rear/Lateral/Singular\\
+Arm1 P 轴 & \code{TransferBaseAxis} & Dock 标定、解析、插值与写入约束\\
+Arm1 局部路径 & \code{TransferStationMotionPlanner}\newline\code{TransferStationMotionPath} & 对心 joint-space Radial 或偏置三段路径、LUT、验证\\
+Arm1 HomeTransfer & \code{TransferArm1ActionZeroPlan} & Mover + Joint2 同步，Joint3/4 固定\\
+Arm2 普通路径 & \code{TransferPolarMotionPath} & 源/目标径向和兼容 Rotation，极坐标互锁\\
+共享关节径向 & \code{TransferJointSpaceRadialPlanner}\newline\code{TransferJointSpaceRadialPath} & 等长 (1:-2:1)、搜索、拓扑计数、弧长表\\
+Arm2 默认 HomeTransfer & \code{TransferArm2Folded}\newline\code{HomeMotion} & Front→Rear、J2-only、Rear→Front\\
+时间律 & \code{ArcLengthMotionProfile} & 半余弦坡道、可选巡航、按时间查距离\\
+路由契约 & \code{TransferMaskRouteRules} & 首尾、Turnaround 和执行臂约束\\
+场景工位 & \code{TransferStationNode} & 权限、目标、放置方向、Arm1 Marker\\
+拓扑边 & \code{TransferPathEdge} & 路由/可视 Curve2D；不等于全部执行轨迹\\
+动作状态机 & \code{TickTransferPhase()} & 八阶段分派 Arm1/Arm2 执行方法\\
+物料归属 & \code{RefreshWafer()} & 按 carrier 写 TCP 或工位姿态\\
+节点写回 & \code{ApplyJoints()} & 唯一集中写 Joint2/3/4 Rotation 的基础方法\\
+进度 UI & \code{TransferProgressPanel} & 订阅 Snapshot；不控制算法内部状态\\
+headless 验证 & \code{TransferMaskHeadlessSmoke} & 路由、连续性、互锁、复位和循环检查\\
+可视捕获 & \code{TransferMaskVisualCapture} & 捕获 Action Zero、Radial 和 FoldThrough 关键帧\\
+\bottomrule
+\end{tabularx}
+\normalsize\fussy
+\end{table}

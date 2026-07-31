@@ -1,0 +1,30 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=8mm and 14mm,
+  box/.style={draw,rounded corners,align=center,minimum height=9mm,fill=blue!5},
+  data/.style={draw,align=center,minimum height=9mm,fill=orange!8},
+  codebox/.style={draw,rounded corners,align=center,minimum height=9mm,fill=green!7},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+\node[box] (scene) {\code{transfer\_mask\_demo.tscn}\\主场景};
+\node[data,below left=of scene] (routes) {Routes\\Full cycle / Shuttle};
+\node[data,below=of scene] (markers) {Calibration / Stations\\Marker2D 与权限};
+\node[data,below right=of scene] (ui) {Theme / ProgressItem\\只读显示资源};
+\node[codebox,below=22mm of scene] (controller) {\code{TransferMaskDemoController}\\配置验证、状态机、执行编排};
+\node[codebox,below left=of controller] (arm1) {Arm1\\BaseAxis + StationMotion\\+ ActionZeroPlan};
+\node[codebox,below right=of controller] (arm2) {Arm2\\PolarMotion + FoldedHome};
+\node[codebox,below=of controller] (shared) {共享内核\\ActionZero + Kinematics\\+ JointSpaceRadial + ArcLength};
+\node[codebox,right=of controller] (panel) {\code{TransferProgressPanel}\\订阅 Snapshot};
+\draw[arr] (scene)--(routes);
+\draw[arr] (scene)--(markers);
+\draw[arr] (scene)--(ui);
+\draw[arr] (scene)--(controller);
+\draw[arr] (routes)--(controller);
+\draw[arr] (markers)--(controller);
+\draw[arr] (controller)--(arm1);
+\draw[arr] (controller)--(arm2);
+\draw[arr] (arm1)--(shared);
+\draw[arr] (arm2)--(shared);
+\draw[arr] (controller)--node[above]{ProgressChanged}(panel);
+\draw[arr] (ui)--(panel);
+\end{tikzpicture}}

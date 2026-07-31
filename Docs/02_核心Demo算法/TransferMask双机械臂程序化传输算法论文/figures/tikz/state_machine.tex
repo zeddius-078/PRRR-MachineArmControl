@@ -1,0 +1,25 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Latex,
+  state/.style={draw,rounded corners,minimum width=27mm,minimum height=11mm,align=center,fill=blue!5},
+  dwell/.style={state,fill=orange!10},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+  \node[state] (idle) at (0,0) {Idle};
+  \node[state] (ep) at (3.4,0) {ExtendToPick};
+  \node[dwell] (pd) at (6.8,0) {PickDwell\\掩膜归属当前臂};
+  \node[state] (rp) at (10.2,0) {RetractFromPick};
+  \node[state,fill=purple!8] (ht) at (13.6,0) {HomeTransfer};
+  \node[state] (epl) at (13.6,-2.3) {ExtendToPlace};
+  \node[dwell] (pld) at (10.2,-2.3) {PlaceDwell\\掩膜归属目标工位};
+  \node[state] (rpl) at (6.8,-2.3) {RetractFromPlace};
+  \draw[arr] (idle)--(ep);
+  \draw[arr] (ep)--(pd);
+  \draw[arr] (pd)--(rp);
+  \draw[arr] (rp)--(ht);
+  \draw[arr] (ht)--(epl);
+  \draw[arr] (epl)--(pld);
+  \draw[arr] (pld)--(rpl);
+  \draw[arr] (rpl.west)--++(-1.0,0)|-(idle.south);
+  \node[below=4pt] at (3.4,-3.1){每次转移腿都完整经历取片、撤回、跨工位、放片和再撤回};
+\end{tikzpicture}}

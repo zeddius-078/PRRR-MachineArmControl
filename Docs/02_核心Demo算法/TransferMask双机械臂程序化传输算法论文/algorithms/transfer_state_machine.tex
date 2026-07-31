@@ -1,0 +1,15 @@
+\begin{algorithm}[htbp]
+\caption{单条路由腿的执行状态机}
+\label{alg:transfer-state-machine}
+\KwInput{源/目标步骤、执行臂、已验证路径对象、累计阶段时间}
+\KwOutput{关节/基座/掩膜写回或安全停止}
+在 Idle 检查掩膜位于源工位并准备当前臂路径\;
+ExtendToPick：采样源局部路径 \(0\rightarrow1\)\;
+PickDwell：保持端点并把 carrier 设为当前臂\;
+RetractFromPick：反向采样源路径 \(1\rightarrow0\)\;
+HomeTransfer：Arm1 执行约束 Action Zero，Arm2 执行 FoldThrough\;
+ExtendToPlace：采样目标局部路径 \(0\rightarrow1\)\;
+PlaceDwell：把工位设为目标并清空 carrier\;
+RetractFromPlace：反向采样目标路径 \(1\rightarrow0\)\;
+完成步骤并回到 Idle；若任一约束失败，停止且保留诊断\;
+\end{algorithm}

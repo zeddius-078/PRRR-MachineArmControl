@@ -1,0 +1,70 @@
+\chapter{验证证据、诊断方法与本科生可读性审计}
+\label{chap:verification}
+
+\section{证据分层}
+
+验证分为四层：纯数学单元测试、场景/资源契约测试、Godot headless 流程测试和渲染关键帧检查。前两层回答“算法和配置是否满足不变量”，第三层回答“当前 Godot 场景能否按状态机跑完”，第四层回答“视觉上是否出现断裂、穿帮或错误拓扑”。任何一层通过都不能单独替代真机验证。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/verification_pyramid}
+\caption{TransferMask 的分层验证体系及其外推边界}
+\label{fig:verification-pyramid}
+\end{figure}
+
+\section{本轮可复现检查}
+
+\input{tables/validation_results}
+
+纯数学测试覆盖：FK/IK 回代、不可达投影状态、Action Zero 解析、Dock 轴、Arm1 局部路径、ArcLengthMotionProfile、极坐标互锁、(1:-2:1) 关节空间路径、FoldThrough 复合段和路由契约。Godot headless 场景覆盖默认完整流程、单循环和 Arm1 Legacy 对照。现有 Legacy 场景不覆盖 Arm2 的兼容极坐标回转。渲染捕获脚本在 Initial Action Zero、Arm2 普通径向、FoldThrough Singular、Rear 和恢复 Front 五类关键状态生成六张截图。
+
+\section{关键验收量}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{建议持续记录的数值验收量}
+\label{tab:acceptance-metrics}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.29\textwidth}X@{}}
+\toprule
+量 & 当前代码判定 & 机械意义\\
+\midrule
+TCP FK 残差 & 不超过 \code{PathResidual}\newline\code{Tolerance} & 关节写回与路径目标一致\\
+基座轴外残差 & 不超过 \code{Arm1BaseAxis}\newline\code{Tolerance} & P 关节没有离开导轨\\
+IK 状态 & 正常规划必须 Exact、非 Projected & 不把不可达目标伪装成成功\\
+连续关节步长 & 不超过配置步长阈值 & 防止解支或角度包装跳变\\
+Action Zero 折弯 & 与目标幅值及 BendSign 一致 & 保持规范折叠构型\\
+腕点拓扑 & 普通 Arm2 路径为 Front；回转为 Rear & 避免非计划穿越\\
+FoldThrough 次数 & Front→Rear 一次，Rear→Front 一次 & 穿越过程可解释且唯一\\
+中心线包络 & 12 个采样中心点位于多边形内 & 二维软件包络守卫\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{三轮机械专业本科生阅读审计}
+
+本文在初版 PDF 基础上执行三轮独立阅读审计。每轮都假设读者已学过高等数学、理论力学或机械原理，但没有读过本项目源码，也不默认掌握 Godot。审计不以“读过”为通过，而以读者能否完成指定解释或维护任务为判据。
+
+\subsection{第一轮：物理对象和主线理解}
+
+本轮发现读者缺少从设备到代码的进入顺序，且 Arm1/Arm2 广义坐标原记号容易与 Joint2 角混淆。修订后，第 1 章增加六步阅读路线；机械臂身份改用上标 \(\mathrm{A1}/\mathrm{A2}\)；术语附录补入 MotionPath、HomeTransfer 与 Carrier。复核任务是：不看源码，用三分钟说明两臂差异和一次路由腿的物理过程。
+
+\subsection{第二轮：公式、图、算法和代码闭环}
+
+本轮发现核心公式虽已分别推导，但缺少统一的“问题到公式”检索入口，长类型名和状态序列还影响页面阅读。修订后，\cref{sec:formula-traceability} 把七类工程问题映射到输入、输出、单位、适用条件、C\# 类型和测试；状态机改为分行公式；长表和错误前缀按语义断行。复核任务是：从“TCP 不可达”出发，在两次跳转内找到腕点可达域、\code{Solve()} 和 IK 回代测试。
+
+\subsection{第三轮：使用、调试与维护}
+
+本轮以“修改一个工位、排查一次不可达、调整 Action Zero、比较 Arm2 默认/兼容模式”为任务。修订后的第 10 章为每个任务列出事实源、影响链、最小测试和禁止捷径，并单独评价当前类设计的易用性与维护成本。审计还纠正了一项证据误用：现有 Legacy headless 只切换 Arm1 模式，不能证明 Arm2 兼容回转已通过端到端验证。
+
+\section{审计记录规则}
+
+三轮实际发现与修订统一登记在本论文目录 \code{docs/three_round_reader_audit.md}；每项记录初始问题、涉及位置、修改内容和复核结论。审计结论来自正文修订和可重复检查，不以主观“已理解”代替证据。最终 PDF 还需逐页渲染，检查图中文字、表格宽度、公式断行、书签和交叉引用。
+
+\section{诊断脚本与运行日志}
+
+\code{TransferMaskHeadlessSmoke} 追踪 Arm1 轴约束、关节连续性、Action Zero、Arm2 极坐标互锁、全循环、连续重启和全局默认返回。\code{TransferMaskArmMotionTrace} 用于更细的运动记录；\code{TransferMaskVisualCapture} 捕获关键拓扑画面。日志证据应保留运行命令、退出码、时间、Git Commit 和关键配置，不只保存“PASS”截图。
+
+\section{不得外推的结论}
+
+\validationboundary 单元测试和 headless 通过只说明当前软件输入下的数值与状态机行为。它们不证明：240 FPS 所有多循环场景均无 watchdog、真实机构无碰撞、驱动速度/加速度满足设备规格、MU 可直接解释为毫米、掩膜在真空和高速运动下无滑移。

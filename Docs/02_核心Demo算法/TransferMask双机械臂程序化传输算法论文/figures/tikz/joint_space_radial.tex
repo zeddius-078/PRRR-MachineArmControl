@@ -1,0 +1,23 @@
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[line cap=round,line join=round,>=Latex]
+  \draw[->,gray] (-0.8,0)--(11.2,0) node[right]{固定径向轴};
+  \foreach \x/\a/\b/\c/\lab in {
+    0.3/42/-84/42/{起点 \(s=0\)},
+    4.0/57/-114/57/{中间 \(s>0\)},
+    7.7/72/-144/72/{终点}}{
+    \begin{scope}[shift={(\x,0)}]
+      \coordinate (b) at (0,0);
+      \coordinate (j3) at ({2.0*cos(\a)},{2.0*sin(\a)});
+      \coordinate (j4) at ($(j3)+({2.0*cos(\a+\b)},{2.0*sin(\a+\b)})$);
+      \coordinate (tcp) at ($(j4)+({1.25*cos(\a+\b+\c)},{1.25*sin(\a+\b+\c)})$);
+      \draw[very thick,blue!70!black] (b)--(j3)--(j4);
+      \draw[very thick,orange!80!black] (j4)--(tcp);
+      \foreach \p in {b,j3,j4,tcp}{\filldraw[fill=white] (\p) circle (2pt);}
+      \draw[dashed,gray] (b)--(tcp);
+      \node[below=7pt,align=center] at (b){\lab\\
+      \(q_2=q_{2,0}+s,\ q_3=q_{3,0}-2s,\ q_4=q_{4,0}+s\)};
+    \end{scope}
+  }
+  \draw[decorate,decoration={brace,amplitude=5pt},thick] (0.3,3.0)--(10.2,3.0)
+    node[midway,above=7pt]{工具姿态与二连杆对称轴保持不变，TCP 只沿径向轴移动};
+\end{tikzpicture}}

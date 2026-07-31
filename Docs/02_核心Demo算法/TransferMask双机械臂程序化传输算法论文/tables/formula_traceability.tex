@@ -1,0 +1,26 @@
+\section{核心公式的输入、输出与代码闭环}
+\label{sec:formula-traceability}
+
+\cref{tab:formula-traceability} 不是另一张符号表，而是“拿到一个工程问题后应调用哪条数学关系”的索引。输入不满足适用条件时，控制器应失败关闭，不应通过放宽容差伪造成功。
+
+\begin{table}[htbp]
+\centering
+\scriptsize\sloppy
+\caption{核心数学关系到 C\# 实现与验证的追踪表}
+\label{tab:formula-traceability}
+\begin{tabularx}{\textwidth}{@{}p{0.16\textwidth}p{0.26\textwidth}p{0.23\textwidth}X@{}}
+\toprule
+工程问题 & 输入与输出 & 适用条件/单位 & 代码与验证入口\\
+\midrule
+基座能否到达 Dock & 输入 Dock A/B 与 \(s_b\)；输出 \(\bm p_m\)，见\cref{eq:base-axis-position} & Dock 不重合、轴外残差合格；MU & \code{TransferBaseAxis}\newline BaseAxisTests\\
+给定关节求 TCP & 输入 \(\bm p_B,q_2,q_3,q_4,L_1,L_2,\bm r_T\)；输出 \(\bm p_{TCP},\phi\)，见\cref{eq:tcp-forward,eq:tool-angle} & 平面串联链；MU、rad & \code{PlanarArmKinematics.Forward}\newline KinematicsTests\\
+给定 TCP 求关节 & 输入目标 \(\bm p_{TCP}^{*},\phi^{*}\) 与参考姿态；输出正/负弯折候选，见\cref{eq:wrist-backsolve,eq:ik-bend,eq:ik-q2,eq:ik-q4} & 腕点位于可达环带；MU、rad & \code{PlanarArmKinematics.Solve}\newline IK round-trip tests\\
+判断腕点前后侧 & 输入腕点、基座和工具方向；输出 \(d_w\) 与 Front/Rear/Singular，见\cref{eq:signed-wrist-distance} & 工具方向已定义；MU & \code{TransferWristTopology}\newline\code{Guard}；topology tests\\
+生成 Arm1 局部路径 & 输入 Home、Inline、Station Marker；输出分段路径及弧长 LUT，见\cref{eq:cubic-bezier} & Marker、可达性、连续 IK 合格；MU & \code{TransferStationMotion}\newline\code{Planner}；StationMotion tests\\
+生成 Arm2 跨站动作 & 输入源/目标 Front Action Zero；输出两次 FoldThrough 与 Rear 回转，见\cref{eq:foldthrough-sequence,eq:rear-rotation-joints} & 等长主臂、包络与拓扑守卫合格；rad & \code{TransferArm2Folded}\newline\code{HomeMotion}；FoldedHome tests\\
+按时间取得路径进度 & 输入路径量 \(L\)、速度 \(v_c\)、坡道 \(T_r\)、时间 \(t\)；输出 \(\sigma(t)\)，见\cref{eq:half-cosine-distance} & 参数有效且总距离非负；MU 或 rad & \code{ArcLengthMotion}\newline\code{Profile}；profile tests\\
+执行一条路由腿 & 输入源/目标工位与执行臂；输出八阶段状态及 Carrier，见\cref{eq:transfer-state-sequence} & 权限、路由、路径预检均通过 & \code{TickTransferPhase()}\newline headless smoke\\
+\bottomrule
+\end{tabularx}
+\normalsize\fussy
+\end{table}

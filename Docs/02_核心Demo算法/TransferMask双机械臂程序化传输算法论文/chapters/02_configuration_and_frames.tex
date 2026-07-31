@@ -1,0 +1,106 @@
+\chapter{双机械臂构型、坐标系与场景标定}
+\label{chap:configuration-frames}
+
+\section{构型结论}
+
+\sourcefact Arm1 是一条受约束单轴平移加三个平面转动关节的 P--R--R--R 链；Arm2 的基座固定，因此运行自由度为 R--R--R。项目节点名 Joint2、Joint3、Joint4 分别对应本文三个转动变量 \(q_2,q_3,q_4\)。P 关节变量记为 \(s_b\)，不把未来可能存在的 Y/Z 平移写成当前能力。
+
+\begin{equation}
+\bm q^{(\mathrm{A1})}=
+\begin{bmatrix}s_b&q_2&q_3&q_4\end{bmatrix}^{\trans},
+\qquad
+\bm q^{(\mathrm{A2})}=
+\begin{bmatrix}q_2&q_3&q_4\end{bmatrix}^{\trans}.
+\label{eq:arm-generalized-coordinates}
+\end{equation}
+
+式中 \(s_b\) 的单位为项目逻辑长度 MU，转角单位为 rad；上标 \(\mathrm{A1}\)、\(\mathrm{A2}\) 表示机械臂身份，避免与关节角 \(q_2\) 的下标混淆。Arm2 并不是另一套运动学：它等价于把 P 关节锁定，即 \(s_b(t)=s_b^0\)、\(\dot{s}_b(t)=0\)。P/R 关节和串联机械臂的通用定义可参见机器人学教材\cite{siciliano2009robotics,lynch2017modern}；本章的具体自由度结论则来自当前场景节点与控制器绑定。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/dual_arm_configuration}
+\caption{Arm1 移动基座 PRRR 与 Arm2 固定基座 RRR 构型}
+\label{fig:dual-arm-configuration}
+\end{figure}
+
+\section{经典数学坐标与 Godot 坐标}
+
+本文推导采用数学坐标系 \(\Sigma_M\)：\(x\) 向右、\(y\) 向上、逆时针为正。Godot Canvas 坐标系 \(\Sigma_G\) 的 \(x\) 向右、\(y\) 向下。令
+
+\begin{equation}
+\bm H=\begin{bmatrix}1&0\\0&-1\end{bmatrix},
+\qquad
+{}^{M}\bm p=\bm H\left({}^{G}\bm p-{}^{G}\bm p_B\right),
+\qquad q^M=-q^G.
+\label{eq:godot-math-reflection}
+\end{equation}
+
+反射矩阵只改变表达坐标，不改变几何长度：
+
+\begin{equation}
+\left\|{}^{M}\bm p_a-{}^{M}\bm p_b\right\|_2
+=
+\left\|{}^{G}\bm p_a-{}^{G}\bm p_b\right\|_2.
+\label{eq:reflection-preserves-length}
+\end{equation}
+
+因此源码可直接在 Godot 全局坐标中计算距离、点积和残差；论文在解释转角正方向时再映射到 \(\Sigma_M\)。Godot 的 Node2D 父子变换与 Canvas 坐标定义见官方文档\cite{godot_node2d_45,godot_coordinate_systems_45}。
+
+\section{坐标系层级}
+
+定义世界/画布坐标 \(\Sigma_G\)、Arm1 移动基座坐标 \(\Sigma_{B1}\)、Arm2 固定基座坐标 \(\Sigma_{B2}\)、各关节坐标 \(\Sigma_2,\Sigma_3,\Sigma_4\)、工具坐标 \(\Sigma_T\)、承片点坐标 \(\Sigma_{TCP}\) 和工位坐标 \(\Sigma_K\)。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/coordinate_frames}
+\caption{双机械臂、TCP、Dock 与工位坐标系}
+\label{fig:coordinate-frames}
+\end{figure}
+
+Arm1 的 \(\Sigma_{B1}\) 随基座 Mover 沿 P 轴平移；Arm2 的 \(\Sigma_{B2}\) 固定在场景位置 \((1000,293)^G\)。工位坐标固定在场景中。关节、工具与 TCP 坐标随各自父节点变换。
+
+\section{移动基座轴标定}
+
+场景给出
+
+\begin{equation}
+{}^G\bm d_A=(983,724)^{\trans},\qquad
+{}^G\bm d_B=(1088,724)^{\trans}.
+\label{eq:dock-markers}
+\end{equation}
+
+由此得到轴长与单位方向
+
+\begin{equation}
+L_b=\|\bm d_B-\bm d_A\|_2=105\ \mathrm{MU},
+\qquad
+\bm e_b=\frac{\bm d_B-\bm d_A}{L_b}=(1,0)^{\trans}.
+\label{eq:base-axis-calibration}
+\end{equation}
+
+基座 Mover 的允许位置为
+
+\begin{equation}
+\bm p_m(s_b)=\bm d_A+s_b\bm e_b,
+\qquad 0\le s_b\le L_b.
+\label{eq:base-axis-position}
+\end{equation}
+
+\code{TransferBaseAxis.TryCreate()} 还检查 Dock A/B 的纵向差不超过 \SI{0.5}{\modelunit}；\code{TryConstrain()} 先作轴向投影，再拒绝轴外残差或区间外请求。该“投影后判定”是写入保护，不是允许任意二维目标自动吸附到导轨。
+
+\section{逻辑几何与视觉节点}
+
+两臂场景逻辑几何相同：\(L_1=L_2=101\ \mathrm{MU}\)，Joint4 到 EndEffector 根节点为 \(116\ \mathrm{MU}\)，承片点相对 EndEffector 为 \(41\ \mathrm{MU}\)，故
+
+\begin{equation}
+\bm r_T=\begin{bmatrix}157&0\end{bmatrix}^{\trans}\ \mathrm{MU}.
+\label{eq:tool-offset-current}
+\end{equation}
+
+\sourcefact 场景几何校验函数 \code{ValidateSceneGeometry()} 使用 Joint3/Joint4 局部位置、EndEffector 局部位置和 \code{PickupLocalOffset}，检查节点与 Action Zero Resource 一致。该函数属于 \code{PlanarArmKinematics}。Sprite 的 offset、scale 和纹理宽度不进入计算，因此视觉上 Arm3 素材长度与工具逻辑偏移可以不同。
+
+\section{项目长度单位与显示像素}
+
+本文使用 MU 表示 Godot 场景逻辑长度。当前场景和 Figma 资产恰以 1 倍画布数值组织，代码字段仍命名为 \code{PxPerSecond}，但这不构成毫米或设备物理像素标定。Camera2D、Viewport 和窗口缩放改变观察结果，不改变 \cref{eq:tool-offset-current}、\cref{eq:base-axis-calibration} 的运动学数值。
+
+\input{tables/symbols}

@@ -1,0 +1,17 @@
+\resizebox{0.78\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex]
+  \fill[blue!8] (-6,0)--(6,0)--(4.5,1.25)--(-4.5,1.25)--cycle;
+  \fill[green!10] (-4.5,1.25)--(4.5,1.25)--(3.1,2.5)--(-3.1,2.5)--cycle;
+  \fill[orange!12] (-3.1,2.5)--(3.1,2.5)--(1.8,3.75)--(-1.8,3.75)--cycle;
+  \fill[purple!12] (-1.8,3.75)--(1.8,3.75)--(0,5.0)--cycle;
+  \draw[thick] (-6,0)--(6,0)--(0,5)--cycle;
+  \draw[thick] (-4.5,1.25)--(4.5,1.25);
+  \draw[thick] (-3.1,2.5)--(3.1,2.5);
+  \draw[thick] (-1.8,3.75)--(1.8,3.75);
+  \node at (0,.62){纯数学单元测试：不变量、边界与数值回代};
+  \node at (0,1.87){场景/资源契约：Marker、权限、路由与配置};
+  \node at (0,3.12){Godot headless：状态机与完整流程};
+  \node[align=center] at (0,4.15){渲染关键帧\\拓扑与视觉检查};
+  \draw[->,very thick,red!65!black] (7,0)--(7,5)
+    node[midway,right,align=left]{证据越来越接近运行表现\\但仍不等于真机验证};
+\end{tikzpicture}}

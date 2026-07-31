@@ -1,0 +1,151 @@
+\chapter[Arm2：固定基座运动与穿越]{Arm2：固定基座极坐标运动与 FoldThrough}
+\label{chap:arm2-planning}
+
+\section{Arm2 的工程约束}
+
+Arm2 基座固定在腔体中心附近，普通工位动作应避免在伸出状态同时改变半径和方位。当前实现把一个源到目标动作拆成源径向、HomeTransfer、目标径向三部分，并用腕点拓扑守卫保证普通径向段始终处于 Front。默认 HomeTransfer 不再直接采用极坐标圆弧，而是显式执行关节空间 FoldThrough。
+
+\section{普通极坐标路径}
+
+设固定基座为 \(\bm p_B\)，源、目标工位为 \(\bm p_S,\bm p_T\)，则
+
+\begin{align}
+r_S&=\|\bm p_S-\bm p_B\|, & \theta_S&=\operatorname{atan2}(p_{S,y}-p_{B,y},p_{S,x}-p_{B,x}),\label{eq:arm2-source-polar}\\
+r_T&=\|\bm p_T-\bm p_B\|, & \theta_T&=\operatorname{atan2}(p_{T,y}-p_{B,y},p_{T,x}-p_{B,x}),\label{eq:arm2-target-polar}\\
+\Delta\theta&=\wrap(\theta_T-\theta_S).\label{eq:arm2-angle-delta}
+\end{align}
+
+安全 Action Zero TCP 半径为 \(r_0\approx174.61\ \mathrm{MU}\)。三类极坐标样本定义为
+
+\begin{align}
+\bm p_{SR}(u)&=\bm p_B+\bm e(\theta_S)\bigl[(1-u)r_0+ur_S\bigr],\label{eq:arm2-source-radial}\\
+\bm p_R(u)&=\bm p_B+r_0\bm e(\theta_S+u\Delta\theta),\label{eq:arm2-polar-rotation}\\
+\bm p_{TR}(u)&=\bm p_B+\bm e(\theta_T)\bigl[(1-u)r_0+ur_T\bigr],\label{eq:arm2-target-radial}
+\end{align}
+
+其中 \(\bm e(\theta)=[\cos\theta,\sin\theta]^{\trans}\)。\code{TryValidateStep()} 对径向段要求切向步长不超过容差，对 Rotation 要求径向步长不超过容差；若一次采样同时出现显著径向和切向变化则拒绝。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/arm2_polar_segments}
+\caption{Arm2 的源径向、定半径回转和目标径向几何}
+\label{fig:arm2-polar-segments}
+\end{figure}
+
+\engineeringdecision 在 \code{Arm2UsePlannedFoldThrough=true} 的默认模式下，\cref{eq:arm2-polar-rotation} 仍用于描述工位方位关系和兼容模式，但实际 HomeTransfer 不采样这条 Front 半径圆弧，而执行下一节的关节空间复合运动。
+
+\section{为什么需要显式 FoldThrough}
+
+在当前工具偏移 \(\bm r_T=(157,0)^{\trans}\) 下，Arm2 的 Front Action Zero 具有很小的正腕距 \(d_w\approx17.61\ \mathrm{MU}\)，TCP 半径却为 \SI{174.61}{\modelunit}。若直接在该姿态围绕腔体转动，虽然 TCP 位于安全半径，主臂和腕点仍位于基座前侧并可能扫过不期望区域。当前工程决策是先让腕点沿工具轴穿过内折叠区域到 Rear，再只转 Joint2，最后在目标方位反向恢复 Front。
+
+\begin{equation}
+\mathrm{Front}_S
+\longrightarrow
+\mathrm{FoldThrough}_{F\to R}
+\longrightarrow
+\mathrm{RearRotation}
+\longrightarrow
+\mathrm{FoldThrough}_{R\to F}
+\longrightarrow
+\mathrm{Front}_T.
+\label{eq:foldthrough-sequence}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/arm2_foldthrough}
+\caption{Arm2 默认 HomeTransfer 的 Front--Rear--Front 拓扑过程}
+\label{fig:arm2-foldthrough}
+\end{figure}
+
+\section{源侧 Front 到 Rear}
+
+首先把共享局部 Action Zero 仅通过 Joint2 方位平移到源工位径向轴：
+
+\begin{equation}
+\bm q_F^S=
+\begin{bmatrix}
+q_2^0+(\theta_S-\phi_0)&q_3^0&q_4^0
+\end{bmatrix}^{\trans},
+\label{eq:source-front-action-zero}
+\end{equation}
+
+并相对当前关节角展开。然后调用同一 \(1\!:\!-2\!:\!1\) 规划器，把目标有符号腕距设为 \(-r_w^0\)。旅行方向依据源 \(q_3\) 符号选择，默认负弯折时令 \(s>0\)，从而使 \(q_3=q_{3,0}-2s\) 连续越过 \(-\pi\)，而不是把角度包装回 \(+\pi\)。
+
+FoldThrough 设置显式要求：等长连杆、工具方向与径向轴对齐、起始对称轴共线、终点误差受限、恰好一次非奇异端点间的拓扑穿越。当前搜索 2048 个粗样本、512 个验证样本和 512 个弧长样本；最大单关节规划行程为 \(45^\circ\)。
+
+\section{Rear 状态下只转 Joint2}
+
+源 Rear 与目标 Rear 姿态必须满足
+
+\begin{equation}
+q_{3,T}^{R}=q_{3,S}^{R},\qquad
+q_{4,T}^{R}=q_{4,S}^{R},\qquad
+q_{2,T}^{R}=q_{2,S}^{R}+\Delta\theta.
+\label{eq:rear-j2-only}
+\end{equation}
+
+因此回转过程中
+
+\begin{equation}
+\bm q_R(u)=
+\begin{bmatrix}
+q_{2,S}^{R}+u\Delta\theta&q_{3,S}^{R}&q_{4,S}^{R}
+\end{bmatrix}^{\trans}.
+\label{eq:rear-rotation-joints}
+\end{equation}
+
+创建运动时会比较按 \(\Delta\theta\) 推导的目标 Rear 与目标 FoldThrough 终点，若最大关节差超过对齐容差即拒绝。运行时还要求该段所有样本均分类为 Rear。
+
+\section{目标侧反向 FoldThrough}
+
+目标方位先构造一条 Front 到 Rear 的标准路径，然后按参数 (1-u) 反向采样。这样 Rear 到 Front 与其正向路径严格互逆，不再重新运行 IK，也不重新选择折弯分支。终点必须恢复 Front，并且源和目标两条穿越路径各自只包含一次拓扑跨越。
+
+\section{三段时间轮廓}
+
+源 FoldThrough、RearRotation、目标 FoldThrough 各自使用独立的弧长运动轮廓 \code{ArcLengthMotionProfile}。前后两段的路径量是最大单关节行程，回转段的路径量是 \(|\Delta\theta|\)。这带来两个事实：
+
+\begin{enumerate}
+\item 每段都服从相同关节速度上限与半余弦坡道；
+\item 因为三段各自从零速度开始并回到零速度，所以段边界位置和关节角连续，但速度会停零后再启动，并非一条全局非零速度连续轨迹。
+\end{enumerate}
+
+\section{包络与运行时守卫}
+
+控制器对每个 FoldThrough 样本计算基座、两段主臂、腕点到 TCP 的 12 个中心线采样点，并检查它们是否落在 \code{Arm2AllowedMotionArea} 多边形内；同时检查 FK 残差、关节原始步长、RearRotation 拓扑和径向/切向互锁。运行时允许步长为
+
+\begin{equation}
+\Delta q_{\mathrm{allow}}=\omega_{\max}\Delta t+\varepsilon_q,
+\label{eq:arm2-runtime-step-bound}
+\end{equation}
+
+当前 \(\varepsilon_q=0.5^\circ\)。该段明确禁用 IK 和角度 wrapping；超过阈值时在任何 Node2D 关节写入前停止。
+
+\validationboundary 多边形检查是二维中心线守卫，不含连杆厚度、工具宽度、掩膜外形、线缆和动态安全距离，故不能作为实体无碰撞证书。
+
+\section{兼容极坐标回转模式}
+
+将 \code{Arm2UsePlannedFoldThrough} 关闭后，HomeTransfer 采样 \cref{eq:arm2-polar-rotation}，逐帧做 Front 分支精确 IK。这一路径保留用于行为对照，不是当前默认。论文中的“Arm2 默认流程”均指 FoldThrough；兼容模式会明确标注。
+
+\input{algorithms/arm2_foldthrough}
+
+\section{Arm2 代码映射}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Arm2 运动算法到代码的映射}
+\label{tab:arm2-code-map}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}X@{}}
+\toprule
+概念 & 代码对象 & 作用\\
+\midrule
+极坐标几何 & \code{TransferPolarMotionPath} & 源径向、兼容回转、目标径向及互锁\\
+Front Action Zero & \code{TransferArm2ActionZero}\newline\code{Calibration} & Marker 半径、折弯、腕点侧校验\\
+关节空间穿越 & \code{TransferJointSpace}\newline\code{RadialPath} & (1:-2:1) 连续展开路径及拓扑计数\\
+复合 HomeTransfer & \code{TransferArm2Folded}\newline\code{HomeMotion} & 两次穿越和一次 Rear J2 回转\\
+运行包络 & \code{TryValidateArm2Folded}\newline\code{PoseEnvelope} & 12 个中心线点的多边形包含检查\\
+运行写回 & \code{ApplyArm2Folded}\newline\code{HomePose} & 原始关节步长与 FK 残差通过后写节点\\
+\bottomrule
+\end{tabularx}
+\end{table}

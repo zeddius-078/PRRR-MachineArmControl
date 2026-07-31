@@ -1,0 +1,151 @@
+\documentclass[UTF8,zihao=-4,a4paper,openany]{ctexbook}
+
+\usepackage[left=28mm,right=24mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,mathtools,bm,amsthm}
+\usepackage{siunitx}
+\usepackage{booktabs,longtable,tabularx,array}
+\usepackage{graphicx,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds,decorations.pathreplacing}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{csquotes}
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=none,
+  giveninits=true,
+  maxbibnames=8
+]{biblatex}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  bookmarksnumbered=true,
+  pdfstartview=FitH
+]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_\do\-\do\.}
+\makeatother
+
+\addbibresource{references.bib}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+\DeclareSIUnit{\modelunit}{MU}
+\sisetup{per-mode=symbol,detect-all}
+\emergencystretch=2em
+
+\definecolor{FactColor}{HTML}{165D8C}
+\definecolor{DecisionColor}{HTML}{7A4E00}
+\definecolor{BoundaryColor}{HTML}{A33A2B}
+\definecolor{FutureColor}{HTML}{2C7A3F}
+\definecolor{CodeBackground}{HTML}{F5F7FA}
+
+\newcommand{\sourcefact}{\textcolor{FactColor}{\textbf{【源码事实】}}}
+\newcommand{\engineeringdecision}{\textcolor{DecisionColor}{\textbf{【工程决策】}}}
+\newcommand{\validationboundary}{\textcolor{BoundaryColor}{\textbf{【验证边界】}}}
+\newcommand{\futurework}{\textcolor{FutureColor}{\textbf{【扩展建议】}}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\trans}{\mathsf{T}}
+\newcommand{\IK}{\operatorname{IK}}
+\newcommand{\FK}{\operatorname{FK}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\wrap}{\operatorname{wrap}}
+\newcommand{\clamp}{\operatorname{clamp}}
+
+\newtheorem{definition}{定义}[chapter]
+\newtheorem{proposition}{命题}[chapter]
+\newtheorem{corollary}{推论}[chapter]
+\theoremstyle{remark}
+\newtheorem{remark}{说明}[chapter]
+
+\lstset{
+  language=[Sharp]C,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{CodeBackground},
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  tabsize=4
+}
+
+\SetKwInput{KwInput}{输入}
+\SetKwInput{KwOutput}{输出}
+\SetKw{KwFail}{失败}
+\SetKw{KwSuccess}{成功}
+\SetAlgorithmName{算法}{算法}{算法目录}
+
+\crefname{equation}{式}{式}
+\Crefname{equation}{式}{式}
+\crefname{figure}{图}{图}
+\Crefname{figure}{图}{图}
+\crefname{table}{表}{表}
+\Crefname{table}{表}{表}
+\crefname{algocf}{算法}{算法}
+\Crefname{algocf}{算法}{算法}
+\crefname{definition}{定义}{定义}
+\Crefname{definition}{定义}{定义}
+\crefname{proposition}{命题}{命题}
+\Crefname{proposition}{命题}{命题}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small TransferMask 双机械臂程序化传输算法研究}
+\fancyhead[RE,LO]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\numberwithin{equation}{chapter}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\onehalfspacing
+
+\title{\heiti TransferMask 双机械臂掩膜传输\\程序化动画算法研究\\
+\vspace{0.5em}
+\large 基于 Godot 4.5 Mono 与 C\# 当前实现的构型、路径、约束与状态机审计}
+\author{PRRR-Arm 项目组}
+\date{2026 年 8 月}
+
+\begin{document}
+
+\frontmatter
+\maketitle
+\input{chapters/00_abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\listofalgorithms
+
+\mainmatter
+\include{chapters/01_source_and_system_audit}
+\include{chapters/02_configuration_and_frames}
+\include{chapters/03_shared_kinematics_action_zero}
+\include{chapters/04_station_route_model}
+\include{chapters/05_arm1_mobile_base_planning}
+\include{chapters/06_arm2_fixed_base_planning}
+\include{chapters/07_time_sampling_state_machine}
+\include{chapters/08_godot_csharp_mapping}
+\include{chapters/09_verification_and_diagnostics}
+\include{chapters/10_boundaries_and_extension}
+
+\appendix
+\include{appendices/terminology}
+\include{appendices/derivations}
+\include{appendices/source_register}
+
+\backmatter
+\printbibliography[heading=bibintoc,title={参考文献}]
+
+\end{document}

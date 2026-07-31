@@ -1,0 +1,12 @@
+\begin{tikzpicture}[scale=0.9,>=Latex,line cap=round]
+\coordinate (b) at (0,0); \coordinate (j3) at (3.3,1.5); \coordinate (w) at (6.2,.5); \coordinate (tcp) at (8.6,1.6);
+\draw[->,gray] (-.4,0)--(9.5,0) node[right]{\(x\)};
+\draw[->,gray] (0,-.4)--(0,3.2) node[above]{\(y\)};
+\draw[ultra thick,blue!70!black] (b)--node[above]{\(\bm R(q_2)[L_1,0]^\trans\)}(j3)--node[below]{\(\bm R(q_2+q_3)[L_2,0]^\trans\)}(w);
+\draw[ultra thick,orange!80!black] (w)--node[above]{\(\bm R(\phi)\bm r_T\)}(tcp);
+\draw[dashed,->,purple] (b)--(tcp) node[midway,above]{\(\bm p_{TCP}-\bm p_B\)};
+\foreach \p/\n in {b/Base,j3/Joint3,w/Joint4\,(wrist),tcp/TCP}{\filldraw[fill=white] (\p) circle (2.3pt) node[above=3pt]{\n};}
+\draw[->] (b)+(1,0) arc[start angle=0,end angle=25,radius=1] node[right]{\(q_2\)};
+\draw[->] (j3)+(.9,0) arc[start angle=0,end angle=-18,radius=.9] node[right]{\(q_3\)};
+\draw[->] (w)+(.7,0) arc[start angle=0,end angle=25,radius=.7] node[right]{\(q_4\)};
+\end{tikzpicture}

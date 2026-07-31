@@ -1,0 +1,14 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,line cap=round]
+\coordinate (b) at (0,0); \coordinate (j3) at (3,1.4); \coordinate (j4) at (5.7,.7); \coordinate (tcp) at (8.2,1.7); \coordinate (st) at (10.2,1.7);
+\draw[thick,<->] (-1.3,-1)--(1.3,-1) node[midway,below]{P 轴 \((s_b,\bm e_b)\)};
+\draw[very thick,blue!70!black] (b)--node[above left]{\(L_1\)}(j3)--node[above]{\(L_2\)}(j4);
+\draw[very thick,orange!80!black] (j4)--node[above]{\(\bm r_T\)}(tcp);
+\draw[dashed,->] (tcp)--(st) node[midway,above]{\(\bm e_m\)};
+\foreach \p/\name in {b/{\(\Sigma_{B1}\)},j3/{\(\Sigma_3\)},j4/{\(\Sigma_4\)},tcp/{\(\Sigma_{TCP}\)},st/{\(\Sigma_K\)}}{
+  \fill (\p) circle (2pt); \draw[->,red!70!black] (\p)--++(.65,0) node[right]{\(x\)}; \draw[->,green!50!black] (\p)--++(0,.65) node[above]{\(y\)}; \node[below=2pt] at (\p){\name};}
+\draw[->] (b)+(1,0) arc[start angle=0,end angle=25,radius=1] node[right]{\(q_2\)};
+\draw[->] (j3)+(.8,0) arc[start angle=0,end angle=-25,radius=.8] node[right]{\(q_3\)};
+\draw[->] (j4)+(.7,0) arc[start angle=0,end angle=25,radius=.7] node[right]{\(q_4\)};
+\node[draw,rounded corners,fill=gray!5,align=left] at (5,-1.9) {固定：世界/工位；随 P 移动：基座；\\随关节运动：连杆/工具/TCP};
+\end{tikzpicture}}

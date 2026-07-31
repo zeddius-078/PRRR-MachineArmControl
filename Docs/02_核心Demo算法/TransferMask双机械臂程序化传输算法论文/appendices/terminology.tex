@@ -1,0 +1,59 @@
+\chapter{关键术语与易混概念}
+\label{app:terminology}
+
+\begin{table}[htbp]
+\centering
+\footnotesize\sloppy
+\caption{机械构型与姿态术语}
+\label{tab:terminology}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}X@{}}
+\toprule
+术语 & 在本文中的含义\\
+\midrule
+PRRR & 一个平移关节 P 后接三个转动关节 R 的串联构型。当前 Arm1 只启用一条水平 P 轴；Arm2 的 P 被固定。\\
+TCP & Tool Center Point，工具中心点；本文为片叉实际承载掩膜中心，而不是 Sprite 中心或 EndEffector 根节点。\\
+腕点 / Wrist & Joint4 位置，即两段主臂的末端；TCP 等于腕点加旋转后的工具偏移。\\
+Action Zero & 为工位切换定义的规范折叠姿态；不等于各关节数值全为零。\\
+Park & 全局等待/展示姿态。Arm1 Park A/B 与各工位 Action Zero 的用途不同。\\
+Dock & Arm1 移动基座导轨的离散标定位置。当前只有 A、B 两个合法端点。\\
+Radial & 沿基座到工位的径向轴运动。Arm1 的径向段由关节耦合生成；Arm2 的普通径向段由极坐标位置目标加 IK 生成。\\
+Transition & 从径向方向平滑转到工位 Inline 方向的过渡段。当前 Arm1 使用三次 Bézier 位置曲线。\\
+Inline & 沿工位进出轴直线插入或退出的局部段。\\
+BendSign & \(\sgn(\sin q_3)\)，表示二连杆正/负弯折物理解支。\\
+Wrist Side & 腕点相对工具方向的前后拓扑，由有符号腕距 \(d_w\) 判断，与 BendSign 不同。\\
+\bottomrule
+\end{tabularx}
+\normalsize\fussy
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize\sloppy
+\caption{路径、状态与验证术语}
+\label{tab:execution-terminology}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}X@{}}
+\toprule
+术语 & 在本文中的含义\\
+\midrule
+FoldThrough & 保持工具和径向轴不变，通过 \(1\!:\!-2\!:\!1\) 连续关节运动使腕点从 Front 穿越到 Rear 或反向恢复。\\
+弧长 LUT & 用离散累计距离表把“走过的距离”反查为曲线局部参数，避免把 Bézier 参数直接当匀速距离。\\
+半余弦坡道 & 速度从 0 按半余弦形状升到峰值、末端对称下降的时间律；不是完整 jerk-limited S-curve。\\
+Path2D/\newline Curve2D & 场景中的拓扑和可视路径数据。当前实际执行轨迹可能由独立规划器生成，二者不能混同。\\
+MotionPath & 控制器能够按距离或参数采样的实际运动对象；它保存路径段及累计长度，不等同于编辑器里画出的 Curve2D。\\
+HomeTransfer & 一次局部取放完成后，从源工位 Action Zero 切换到目标工位 Action Zero 的跨工位动作。Arm1 可同步移动基座和 Joint2；Arm2 默认执行 FoldThrough 与定半径回转。\\
+Carrier & 控制器记录的掩膜归属：某个工位、Arm1 或 Arm2。它是逻辑状态，不是额外的 Godot 父子节点。\\
+MU & Model Unit，项目逻辑长度单位。当前数值与画布 px 接近，但没有毫米或物理像素标定。\\
+headless & 不打开可视窗口运行 Godot 场景，用于状态机与契约检查；不能替代视觉和真机验证。\\
+\bottomrule
+\end{tabularx}
+\normalsize\fussy
+\end{table}
+
+\section{四组必须分开的概念}
+
+\begin{enumerate}[label=\arabic*)]
+\item Joint4 是腕点，EndEffector 是工具节点，TCP 是承片点；
+\item BendSign 是二连杆解支，Wrist Side 是腕点前后拓扑；
+\item Action Zero 是工位切换姿态，Park 是长空闲等待姿态；
+\item Curve2D 是场景边数据，MotionPath 才是控制器实际采样对象。
+\end{enumerate}

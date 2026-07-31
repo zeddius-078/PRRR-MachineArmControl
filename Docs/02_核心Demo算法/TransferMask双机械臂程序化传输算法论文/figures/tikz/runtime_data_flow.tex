@@ -1,0 +1,27 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=7mm and 8mm,
+  flowbox/.style={draw,rounded corners,align=center,minimum width=25mm,minimum height=11mm,fill=blue!5},
+  check/.style={draw,diamond,aspect=2.3,align=center,fill=orange!10},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+\node[flowbox] (scene) {场景/Resource\\Marker 与路由};
+\node[flowbox,right=of scene] (discover) {发现与冻结\\配置指纹};
+\node[check,right=of discover] (validate) {几何、权限、\\拓扑均有效？};
+\node[flowbox,right=of validate] (plan) {生成 Arm1/Arm2\\不可变路径};
+\node[flowbox,right=of plan] (time) {时间律\\\(s=\sigma(t)\)};
+\node[flowbox,below=of time] (sample) {路径/关节采样};
+\node[check,left=of sample] (guard) {残差、轴、拓扑、\\包络通过？};
+\node[flowbox,left=of guard] (write) {写 BaseMover 与\\Joint2/3/4};
+\node[flowbox,left=of write] (snapshot) {刷新掩膜\\发布进度快照};
+\draw[arr] (scene)--(discover);
+\draw[arr] (discover)--(validate);
+\draw[arr] (validate)--node[above]{是}(plan);
+\draw[arr] (plan)--(time);
+\draw[arr] (time)--(sample);
+\draw[arr] (sample)--(guard);
+\draw[arr] (guard)--node[above]{是}(write);
+\draw[arr] (write)--(snapshot);
+\draw[arr,red!70!black] (validate) -- ++(0,-17mm) node[below]{否：初始化失败};
+\draw[arr,red!70!black] (guard) -- ++(0,-17mm) node[below]{否：写入前停止};
+\end{tikzpicture}}

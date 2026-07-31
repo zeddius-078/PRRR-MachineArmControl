@@ -1,0 +1,144 @@
+\chapter{Arm1：移动基座与工位局部路径规划}
+\label{chap:arm1-planning}
+
+\section{两层动作的职责分离}
+
+Arm1 的一条工位到工位传输不是直接让四个自由度同时追目标，而是分为：
+
+\begin{enumerate}[label=\arabic*)]
+\item 在源 Dock 的 Action Zero 沿源工位局部路径伸出、取片并反向撤回；
+\item 在 Action Zero 约束下同步切换基座 Dock 和 Joint2 方位，Joint3、Joint4 保持规范值；
+\item 在目标 Dock 沿目标工位局部路径伸出、放片并反向撤回。
+\end{enumerate}
+
+这种分层使“进入工位的几何”与“跨工位安全折叠姿态”互不混杂。
+
+\section{对心工位：关节空间纯径向}
+
+对心工位的目标、Inline 方向和基座共线。当前实现不在线逐点求 Cartesian IK，而是使用等长双臂的 \(1\!:\!-2\!:\!1\) 耦合：
+
+\begin{equation}
+\begin{aligned}
+q_2(s)&=q_{2,0}+s,\\
+q_3(s)&=q_{3,0}-2s,\\
+q_4(s)&=q_{4,0}+s.
+\end{aligned}
+\label{eq:121-coupling}
+\end{equation}
+
+由此
+
+\begin{equation}
+\phi(s)=q_2(s)+q_3(s)+q_4(s)=\phi_0,
+\label{eq:121-tool-invariant}
+\end{equation}
+
+且
+
+\begin{equation}
+q_2(s)+\frac{q_3(s)}{2}=q_{2,0}+\frac{q_{3,0}}{2},
+\label{eq:121-axis-invariant}
+\end{equation}
+
+所以工具方向和二连杆对称轴均保持不变。当 \(L_1=L_2=L\) 时，腕点沿该对称轴运动，其有符号距离可写成
+
+\begin{equation}
+d_w(s)=2L\cos\!\left(\frac{q_{3,0}-2s}{2}\right)\chi,
+\label{eq:121-wrist-distance}
+\end{equation}
+
+其中 \(\chi\in\{-1,+1\}\) 表示对称轴的前后方向。完整证明见附录\cref{app:derivations}。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/joint_space_radial}
+\caption{等长连杆 (1:-2:1) 耦合与 TCP 纯径向运动}
+\label{fig:joint-space-radial}
+\end{figure}
+
+规划器先在允许的 \(s\) 区间做不少于 64 点粗搜索，再在最佳小区间进行 48 次三分细化，使终点有符号腕距或 TCP 半径误差不超过阈值；随后逐样本验证工具角、轴外误差、单调性、关节限位和可选拓扑穿越。Arm1 普通径向段不要求穿越拓扑。
+
+\section{偏置工位：Radial--Transition--Inline}
+
+偏置工位按 \cref{fig:arm1-local-path} 分三段：第一段在 Action Zero 工具方向上作关节空间径向伸展；第二段用三次 Bézier 把径向切线转到工位进出方向；第三段沿 \(\bm e_m\) 直线插入。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/arm1_local_path}
+\caption{Arm1 对心与偏置工位的局部路径分解}
+\label{fig:arm1-local-path}
+\end{figure}
+
+径向终点半径由 Inline Start 在径向方向上的投影、Home 半径、径向净空和裁切距离共同确定。代码还避开以工具长度为中心的腕点内奇异带：若可用半径位于该带内，就推到安全带边界，而不是继续生成不可解释的近奇异动作。
+
+\section{三次 Bézier 过渡}
+
+设径向段末端为 \(\bm P_0\)，Inline 起点为 \(\bm P_3\)，单位切向分别为 \(\bm t_0,\bm t_1\)，弦长 \(c=\|\bm P_3-\bm P_0\|\)，则
+
+\begin{equation}
+h=\min\!\left(c\,\clamp(\rho,0.15,0.75),0.62c\right),
+\quad
+\bm P_1=\bm P_0+h\bm t_0,
+\quad
+\bm P_2=\bm P_3-h\bm t_1,
+\label{eq:arm1-bezier-controls}
+\end{equation}
+
+当前 \(\rho=0.42\)。过渡曲线为
+
+\begin{equation}
+\bm B(u)=(1-u)^3\bm P_0+3(1-u)^2u\bm P_1
++3(1-u)u^2\bm P_2+u^3\bm P_3,
+\quad u\in[0,1].
+\label{eq:cubic-bezier}
+\end{equation}
+
+由于 \(\bm B'(0)=3h\bm t_0\)、\(\bm B'(1)=3h\bm t_1\)，相邻几何段满足 \(G^1\) 切向连续。代码没有约束端点曲率与直线的零曲率一致，因此不能把该拼接宣称为 \(G^2\) 或 \(C^2\)。工具姿态在 Transition 内使用五次 smoothstep
+
+\begin{equation}
+S_5(u)=10u^3-15u^4+6u^5
+\label{eq:quintic-smoothstep}
+\end{equation}
+
+插值，但它只平滑姿态端点，不会把三次位置曲线升级为五次曲线。
+
+\section{分段弧长采样与连续 IK}
+
+直线段直接使用端点长度；三次曲线和关节姿态段各用 96 个等参数子区间建立累计 TCP 长度表。给定路径累计距离 \(d\)，先确定所属段，再在该段 LUT 中二分并线性反插局部参数。Cartesian Transition/Inline 样本用上一姿态为参考做精确 IK，并强制指定 BendSign；关节空间 Radial 样本直接写计划关节，不再反求 IK。
+
+\section{跨 Dock 的约束 Action Zero 切换}
+
+源和目标局部动作都撤回到规范 Action Zero 后，默认 \code{ConstrainedActionZero} 模式执行
+
+\begin{align}
+\bm p_m(\tau)&=(1-E_3(\tau))\bm p_{m,s}+E_3(\tau)\bm p_{m,t},\label{eq:arm1-home-base}\\
+q_2(\tau)&=q_{2,s}+E_3(\tau)\Delta q_2,\label{eq:arm1-home-j2}\\
+q_3(\tau)&=q_3^0,\qquad q_4(\tau)=q_4^0,\label{eq:arm1-home-fixed-joints}
+\end{align}
+
+其中 \(E_3(\tau)=3\tau^2-2\tau^3\)，\(\Delta q_2=\wrap(q_{2,t}-q_{2,s})\)。持续时间取基座行程比例时间与 Joint2 角速度时间的最大值：
+
+\begin{equation}
+T_H=\max\!\left(
+T_{\mathrm{axis}}\frac{\|\bm p_{m,t}-\bm p_{m,s}\|}{L_b},
+\frac{|\Delta q_2|}{\omega_{2,\max}}
+\right).
+\label{eq:arm1-home-duration}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/arm1_action_zero_switch}
+\caption{Arm1 局部路径与跨 Dock Action Zero 切换}
+\label{fig:arm1-action-zero-switch}
+\end{figure}
+
+该计划创建前会验证源/目标 \(q_3,q_4\) 与规范值一致；任一不满足即失败，且不会自动退回 Legacy。Legacy 模式仍保留用于对照，它对三关节整体线性插值，不属于默认工程路径。
+
+\section{Arm1 算法流程}
+
+\input{algorithms/arm1_station_planner}
+
+\section{局限性}
+
+Arm1 的局部三次规划器与单臂论文中的最新五次 \(G^2\) 规划器是两套实现。当前实现已具备弧长 LUT、精确可达性与连续关节检查，但三次过渡只保证几何切向约束；Action Zero 切换使用 cubic smoothstep，而不是同一条全局弧长速度曲线。本文如实保留该差异，不以“共享思想”替代“共享代码”的证据。

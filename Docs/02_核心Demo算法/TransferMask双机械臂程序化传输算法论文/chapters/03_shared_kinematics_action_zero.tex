@@ -1,0 +1,174 @@
+\chapter{共享平面运动学、Action Zero 与腕点拓扑}
+\label{chap:kinematics-action-zero}
+
+\section{两臂共享的几何模型}
+
+Arm1 与 Arm2 的基座运动不同，但基座坐标系内的三转动关节模型相同。定义二维旋转矩阵
+
+\begin{equation}
+\bm R(\theta)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta& \cos\theta
+\end{bmatrix}.
+\label{eq:rotation-matrix}
+\end{equation}
+
+设基座位置为 \(\bm p_B\)，则 Joint3、Joint4（腕点）和 TCP 依次为
+
+\begin{align}
+\bm p_3&=\bm p_B+\bm R(q_2)\begin{bmatrix}L_1\\0\end{bmatrix},\label{eq:joint3-position}\\
+\bm p_w&=\bm p_3+\bm R(q_2+q_3)\begin{bmatrix}L_2\\0\end{bmatrix},\label{eq:wrist-position}\\
+\bm p_{TCP}&=\bm p_w+\bm R(\phi)\bm r_T,\label{eq:tcp-forward}\\
+\phi&=q_2+q_3+q_4.\label{eq:tool-angle}
+\end{align}
+
+Arm1 中 \(\bm p_B=\bm p_B^0+s_b\bm e_b\)；Arm2 中 \(\bm p_B\) 为常量。\cref{eq:tcp-forward} 对应 \code{Forward()}，\cref{eq:wrist-position} 对应 \code{WristPosition()}；两者均属于 \code{PlanarArmKinematics}。该向量叠加形式是平面串联机械臂正运动学的直接展开\cite{siciliano2009robotics}。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/fk_wrist_tcp}
+\caption{两主臂、Joint4 腕点、工具偏移与 TCP 的向量关系}
+\label{fig:fk-wrist-tcp}
+\end{figure}
+
+\section{从 TCP 目标反算腕点}
+
+逆运动学首先扣除已旋转的工具偏移：
+
+\begin{equation}
+\bm p_w^*=\bm p_{TCP}^*-\bm R(\phi^*)\bm r_T,
+\qquad
+\bm r=\bm p_w^*-\bm p_B,
+\qquad d=\|\bm r\|_2.
+\label{eq:wrist-backsolve}
+\end{equation}
+
+这是必须显式执行的一步。若把 TCP 直接当作二连杆末端，工具长度 \SI{157}{\modelunit} 会被错误计入主臂伸长，进而改变可达性和关节角。
+
+\section{二连杆解析逆运动学}
+
+可达腕点满足
+
+\begin{equation}
+|L_1-L_2|+\varepsilon_r\le d\le L_1+L_2-\varepsilon_r,
+\label{eq:wrist-reachable-annulus}
+\end{equation}
+
+其中当前 \(\varepsilon_r=0.5\ \mathrm{MU}\)。由余弦定理
+
+\begin{equation}
+c_3=\frac{d^2-L_1^2-L_2^2}{2L_1L_2},
+\qquad
+q_3^{(\eta)}=\eta\arccos(\clamp(c_3,-1,1)),
+\quad \eta\in\{-1,+1\}.
+\label{eq:ik-bend}
+\end{equation}
+
+\(\eta\) 表示负弯折/正弯折分支。令 \(\alpha=\operatorname{atan2}(r_y,r_x)\)，则
+
+\begin{align}
+\beta^{(\eta)}&=\operatorname{atan2}\!\left(L_2\sin q_3^{(\eta)},L_1+L_2\cos q_3^{(\eta)}\right),\label{eq:ik-beta}\\
+q_2^{(\eta)}&=\alpha-\beta^{(\eta)},\label{eq:ik-q2}\\
+q_4^{(\eta)}&=\phi^*-q_2^{(\eta)}-q_3^{(\eta)}.\label{eq:ik-q4}
+\end{align}
+
+\sourcefact 共享内核在两个基本分支外枚举每个关节前后两圈等价解，并按与参考姿态的三关节绝对差之和评分；指定分支不匹配时增加轻量罚分。局部运行路径通常强制指定 BendSign，防止仅凭最近解切换到另一物理折弯。
+
+\section{角度展开与连续性}
+
+对主值角 \(\theta\) 和参考连续角 \(\theta_r\)，代码使用
+
+\begin{equation}
+\operatorname{unwrapNear}(\theta_r,\theta)
+=\theta_r+\wrap(\theta-\theta_r),
+\qquad \wrap(\cdot)\in(-\pi,\pi].
+\label{eq:unwrap-near}
+\end{equation}
+
+其作用不是改变机械姿态，而是在 \(2\pi\) 等价类中选择离上一样本最近的数值表示。对在线 Cartesian 段，上一帧关节角作为下一次 IK 的参考；对 FoldThrough 关节空间段则禁止重新 IK 和角度折返，直接使用连续展开角。
+
+\section{不可达投影的语义}
+
+\sourcefact 运动学内核的 \code{Solve()} 在腕点超出可达圆环时，可把有效距离夹到边界，并返回 \code{Projected}、投影原因和投影残差。该能力用于诊断或明确允许的近似。
+
+\engineeringdecision TransferMask 的规划验证和正常执行路径要求 \code{Exact}，同时要求 \code{WasProjected=false}。因此“内核能投影”不等于“正常动作接受投影”。
+
+\section{Action Zero 的几何定义}
+
+Action Zero 不是所有关节为零，而是一套由主臂长度、工具偏移、目标折弯角、BendSign、腕点侧和工具方向共同决定的可验证参考姿态。给定目标折弯幅值 \(\beta_0\in(0,\pi)\)，腕点距离为
+
+\begin{equation}
+r_w=\sqrt{L_1^2+L_2^2+2L_1L_2\cos\beta_0}.
+\label{eq:action-zero-wrist-radius}
+\end{equation}
+
+设单位工具方向为 \(\bm e_T\)，腕点侧符号 \(\sigma_w\in\{-1,+1\}\)，则
+
+\begin{equation}
+\bm p_w^0=\sigma_w r_w\bm e_T,
+\qquad
+\bm p_{TCP}^0=\bm p_w^0+\bm R(\phi_0)\bm r_T.
+\label{eq:action-zero-local-target}
+\end{equation}
+
+当前共享 Resource 为 \(L_1=L_2=101\ \mathrm{MU}\)、\(\bm r_T=(157,0)^{\trans}\ \mathrm{MU}\)、BendSign \(=-1\)、默认折弯 \(150^\circ\)、默认腕点侧 Rear。Arm1 直接采用该配置；Arm2 为兼容腔体布局，控制器显式覆盖为折弯 \(170^\circ\)、腕点侧 Front，但仍复用相同几何和求解器。
+
+\begin{table}[htbp]
+\centering
+\caption{两臂 Action Zero 的当前有效语义}
+\label{tab:action-zero-comparison}
+\begin{tabularx}{\textwidth}{@{}p{0.22\textwidth}XX@{}}
+\toprule
+项目 & Arm1 & Arm2\\
+\midrule
+目标折弯幅值 & \(150^\circ\) & \(170^\circ\)（兼容覆盖）\\
+BendSign & (-1) & (-1)\\
+腕点侧 & Rear & Front（兼容覆盖）\\
+腕点距离 & \(2L\cos75^\circ\approx52.29\ \mathrm{MU}\) & \(2L\cos85^\circ\approx17.61\ \mathrm{MU}\)\\
+TCP 半径（轴向工具） & \(157-52.29\approx104.71\ \mathrm{MU}\) & \(157+17.61\approx174.61\ \mathrm{MU}\)\\
+场景 Marker & Dock A 参考点约 \((1087.72,724)^G\) & \((1174.61,293)^G\)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{腕点拓扑而非仅看肘角}
+
+本文将腕点相对工具方向的有符号距离定义为
+
+\begin{equation}
+d_w=(\bm p_w-\bm p_B)^{\trans}\bm e_T.
+\label{eq:signed-wrist-distance}
+\end{equation}
+
+\(d_w>0\) 表示 Front，\(d_w<0\) 表示 Rear；若腕点距离进入内奇异半径加安全裕量，则为 Singular；若 \(|d_w|\) 小于横向容差但未进入奇异区，则为 Lateral。BendSign 由 \(\sgn(\sin q_3)\) 计算，它描述折弯分支；\(\sigma_w=\sgn(d_w)\) 描述腕点位于工具前后哪一侧。两者回答不同问题，不能互相替代。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/tikz/wrist_topology}
+\caption{Front、Rear、Lateral 与 Singular 腕点拓扑分类}
+\label{fig:wrist-topology}
+\end{figure}
+
+\section{本章代码映射与验证}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{共享运动学与 Action Zero 的代码映射}
+\label{tab:kinematics-code-map}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}X@{}}
+\toprule
+数学概念 & 代码对象/函数 & 当前作用\\
+\midrule
+几何、姿态 & \code{PlanarArmGeometry}\newline\code{PlanarJointPose} & 保存两主臂、工具偏移和连续角\\
+正运动学 & \code{PlanarArmKinematics.Forward}\newline\code{WristPosition} & 计算 TCP 与 Joint4 腕点\\
+解析 IK & \code{PlanarArmKinematics.Solve} & 两分支、多圈等价解、投影状态和残差\\
+Action Zero & \code{TransferActionZeroProfile}\newline\code{TryResolve} & 从 Resource 推导局部腕点、TCP 和关节姿态\\
+拓扑判定 & \code{TransferWristTopologyGuard}\newline\code{TryEvaluate} & 计算 \(d_w\) 并分类\\
+场景一致性 & \code{ValidateSceneGeometry} & 拒绝 Resource 与节点长度不一致\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+相应单元测试覆盖 FK/IK 回代、投影状态、关节限位、随机精确姿态、Action Zero 解析、兼容覆盖、腕点侧区分和场景几何不一致拒绝。

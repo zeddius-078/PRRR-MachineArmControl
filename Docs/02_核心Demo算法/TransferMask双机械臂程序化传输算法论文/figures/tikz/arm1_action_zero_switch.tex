@@ -1,0 +1,18 @@
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Latex,
+  box/.style={draw,rounded corners,minimum width=35mm,minimum height=13mm,align=center,fill=blue!5},
+  arr/.style={-{Latex[length=2mm]},thick}
+]
+  \node[box] (src) at (0,0) {源工位局部路径\\伸出--取片--撤回};
+  \node[box] (saz) at (4.5,0) {源 Action Zero\\\(s_{b,s},q_{2,s},q_3^0,q_4^0\)};
+  \node[box,fill=orange!8] (move) at (9.3,0) {跨 Dock 约束切换\\\(s_b,q_2\) 同步\\\(q_3,q_4\) 固定};
+  \node[box] (taz) at (14.2,0) {目标 Action Zero\\\(s_{b,t},q_{2,t},q_3^0,q_4^0\)};
+  \node[box] (dst) at (18.7,0) {目标工位局部路径\\伸出--放片--撤回};
+  \draw[arr] (src)--(saz);
+  \draw[arr] (saz)--node[above]{\(E_3(\tau)\)}(move);
+  \draw[arr] (move)--(taz);
+  \draw[arr] (taz)--(dst);
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt}] (4.0,-1.2)--(14.7,-1.2)
+    node[midway,below=7pt]{只在安全折叠姿态切换基座位置与方位};
+\end{tikzpicture}}

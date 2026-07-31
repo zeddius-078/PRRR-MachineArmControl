@@ -1,0 +1,43 @@
+\chapter{源码、场景与验证入口登记}
+\label{app:source-register}
+
+\section{核心事实源哈希}
+
+\begin{table}[htbp]
+\centering
+\scriptsize\sloppy
+\caption{本文审计基线的 SHA-256}
+\label{tab:source-hashes}
+\begin{tabularx}{\textwidth}{@{}p{0.43\textwidth}X@{}}
+\toprule
+文件 & SHA-256\\
+\midrule
+\code{transfer\_mask\_demo.tscn} & \ttfamily AE4A32A5 265E41D8 A0FCC6EF 6DD9D485 10B4DD54 155D86E9 485EF287 8FB2BFF3\\
+\code{TransferMaskDemoController.cs} & \ttfamily 59DAE6BC FD6EF4D1 EB2CB1EC EA268231 77DCFEE7 057A20C2 615D6CB2 3F514285\\
+\code{TransferStationMotionPath.cs} & \ttfamily D456492B 480B3234 63CF12ED 62D01E5D B2CD5B17 3DB1763A B17EBB0B 9F561C50\\
+\code{TransferPolarMotionPath.cs} & \ttfamily 9B383758 234CBDD4 A58E3136 8B8922B4 6E5004B3 E7255A59 D66678B7 4118CF5A\\
+\code{TransferArm2FoldedHomeMotion.cs} & \ttfamily 7E234B87 4F21ECC6 4A96FC3F 1419CBBF DCBF68B6 D5834765 73130D83 A879D133\\
+\code{TransferJointSpaceRadialPath.cs} & \ttfamily 9D33CC52 DA844D33 CF505244 FAB33E74 8077737F 717F0269 700F1FE9 DA497EBD\\
+\code{PlanarArmKinematics.cs} & \ttfamily FFEBE617 39A7E890 3C8BD297 719CBD07 0A696A76 229E1FD2 161B1BB3 D95A3215\\
+\code{ArcLengthMotionProfile.cs} & \ttfamily FA86E740 4F427E3E 76990C41 B8E9BA65 11FD3147 240DB8C5 C60EDC67 E67B5CC0\\
+\code{transfer\_action\_zero\_profile.tres} & \ttfamily 265E2F83 CE2A1E89 8ACD7763 A294FD3C 2A46FC82 72896EF4 63ED5733 54EF19C3\\
+\bottomrule
+\end{tabularx}
+\normalsize\fussy
+\end{table}
+
+\section{直接验证入口}
+
+\begin{itemize}
+\item 纯 C\#：测试工程 \code{Tests/PRRR-Arm.Tests}，覆盖 TransferMask、StationMotion、Polar、JointSpaceRadial、FoldedHome、ActionZero、PlanarArmKinematics 和 ArcLength；
+\item Godot 默认流程：TransferMask headless smoke 场景；
+\item 单循环：TransferMask one-cycle headless smoke 场景；
+\item Arm1 Legacy 对照：TransferMask legacy headless smoke 场景；该场景不覆盖 Arm2 兼容回转；
+\item 可视关键帧：\code{Tests/Visual/ActionZero} 下的 TransferMask capture 场景。
+\end{itemize}
+
+上述场景的完整相对路径登记在本目录的 \code{docs/build\_validation.md}，避免在正文中用超长路径干扰阅读。
+
+\section{变更追踪}
+
+论文源文件、图源、构建命令、三轮读者审计和最终 PDF 哈希分别登记在本论文目录的 \code{docs/source\_audit\_and\_change\_log.md}、\code{docs/figure\_source\_register.md}、\code{docs/build\_validation.md} 与 \code{docs/three\_round\_reader\_audit.md}。这些登记只描述论文生成过程，不修改 Godot 运行代码。

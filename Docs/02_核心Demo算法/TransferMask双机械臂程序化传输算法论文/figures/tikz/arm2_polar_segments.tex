@@ -1,0 +1,24 @@
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,line cap=round,line join=round]
+  \coordinate (b) at (0,0);
+  \def\rzero{2.2}
+  \def\rs{5.1}
+  \def\rt{4.6}
+  \def\as{25}
+  \def\at{145}
+  \coordinate (sf) at ({\rzero*cos(\as)},{\rzero*sin(\as)});
+  \coordinate (ss) at ({\rs*cos(\as)},{\rs*sin(\as)});
+  \coordinate (tf) at ({\rzero*cos(\at)},{\rzero*sin(\at)});
+  \coordinate (ts) at ({\rt*cos(\at)},{\rt*sin(\at)});
+  \draw[gray,dashed] (b) circle (\rzero);
+  \draw[very thick,blue!70!black,<-] (sf)--(ss) node[midway,below right]{SourceRadial};
+  \draw[very thick,purple,->] (sf) arc[start angle=\as,end angle=\at,radius=\rzero]
+    node[midway,below]{Rotation（兼容模式）};
+  \draw[very thick,orange!85!black,->] (tf)--(ts) node[midway,above left]{TargetRadial};
+  \filldraw[fill=white] (b) circle (2.5pt) node[below]{固定基座};
+  \foreach \p/\n in {sf/Source Front,ss/源工位,tf/Target Front,ts/目标工位}
+    {\filldraw[fill=white] (\p) circle (2.2pt) node[above=3pt]{\n};}
+  \draw[->] (1.0,0) arc[start angle=0,end angle=\as,radius=1] node[midway,right]{\(\theta_S\)};
+  \draw[->] ({1.3*cos(\as)},{1.3*sin(\as)}) arc[start angle=\as,end angle=\at,radius=1.3]
+    node[midway,above]{\(\Delta\theta\)};
+\end{tikzpicture}}

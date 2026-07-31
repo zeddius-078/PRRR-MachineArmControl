@@ -1,0 +1,41 @@
+\section{统一符号表}
+
+\footnotesize\sloppy
+\begin{longtable}{@{}p{0.12\textwidth}p{0.18\textwidth}p{0.35\textwidth}p{0.23\textwidth}@{}}
+\caption{统一数学符号、单位与代码变量}
+\label{tab:symbols}\\
+\toprule
+符号 & 名称 & 定义与物理意义 & 代码对应\\
+\midrule
+\endfirsthead
+\toprule
+符号 & 名称 & 定义与物理意义 & 代码对应（续）\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\(\Sigma_G\) & Godot 全局/Canvas 坐标 & \(x\) 右、\(y\) 下；场景 Marker 和 Node2D 的事实坐标 & \code{GlobalPosition}\\
+\(\Sigma_M\) & 数学坐标 & \(x\) 右、\(y\) 上、逆时针为正 & 由式\eqref{eq:godot-math-reflection}转换\\
+\(\Sigma_{B1},\Sigma_{B2}\) & 两臂基座坐标 & Arm1 随 Mover；Arm2 固定 & \code{BaseOrigin}\\
+\(\Sigma_K\) & 工位坐标 & 原点为工位目标，主轴为 Inline 方向 & \code{TransferStationNode}\\
+\(s_b\) & Arm1 基座位移 & 从 Dock A 沿标定轴的距离，\(0\le s_b\le L_b\) & \code{TransferBaseAxis}\\
+\(\bm e_b,L_b\) & 基座轴方向、长度 & Dock A 指向 Dock B；当前 \(L_b=105\ \mathrm{MU}\) & \code{DockA/DockB}\\
+\(q_2,q_3,q_4\) & 三个转动关节角 & 连续展开的相对转角，数学正方向逆时针 & \code{Theta1/2/3}\newline Joint2/3/4\\
+\(L_1,L_2\) & 两段主臂长度 & 当前均为 \(101\ \mathrm{MU}\) & \code{Link1Length/Link2Length}\\
+\(\bm r_T\) & 工具偏移 & Joint4 腕点到 TCP 的工具局部向量；当前 \((157,0)^\trans\) & \code{ToolLocalOffset}\\
+\(\bm p_B\) & 基座位置 & 当前机械臂 Joint2 原点的全局位置 & \code{BaseOrigin.GlobalPosition}\\
+\(\bm p_w\) & 腕点 & Joint4 位置 & \code{WristPosition()}\\
+\(\bm p_{TCP}\) & 工具中心点 & 片叉承载掩膜的中心点 & \code{PickupGlobal}\newline\code{Position()}\\
+\(\phi\) & 工具姿态 & \(q_2+q_3+q_4\) & \code{ToolAngle}\\
+\(\eta\) & 弯折分支 & \(-1\) 负弯折，\(+1\) 正弯折 & \code{BendSign}\\
+\(d_w\) & 有符号腕距 & 腕点相对工具方向的投影 & \code{SignedWristDistance}\\
+\(\sigma_w\) & 腕点侧符号 & Rear 为 \(-1\)，Front 为 \(+1\) & \code{WristSideSign}\\
+\(\varepsilon_r\) & 可达裕量 & 从二连杆内外边界向内收缩 & \code{ReachEpsilon}\\
+\(\bm p_K,\bm p_I\) & 工位与 Inline 起点 & 局部插入段的终点和起点 & Station/Arm1InlineStart\\
+\(\bm e_m,\bm e_t\) & 工位轴与切向 & 进出方向及其正交方向 & \code{MotionDirection}\\
+\(u\) & 归一化局部参数 & 线段、Bézier 或子动作参数，\(u\in[0,1]\) & \code{normalizedT/progress}\\
+\(s,\sigma(t)\) & 路径量/时间律 & TCP 弧长或最大关节行程随时间的累计量 & \code{DistanceAt}\newline\code{Elapsed()}\\
+\(L,v_c,T_r,T\) & 路径量、速度、坡道、总时长 & 半余弦运动轮廓参数 & \code{ArcLengthMotion}\newline\code{Profile}\\
+\(\varepsilon_p\) & TCP 残差阈值 & FK 结果与目标位置允许误差 & \code{PathResidual}\newline\code{Tolerance}\\
+\end{longtable}
+\normalsize\fussy

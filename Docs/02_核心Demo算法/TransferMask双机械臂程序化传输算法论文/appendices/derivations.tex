@@ -1,0 +1,90 @@
+\chapter{关键公式补充推导}
+\label{app:derivations}
+
+\section{\texorpdfstring{等长两连杆 \(1\!:\!-2\!:\!1\) 径向不变量}{等长两连杆 1:-2:1 径向不变量}}
+
+设 \(L_1=L_2=L\)，腕点向量形式为
+
+\begin{equation}
+\bm p_w-\bm p_B
+=L\bm e(q_2)+L\bm e(q_2+q_3).
+\label{eq:appendix-wrist-sum}
+\end{equation}
+
+利用和差化积，令 \(\gamma=q_2+q_3/2\)，有
+
+\begin{equation}
+\bm e(q_2)+\bm e(q_2+q_3)
+=2\cos\!\left(\frac{q_3}{2}\right)\bm e(\gamma).
+\label{eq:appendix-wrist-bisector}
+\end{equation}
+
+代入 \(q_2=q_{2,0}+s,\ q_3=q_{3,0}-2s\)，得到
+
+\begin{equation}
+\gamma(s)=q_{2,0}+s+\frac{q_{3,0}-2s}{2}
+=q_{2,0}+\frac{q_{3,0}}{2}=\gamma_0.
+\label{eq:appendix-fixed-bisector}
+\end{equation}
+
+所以腕点始终位于固定轴 \(\bm e(\gamma_0)\) 上，只有标量距离变化。再由 \(q_4=q_{4,0}+s\)，工具角和为常量，故对轴向工具偏移，TCP 也沿同一轴运动。
+
+\section{Action Zero 半径的数值检查}
+
+对于 \(L=101\ \mathrm{MU}\)，Arm1 \(\beta_0=150^\circ\)：
+
+\begin{equation}
+r_{w,1}=2L\cos75^\circ\approx52.29\ \mathrm{MU},
+\qquad r_{TCP,1}=157-r_{w,1}\approx104.71\ \mathrm{MU}.
+\label{eq:appendix-arm1-action-zero}
+\end{equation}
+
+Arm2 兼容覆盖 \(\beta_0=170^\circ\)、Front：
+
+\begin{equation}
+r_{w,2}=2L\cos85^\circ\approx17.61\ \mathrm{MU},
+\qquad r_{TCP,2}=157+r_{w,2}\approx174.61\ \mathrm{MU}.
+\label{eq:appendix-arm2-action-zero}
+\end{equation}
+
+这解释了为什么场景 Arm2 Action Zero Marker 不是旧视觉导向圆的 \SI{200}{\modelunit}，以及为什么相同 BendSign 仍可通过 Wrist Side 得到完全不同的前后拓扑。
+
+\section{半余弦坡道距离闭合}
+
+将 \cref{eq:half-cosine-speed} 在 \([0,T_r]\) 积分即可得到 \cref{eq:half-cosine-distance}。单边距离为
+
+\begin{equation}
+\sigma_a(T_r)=\frac{v_cT_r}{2}.
+\label{eq:appendix-ramp-distance}
+\end{equation}
+
+两边坡道共占 \(v_cT_r\)，剩余 \(L-v_cT_r\) 以 \(v_c\) 巡航，故总时长
+
+\begin{equation}
+2T_r+\frac{L-v_cT_r}{v_c}=\frac{L}{v_c}+T_r.
+\label{eq:appendix-profile-duration-proof}
+\end{equation}
+
+若 \(L<v_cT_r\)，令 \(v_p=L/T_r\)，两边坡道距离之和恰为 \(v_pT_r=L\)，不存在超调。
+
+\section{三次 Bézier 的端点切向}
+
+对 \cref{eq:cubic-bezier} 求导：
+
+\begin{equation}
+\bm B'(0)=3(\bm P_1-\bm P_0)=3h\bm t_0,
+\qquad
+\bm B'(1)=3(\bm P_3-\bm P_2)=3h\bm t_1.
+\label{eq:appendix-bezier-tangents}
+\end{equation}
+
+因此只要 \(h>0\)，端点切向方向与相邻直线一致，达到 \(G^1\)。二阶导数
+
+\begin{equation}
+\bm B''(0)=6(\bm P_0-2\bm P_1+\bm P_2),
+\quad
+\bm B''(1)=6(\bm P_3-2\bm P_2+\bm P_1)
+\label{eq:appendix-bezier-second-derivative}
+\end{equation}
+
+没有被约束为与直线的零曲率一致，所以一般不满足 \(G^2\)。
