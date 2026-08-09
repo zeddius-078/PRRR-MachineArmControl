@@ -116,8 +116,18 @@ public partial class TransferMaskArmMotionTrace : Node
             TransferExecutionPhase.ReturnToGlobalDefault;
         bool arm2Commanded =
             _snapshot.ActiveArm == TransferArmId.Arm2;
-        _arm1.Observe(arm1, arm1Commanded, dt);
-        _arm2.Observe(arm2, arm2Commanded, dt);
+        _arm1.Observe(
+            arm1,
+            arm1Commanded,
+            _snapshot.ExecutionPhase,
+            _snapshot.IsPaused,
+            dt);
+        _arm2.Observe(
+            arm2,
+            arm2Commanded,
+            _snapshot.ExecutionPhase,
+            _snapshot.IsPaused,
+            dt);
         WriteCsvRow(arm1, arm2, dt);
         _previousArm1 = arm1;
         _previousArm2 = arm2;
@@ -885,6 +895,31 @@ public partial class TransferMaskArmMotionTrace : Node
             " 次");
         report.AppendLine();
 
+        report.AppendLine("## Arm2 分阶段 TCP 速度");
+        report.AppendLine();
+        report.AppendLine(
+            "局部取放阶段采用共享 `110 px/s` 弧长速度与 `0.08 s` " +
+            "加减速；HomeTransfer 是独立的 J2-only 回转，不属于该末端巡航速度。");
+        report.AppendLine();
+        report.AppendLine("| 阶段 | 运动帧 | 平均速度 | 峰值速度 |");
+        report.AppendLine("|---|---:|---:|---:|");
+        foreach (TransferExecutionPhase phase in new[]
+                 {
+                     TransferExecutionPhase.ExtendToPick,
+                     TransferExecutionPhase.RetractFromPick,
+                     TransferExecutionPhase.HomeTransfer,
+                     TransferExecutionPhase.ExtendToPlace,
+                     TransferExecutionPhase.RetractFromPlace
+                 })
+        {
+            PhaseSpeedStats speed = _arm2.SpeedFor(phase);
+            report.Append("| ").Append(phase).Append(" | ")
+                .Append(speed.MovingFrames).Append(" | ")
+                .Append(F(speed.AverageSpeed)).Append(" px/s | ")
+                .Append(F(speed.MaxSpeed)).AppendLine(" px/s |");
+        }
+        report.AppendLine();
+
         report.AppendLine("## 腕点拓扑分布");
         report.AppendLine();
         report.AppendLine("| 区域 | Arm1 帧数 | Arm2 帧数 |");
@@ -917,7 +952,7 @@ public partial class TransferMaskArmMotionTrace : Node
             .Append("° ")
             .Append(_controller.Arm2ActionZeroExpectedWristSide)
             .AppendLine(
-                "；机械参数共享，但动作零位兼容配置并不相同。");
+                "；两臂使用同一共享 Profile，生产兼容覆盖已退出数据流。");
         report.Append("- Arm2 径向与切向同帧超过阈值的采样为 ")
             .Append(_arm2.SimultaneousPolarFrames)
             .AppendLine(
@@ -960,20 +995,12 @@ public partial class TransferMaskArmMotionTrace : Node
                 _arm2.RegionFrames(
                     TransferWristTopologyRegion.Lateral))
             .Append(" 帧；");
-        if (_controller.Arm2UsePlannedFoldThrough)
-        {
-            report.Append("本轮按计划主动完成 ")
-                .Append(_arm2.TopologyCrossings)
-                .AppendLine(
-                    " 次 Front / Rear 侧别跨越。完全折叠邻域是显式 " +
-                    "1:-2:1 原始关节空间事件；该阶段不调用 IK，Rear " +
-                    "换向仅写 J2，随后沿同一路径反向恢复 Front。");
-        }
-        else
-        {
-            report.AppendLine(
-                "本轮全程保持 Front，未观察到零半径跨越。");
-        }
+        report.Append("本轮按计划主动完成 ")
+            .Append(_arm2.TopologyCrossings)
+            .AppendLine(
+                " 次 Front / Rear 侧别跨越。完全折叠邻域是显式 " +
+                "1:-2:1 原始关节空间事件，不调用 IK；取片或放片后沿" +
+                "同一路径反向回到 Rear，再由 J2-only HomeTransfer 换向。");
         report.Append("- Arm1 最大单帧关节步长 ")
             .Append(F(_arm1.MaxJointStepDegrees))
             .Append("°，Arm2 为 ")
@@ -1082,10 +1109,32 @@ public partial class TransferMaskArmMotionTrace : Node
         public float TangentialStep;
     }
 
+    private sealed class PhaseSpeedStats
+    {
+        public int MovingFrames { get; private set; }
+        public double MaxSpeed { get; private set; }
+        public double AverageSpeed =>
+            MovingFrames > 0 ? _speedSum / MovingFrames : 0d;
+
+        private double _speedSum;
+
+        public void Observe(double speed)
+        {
+            if (!double.IsFinite(speed) || speed <= 0.01d)
+                return;
+
+            MovingFrames++;
+            _speedSum += speed;
+            MaxSpeed = Math.Max(MaxSpeed, speed);
+        }
+    }
+
     private sealed class ArmAggregate
     {
         private readonly Dictionary<TransferWristTopologyRegion, int>
             _regionFrames = new();
+        private readonly Dictionary<TransferExecutionPhase, PhaseSpeedStats>
+            _phaseSpeeds = new();
         private ArmFrame _previous;
         private bool _previousCommanded;
 
@@ -1133,6 +1182,8 @@ public partial class TransferMaskArmMotionTrace : Node
         public void Observe(
             ArmFrame sample,
             bool commanded,
+            TransferExecutionPhase phase,
+            bool paused,
             float dt)
         {
             Frames++;
@@ -1173,6 +1224,17 @@ public partial class TransferMaskArmMotionTrace : Node
                 Math.Max(MaxTcpSpeed, sample.TcpVelocity.Length());
             MaxBaseSpeed =
                 Math.Max(MaxBaseSpeed, sample.BaseVelocity.Length());
+            if (commanded && !paused)
+            {
+                if (!_phaseSpeeds.TryGetValue(
+                        phase,
+                        out PhaseSpeedStats speed))
+                {
+                    speed = new PhaseSpeedStats();
+                    _phaseSpeeds.Add(phase, speed);
+                }
+                speed.Observe(sample.TcpVelocity.Length());
+            }
             if (sample.RadialStep > 0.05f &&
                 sample.TangentialStep > 0.05f)
             {
@@ -1230,6 +1292,15 @@ public partial class TransferMaskArmMotionTrace : Node
             return _regionFrames.TryGetValue(region, out int frames)
                 ? frames
                 : 0;
+        }
+
+        public PhaseSpeedStats SpeedFor(TransferExecutionPhase phase)
+        {
+            return _phaseSpeeds.TryGetValue(
+                phase,
+                out PhaseSpeedStats speed)
+                ? speed
+                : new PhaseSpeedStats();
         }
     }
 

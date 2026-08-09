@@ -46,10 +46,11 @@ public partial class TransferMaskDemoController : Node2D
     [Export] public float Arm1WristSingularityMargin { get; set; } = 20f;
     [Export(PropertyHint.Range, "1,170,1")]
     public float Arm1MaxRadialJointTravelDegrees { get; set; } = 85f;
+    [ExportGroup("Shared station motion timing")]
     [Export(PropertyHint.Range, "50,1200,10")]
-    public float Arm1EndEffectorSpeedPxPerSecond { get; set; } = 110f;
+    public float StationEndEffectorSpeedPxPerSecond { get; set; } = 110f;
     [Export(PropertyHint.Range, "0.02,0.50,0.01")]
-    public float Arm1MotionRampDuration { get; set; } = 0.08f;
+    public float StationMotionRampDuration { get; set; } = 0.08f;
 
     [ExportGroup("Arm 2 - fixed chamber center")]
     [Export] public Node2D Arm2BaseOrigin { get; set; }
@@ -61,41 +62,14 @@ public partial class TransferMaskDemoController : Node2D
     [Export(PropertyHint.Range, "0.001,5,0.001")]
     public float Arm2PolarInterlockTolerance { get; set; } = 0.05f;
 
-    [ExportGroup("Arm 2 planned fold-through")]
-    [Export] public bool Arm2UsePlannedFoldThrough { get; set; } = true;
-    [Export(PropertyHint.Range, "0.02,0.50,0.01")]
-    public float Arm2FoldThroughRampDuration { get; set; } = 0.08f;
-    [Export(PropertyHint.Range, "1,90,0.1")]
-    public float Arm2FoldThroughMaxJointTravelDegrees { get; set; } = 45f;
-    [Export(PropertyHint.Range, "0.0001,1,0.0001")]
-    public float Arm2FoldThroughEqualLinkTolerance { get; set; } = 0.01f;
-    [Export(PropertyHint.Range, "0.01,2,0.01")]
-    public float Arm2FoldThroughAlignmentToleranceDegrees { get; set; } = 0.1f;
-    [Export(PropertyHint.Range, "0,20,0.01")]
-    public float Arm2FoldThroughSingularEnterDistance { get; set; } = 0.5f;
-    [Export(PropertyHint.Range, "0.01,30,0.01")]
-    public float Arm2FoldThroughSingularExitDistance { get; set; } = 1f;
-    [Export(PropertyHint.Range, "64,8192,64")]
-    public int Arm2FoldThroughSearchSamples { get; set; } = 2048;
-    [Export(PropertyHint.Range, "64,4096,64")]
-    public int Arm2FoldThroughValidationSamples { get; set; } = 512;
-    [Export(PropertyHint.Range, "64,4096,64")]
-    public int Arm2FoldThroughArcLengthSamples { get; set; } = 512;
-    [Export(PropertyHint.Range, "0.01,10,0.01")]
-    public float Arm2FoldThroughRuntimeStepToleranceDegrees { get; set; } =
-        0.5f;
-
     [ExportGroup("Shared action zero")]
     [Export] public TransferActionZeroProfile ActionZeroProfile { get; set; }
-    [Export] public bool Arm2UseCompatibilityTargetBendOverride { get; set; } = true;
-    [Export(PropertyHint.Range, "1,179,0.1")]
-    public float Arm2CompatibilityTargetBendDegrees { get; set; } = 170f;
-    [Export] public bool Arm2UseCompatibilityWristSideOverride { get; set; } = true;
-    [Export]
-    public TransferActionZeroWristSide Arm2CompatibilityWristSide { get; set; } =
-        TransferActionZeroWristSide.Front;
     [Export(PropertyHint.Range, "0.01,2,0.01")]
     public float ActionZeroBendToleranceDegrees { get; set; } = 0.1f;
+
+    [ExportGroup("Centerline calibration")]
+    [Export(PropertyHint.Range, "0.01,2,0.01")]
+    public float CenterlineAlignmentTolerance { get; set; } = 0.1f;
 
     [ExportGroup("Scene data")]
     [Export] public Node StationsRoot { get; set; }
@@ -229,6 +203,13 @@ public partial class TransferMaskDemoController : Node2D
         public bool HasConstrainedActionZeroPlan;
     }
 
+    private sealed class Arm2TransferMotion
+    {
+        public TransferStationMotionPath SourcePath;
+        public TransferStationMotionPath TargetPath;
+        public TransferArm1ActionZeroPlan ActionZeroPlan;
+    }
+
     private readonly Dictionary<TransferStationId, TransferStationNode> _stations = new();
     private readonly List<TransferPathEdge> _pathEdges = new();
     private readonly List<StationProgressState> _progressStates = new();
@@ -242,12 +223,9 @@ public partial class TransferMaskDemoController : Node2D
     private TransferActionZeroSolution _arm1ActionZeroSolution;
     private TransferActionZeroSolution _arm2ActionZeroSolution;
     private TransferActionZeroProfileFingerprint _actionZeroProfileFingerprint;
-    private TransferActionZeroCompatibilityOverride _arm2ActionZeroCompatibility;
     private Arm1TransferMotion _arm1TransferMotion;
+    private Arm2TransferMotion _arm2StationMotion;
     private TransferArm2ActionZeroCalibration _arm2ActionZeroCalibration;
-    private TransferPolarMotionPath _arm2TransferMotion;
-    private TransferArm2FoldedHomeMotion _arm2FoldedHomeMotion;
-    private float _arm2FoldedHomeLastElapsed = -1f;
     private bool _arm2CommandReady;
     private Vector2 _arm2LastCommandedTcp;
     private RobotRig _activeRig;
@@ -517,9 +495,7 @@ public partial class TransferMaskDemoController : Node2D
         _sourceStation = null;
         _targetStation = null;
         _arm1TransferMotion = null;
-        _arm2TransferMotion = null;
-        _arm2FoldedHomeMotion = null;
-        _arm2FoldedHomeLastElapsed = -1f;
+        _arm2StationMotion = null;
         _arm2CommandReady = false;
         _waferCarrier = TransferArmId.None;
         _waferStation = _route.Steps[0].Station;
@@ -620,23 +596,6 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        if (_arm2ActionZeroCompatibility.UseTargetBendOverride !=
-                Arm2UseCompatibilityTargetBendOverride ||
-            Mathf.Abs(
-                _arm2ActionZeroCompatibility.TargetBendDegrees -
-                Arm2CompatibilityTargetBendDegrees) > 0.0001f ||
-            _arm2ActionZeroCompatibility.UseWristSideOverride !=
-                Arm2UseCompatibilityWristSideOverride ||
-            _arm2ActionZeroCompatibility.WristSide !=
-                Arm2CompatibilityWristSide)
-        {
-            error =
-                "[ActionZeroProfileMismatch] Arm2 compatibility override changed " +
-                "after scene configuration. Reset the scene before applying a " +
-                "different TargetBend or WristSide.";
-            return false;
-        }
-
         error = string.Empty;
         return true;
     }
@@ -685,13 +644,8 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        _arm2ActionZeroCompatibility = new(
-            Arm2UseCompatibilityTargetBendOverride,
-            Arm2CompatibilityTargetBendDegrees,
-            Arm2UseCompatibilityWristSideOverride,
-            Arm2CompatibilityWristSide);
         if (!ActionZeroProfile.TryResolve(
-                _arm2ActionZeroCompatibility,
+                TransferActionZeroCompatibilityOverride.None,
                 out _arm2ActionZeroSolution,
                 out string arm2ProfileError))
         {
@@ -704,16 +658,10 @@ public partial class TransferMaskDemoController : Node2D
         _actionZeroProfileFingerprint =
             ActionZeroProfile.CaptureFingerprint();
         GD.Print(
-            "[ActionZeroCompatibilityOverride] " +
-            $"arm=Arm2, targetOverride=" +
-            $"{Arm2UseCompatibilityTargetBendOverride}, " +
-            $"target={Arm2ActionZeroTargetBendDegrees:F2}deg " +
-            $"(profile={ActionZeroProfile.TargetBendDegrees:F2}deg), " +
-            $"wristSideOverride={Arm2UseCompatibilityWristSideOverride}, " +
-            $"wristSide={Arm2ActionZeroExpectedWristSide} " +
-            $"(profile={ActionZeroProfile.DefaultWristSide}), " +
-            $"sigmaW={Arm2ActionZeroWristSideSign:+0;-0;0}, " +
-            $"signedWristDistance=" +
+            "[ActionZeroSharedProfile] Arm1 and Arm2 use the same " +
+            $"TargetBend={Arm2ActionZeroTargetBendDegrees:F2}deg, " +
+            $"WristSide={Arm2ActionZeroExpectedWristSide}, " +
+            $"BendSign={Arm2ActionZeroBendSign}, signedWristDistance=" +
             $"{Arm2ActionZeroSignedWristDistance:+0.000;-0.000;0.000}px.");
 
         bool arm1GeometryValid = ValidateRigGeometryAgainstProfile(
@@ -741,6 +689,9 @@ public partial class TransferMaskDemoController : Node2D
             error = $"TransferMaskDemo Arm1 base calibration is invalid: {axisError}";
             return false;
         }
+
+        if (!ValidateCenterlineAlignment(out error))
+            return false;
 
         if (!TryBuildArm1ParkPose(
                 _arm1BaseAxis.DockA,
@@ -845,7 +796,7 @@ public partial class TransferMaskDemoController : Node2D
         {
             error =
                 "[ActionZeroProfileMismatch] Arm2 action-zero reference Marker " +
-                $"does not match the shared profile with compatibility override: " +
+                $"does not match the shared profile: " +
                 $"derived={FormatVector(arm2DerivedTcp)}, " +
                 $"marker={FormatVector(Arm2ActionZeroTcp.GlobalPosition)}.";
             return false;
@@ -961,6 +912,55 @@ public partial class TransferMaskDemoController : Node2D
         return true;
     }
 
+    private bool ValidateCenterlineAlignment(out string error)
+    {
+        if (!_stations.TryGetValue(
+                TransferStationId.F01,
+                out TransferStationNode f01) ||
+            !_stations.TryGetValue(
+                TransferStationId.S03,
+                out TransferStationNode s03) ||
+            !_stations.TryGetValue(
+                TransferStationId.S07,
+                out TransferStationNode s07))
+        {
+            error =
+                "[CenterlineCalibration] F01, S03 and S07 must exist " +
+                "before the common vertical axis can be validated.";
+            return false;
+        }
+
+        float referenceX = _arm2.BaseOrigin.GlobalPosition.X;
+        float tolerance = Mathf.Max(
+            CenterlineAlignmentTolerance,
+            0.001f);
+        (string Name, float X)[] points =
+        {
+            ("Arm1BaseMover", Arm1BaseMover.GlobalPosition.X),
+            ("Arm1Base", Arm1BaseOrigin.GlobalPosition.X),
+            ("Arm1DockA", Arm1DockA.GlobalPosition.X),
+            ("Arm2Base", referenceX),
+            ("F01", f01.GlobalPosition.X),
+            ("S03", s03.GlobalPosition.X),
+            ("S07", s07.GlobalPosition.X)
+        };
+        foreach ((string name, float x) in points)
+        {
+            if (!float.IsFinite(x) ||
+                Mathf.Abs(x - referenceX) > tolerance)
+            {
+                error =
+                    "[CenterlineCalibration] Common vertical-axis mismatch: " +
+                    $"reference Arm2BaseX={referenceX:F3}, " +
+                    $"{name}X={x:F3}, tolerance={tolerance:F3}.";
+                return false;
+            }
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
     private bool ValidateRouteLeg(
         TransferRouteDefinition route,
         int targetIndex,
@@ -1010,28 +1010,25 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        if (!TryCreateArm2PolarMotion(
+        if (!TryBuildArm2StationPath(
                 source,
-                target,
-                out TransferPolarMotionPath polarMotion,
+                out TransferStationMotionPath sourcePath,
                 out error))
         {
             return false;
         }
 
-        if (!ValidateArm2PolarMotionSamples(
-                polarMotion,
-                source,
+        if (!TryBuildArm2StationPath(
                 target,
+                out TransferStationMotionPath targetPath,
                 out error))
         {
             return false;
         }
 
-        if (Arm2UsePlannedFoldThrough &&
-            !TryCreateArm2FoldedHomeMotion(
-                polarMotion,
-                null,
+        if (!TryCreateArm2ActionZeroPlan(
+                sourcePath,
+                targetPath,
                 source,
                 target,
                 out _,
@@ -1043,270 +1040,36 @@ public partial class TransferMaskDemoController : Node2D
         return true;
     }
 
-    private bool TryCreateArm2PolarMotion(
-        TransferStationNode source,
-        TransferStationNode target,
-        out TransferPolarMotionPath motion,
-        out string error)
-    {
-        if (source == null || target == null)
-        {
-            motion = null;
-            error = "Arm2 polar motion requires source and target station nodes.";
-            return false;
-        }
-
-        if (!TransferPolarMotionPath.TryCreate(
-                _arm2.BaseOrigin.GlobalPosition,
-                source.GlobalPosition,
-                target.GlobalPosition,
-                _arm2ActionZeroCalibration.Radius,
-                out motion,
-                out error))
-        {
-            error =
-                $"Arm2 polar motion {source.StationId}->{target.StationId} is invalid: {error}";
-            return false;
-        }
-
-        return true;
-    }
-
-    private TransferJointSpaceRadialSettings Arm2FoldThroughSettings()
-    {
-        return new TransferJointSpaceRadialSettings(
-            Arm2FoldThroughEqualLinkTolerance,
-            Mathf.DegToRad(Arm2FoldThroughAlignmentToleranceDegrees),
-            Mathf.Max(Arm2PolarInterlockTolerance, 0.001f),
-            Mathf.Max(Arm2PolarInterlockTolerance, 0.001f),
-            Mathf.DegToRad(Arm2FoldThroughMaxJointTravelDegrees),
-            Arm2FoldThroughSearchSamples,
-            Arm2FoldThroughValidationSamples,
-            Arm2FoldThroughArcLengthSamples,
-            Arm2FoldThroughSingularEnterDistance,
-            Arm2FoldThroughSingularExitDistance,
-            true,
-            PlanarJointLimits.Unbounded);
-    }
-
-    private bool TryCreateArm2FoldedHomeMotion(
-        TransferPolarMotionPath polarMotion,
-        PlanarJointPose? sourceReference,
-        TransferStationNode source,
-        TransferStationNode target,
-        out TransferArm2FoldedHomeMotion motion,
-        out string error)
-    {
-        motion = null;
-        if (polarMotion == null)
-        {
-            error =
-                "[PlannedFoldThroughViolation] Arm2 polar station motion " +
-                "was not prepared.";
-            return false;
-        }
-
-        if (!TransferArm2FoldedHomeMotion.TryCreate(
-                _arm2ActionZeroSolution,
-                polarMotion.BaseGlobal,
-                polarMotion.SourceAngle,
-                polarMotion.TargetAngle,
-                Mathf.DegToRad(
-                    Mathf.Max(MotionSpeedDegPerSecond, 0.001f)),
-                Arm2FoldThroughRampDuration,
-                Arm2FoldThroughSettings(),
-                sourceReference,
-                out motion,
-                out string createError))
-        {
-            error =
-                $"Arm2 planned FoldThrough {source?.StationId}->" +
-                $"{target?.StationId} is invalid: {createError}";
-            return false;
-        }
-
-        if (!ValidateArm2FoldedHomeMotionSamples(
-                motion,
-                source,
-                target,
-                out error))
-        {
-            motion = null;
-            return false;
-        }
-
-        return true;
-    }
-
-    private bool ValidateArm2FoldedHomeMotionSamples(
-        TransferArm2FoldedHomeMotion motion,
-        TransferStationNode source,
-        TransferStationNode target,
-        out string error)
-    {
-        int samples = Mathf.Max(Arm2FoldThroughValidationSamples, 64);
-        float jointStepLimit = Mathf.DegToRad(
-            Mathf.Max(ValidationJointStepLimitDegrees, 1f));
-        bool hasPrevious = false;
-        TransferArm2FoldedHomeSample previous = default;
-        for (int i = 0; i <= samples; i++)
-        {
-            float elapsed = motion.Duration * i / samples;
-            TransferArm2FoldedHomeSample sample =
-                motion.SampleAtElapsed(elapsed);
-            if (!IsFinite(sample.Joints) ||
-                !IsFinite(sample.WristGlobal) ||
-                !IsFinite(sample.TcpGlobal) ||
-                !IsFinite(sample.ToolDirection))
-            {
-                error =
-                    "[PlannedFoldThroughViolation] Non-finite Arm2 sample " +
-                    $"{i}/{samples} for {source?.StationId}->" +
-                    $"{target?.StationId}.";
-                return false;
-            }
-
-            Vector2 solvedTcp = PlanarArmKinematics.Forward(
-                motion.Geometry,
-                sample.Joints,
-                motion.BaseGlobal);
-            if (solvedTcp.DistanceTo(sample.TcpGlobal) >
-                Mathf.Max(PathResidualTolerance, 0.001f))
-            {
-                error =
-                    "[PlannedFoldThroughViolation] FK residual exceeds the " +
-                    $"configured tolerance at sample {i}/{samples}.";
-                return false;
-            }
-
-            if (!TryValidateArm2FoldedPoseEnvelope(
-                    motion,
-                    sample,
-                    $"{source?.StationId}->{target?.StationId}, " +
-                    $"sample={i}/{samples}",
-                    out error))
-            {
-                return false;
-            }
-
-            if (sample.Segment == TransferArm2FoldedHomeSegment.Rotation &&
-                sample.Topology != TransferWristTopologyRegion.Rear)
-            {
-                error =
-                    "[PlannedFoldThroughViolation] Rear J2-only rotation " +
-                    $"left Rear topology at sample {i}/{samples}: " +
-                    $"region={sample.Topology}, signedWrist=" +
-                    $"{sample.SignedWristDistance:F4}px.";
-                return false;
-            }
-
-            if (hasPrevious)
-            {
-                float maxStep = Mathf.Max(
-                    Mathf.Abs(sample.Joints.Theta1 - previous.Joints.Theta1),
-                    Mathf.Max(
-                        Mathf.Abs(
-                            sample.Joints.Theta2 - previous.Joints.Theta2),
-                        Mathf.Abs(
-                            sample.Joints.Theta3 - previous.Joints.Theta3)));
-                if (maxStep > jointStepLimit)
-                {
-                    error =
-                        "[PlannedFoldThroughViolation] Raw joint-space sample " +
-                        $"step exceeds {ValidationJointStepLimitDegrees:F2}deg " +
-                        $"at {i}/{samples}; no angle wrapping is allowed.";
-                    return false;
-                }
-
-                if (sample.Segment == previous.Segment)
-                {
-                    float radialStep = Mathf.Abs(
-                        sample.WristGlobal.DistanceTo(motion.BaseGlobal) -
-                        previous.WristGlobal.DistanceTo(motion.BaseGlobal));
-                    float angularStep = Mathf.Abs(Mathf.AngleDifference(
-                        sample.ToolDirection.Angle(),
-                        previous.ToolDirection.Angle()));
-                    float tangentialStep =
-                        Mathf.Min(
-                            sample.TcpGlobal.DistanceTo(motion.BaseGlobal),
-                            previous.TcpGlobal.DistanceTo(
-                                motion.BaseGlobal)) *
-                        angularStep;
-                    if (sample.Segment ==
-                            TransferArm2FoldedHomeSegment.Rotation &&
-                        radialStep >
-                        Mathf.Max(Arm2PolarInterlockTolerance, 0.001f))
-                    {
-                        error =
-                            "[PlannedFoldThroughViolation] Rear rotation " +
-                            $"changed wrist radius by {radialStep:F4}px.";
-                        return false;
-                    }
-
-                    if (sample.Segment !=
-                            TransferArm2FoldedHomeSegment.Rotation &&
-                        tangentialStep >
-                        Mathf.Max(Arm2PolarInterlockTolerance, 0.001f))
-                    {
-                        error =
-                            "[PlannedFoldThroughViolation] FoldThrough " +
-                            $"changed wrist azimuth by {tangentialStep:F4}px.";
-                        return false;
-                    }
-                }
-            }
-
-            previous = sample;
-            hasPrevious = true;
-        }
-
-        TransferArm2FoldedHomeSample start =
-            motion.SampleAtElapsed(0f);
-        TransferArm2FoldedHomeSample end =
-            motion.SampleAtElapsed(motion.Duration);
-        if (start.Topology != TransferWristTopologyRegion.Front ||
-            end.Topology != TransferWristTopologyRegion.Front ||
-            motion.SourceFoldThrough.TopologyCrossingCount != 1 ||
-            motion.TargetFrontToRearPath.TopologyCrossingCount != 1)
-        {
-            error =
-                "[PlannedFoldThroughViolation] The composite must contain " +
-                "exactly one Front-to-Rear and one Rear-to-Front crossing.";
-            return false;
-        }
-
-        error = string.Empty;
-        return true;
-    }
-
-    private bool TryValidateArm2FoldedPoseEnvelope(
-        TransferArm2FoldedHomeMotion motion,
-        TransferArm2FoldedHomeSample sample,
+    private bool TryValidateArm2PoseEnvelope(
+        PlanarArmGeometry geometry,
+        Vector2 baseGlobal,
+        PlanarJointPose joints,
+        Vector2 tcpGlobal,
         string context,
         out string error)
     {
         Vector2 joint3 =
-            motion.BaseGlobal +
-            Vector2.FromAngle(sample.Joints.Theta1) *
-            motion.Geometry.Link1Length;
+            baseGlobal +
+            Vector2.FromAngle(joints.Theta1) *
+            geometry.Link1Length;
         Vector2 wrist = joint3 +
             Vector2.FromAngle(
-                sample.Joints.Theta1 + sample.Joints.Theta2) *
-            motion.Geometry.Link2Length;
+                joints.Theta1 + joints.Theta2) *
+            geometry.Link2Length;
         Vector2[] centers =
         {
-            motion.BaseGlobal.Lerp(joint3, 0.25f),
-            motion.BaseGlobal.Lerp(joint3, 0.50f),
-            motion.BaseGlobal.Lerp(joint3, 0.75f),
+            baseGlobal.Lerp(joint3, 0.25f),
+            baseGlobal.Lerp(joint3, 0.50f),
+            baseGlobal.Lerp(joint3, 0.75f),
             joint3,
             joint3.Lerp(wrist, 0.25f),
             joint3.Lerp(wrist, 0.50f),
             joint3.Lerp(wrist, 0.75f),
             wrist,
-            wrist.Lerp(sample.TcpGlobal, 0.25f),
-            wrist.Lerp(sample.TcpGlobal, 0.50f),
-            wrist.Lerp(sample.TcpGlobal, 0.75f),
-            sample.TcpGlobal
+            wrist.Lerp(tcpGlobal, 0.25f),
+            wrist.Lerp(tcpGlobal, 0.50f),
+            wrist.Lerp(tcpGlobal, 0.75f),
+            tcpGlobal
         };
         for (int i = 0; i < centers.Length; i++)
         {
@@ -1316,11 +1079,22 @@ public partial class TransferMaskDemoController : Node2D
                     local,
                     Arm2AllowedMotionArea.Polygon))
             {
+                Rect2 bounds = new(
+                    Arm2AllowedMotionArea.Polygon[0],
+                    Vector2.Zero);
+                foreach (Vector2 vertex in Arm2AllowedMotionArea.Polygon)
+                    bounds = bounds.Expand(vertex);
                 error =
                     "[PlannedFoldThroughViolation] The planned Arm2 " +
                     $"centerline leaves the configured 2D motion envelope " +
                     $"during {context}; point={i}, world=" +
-                    $"{FormatVector(centers[i])}. This is a centerline guard, " +
+                    $"{FormatVector(centers[i])}, local={FormatVector(local)}, " +
+                    $"polygonBounds={bounds}, polygonOrigin=" +
+                    $"{FormatVector(Arm2AllowedMotionArea.GlobalPosition)}, " +
+                    $"scene={GetTree()?.CurrentScene?.SceneFilePath ?? "<none>"}, " +
+                    $"targetBend={Arm2ActionZeroTargetBendDegrees:F2}deg, " +
+                    $"wristSide={Arm2ActionZeroExpectedWristSide}. " +
+                    "This is a centerline guard, " +
                     "not a physical collision certificate.";
                 return false;
             }
@@ -1328,308 +1102,6 @@ public partial class TransferMaskDemoController : Node2D
 
         error = string.Empty;
         return true;
-    }
-
-    private bool ValidateArm2PolarMotionSamples(
-        TransferPolarMotionPath motion,
-        TransferStationNode source,
-        TransferStationNode target,
-        out string error)
-    {
-        float savedJ2 = _arm2.J2;
-        float savedJ3 = _arm2.J3;
-        float savedJ4 = _arm2.J4;
-        int samples = Mathf.Max(PathValidationSamples, 2);
-        float jointStepLimit = Mathf.DegToRad(
-            Mathf.Max(ValidationJointStepLimitDegrees, 1f));
-        var passes = Arm2UsePlannedFoldThrough
-            ? new[]
-            {
-                (TransferPolarMotionSegment.SourceRadial, 0f, 1f),
-                (TransferPolarMotionSegment.SourceRadial, 1f, 0f),
-                (TransferPolarMotionSegment.TargetRadial, 0f, 1f),
-                (TransferPolarMotionSegment.TargetRadial, 1f, 0f)
-            }
-            : new[]
-            {
-                (TransferPolarMotionSegment.SourceRadial, 0f, 1f),
-                (TransferPolarMotionSegment.SourceRadial, 1f, 0f),
-                (TransferPolarMotionSegment.Rotation, 0f, 1f),
-                (TransferPolarMotionSegment.TargetRadial, 0f, 1f),
-                (TransferPolarMotionSegment.TargetRadial, 1f, 0f)
-            };
-        bool hasPrevious = false;
-        Vector2 previousTcp = Vector2.Zero;
-
-        foreach ((TransferPolarMotionSegment segment, float from, float to) in passes)
-        {
-            if (Arm2UsePlannedFoldThrough)
-                hasPrevious = false;
-
-            for (int i = 0; i <= samples; i++)
-            {
-                float progress = Mathf.Lerp(from, to, (float)i / samples);
-                if (!motion.TrySample(
-                        segment,
-                        progress,
-                        out TransferPolarMotionSample sample,
-                        out string sampleError))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"failed to sample {segment} at {i}/{samples}: {sampleError}";
-                    return false;
-                }
-
-                if (hasPrevious &&
-                    !motion.TryValidateStep(
-                        previousTcp,
-                        sample.TcpGlobal,
-                        segment,
-                        Arm2PolarInterlockTolerance,
-                        out string interlockError))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"violates the rotation/radial interlock at {segment} " +
-                        $"{i}/{samples}: {interlockError}";
-                    return false;
-                }
-
-                if (!TryValidateArm2WristTopology(
-                        motion,
-                        sample,
-                        $"{source.StationId}->{target.StationId}, " +
-                        $"segment={segment}, sample={i}/{samples}",
-                        out _,
-                        out string topologyError))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error = topologyError;
-                    return false;
-                }
-
-                Vector2 localPoint =
-                    Arm2AllowedMotionArea.ToLocal(sample.TcpGlobal);
-                if (!Geometry2D.IsPointInPolygon(
-                        localPoint,
-                        Arm2AllowedMotionArea.Polygon))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"leaves the configured chamber/gate motion area during " +
-                        $"{segment} at sample {i}/{samples}.";
-                    return false;
-                }
-
-                float previousJ2 = _arm2.J2;
-                float previousJ3 = _arm2.J3;
-                float previousJ4 = _arm2.J4;
-                bool resetActionZeroBranch =
-                    !hasPrevious &&
-                    segment == TransferPolarMotionSegment.SourceRadial &&
-                    Mathf.IsZeroApprox(progress);
-                if (!TrySolvePose(
-                        _arm2,
-                        motion.BaseGlobal,
-                        sample.TcpGlobal,
-                        sample.ToolDirection,
-                        false,
-                        out float j2,
-                        out float j3,
-                        out float j4,
-                        out float residual,
-                        resetActionZeroBranch
-                            ? Arm2ActionZeroBendSign
-                            : 0))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"is unreachable during {segment} at sample {i}/{samples}; " +
-                        $"TCP={FormatVector(sample.TcpGlobal)}.";
-                    return false;
-                }
-
-                if (IsArm2ActionZeroSample(motion, sample) &&
-                    !ValidateArm2ActionZeroPose(
-                        motion,
-                        sample,
-                        j3,
-                        out string bendError))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"has an invalid action-zero pose during {segment} at " +
-                        $"{i}/{samples}: {bendError}";
-                    return false;
-                }
-
-                if (residual > PathResidualTolerance)
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"has residual {residual:F3} during {segment} at " +
-                        $"{i}/{samples}.";
-                    return false;
-                }
-
-                if (PlanarArmKinematics.PhysicalBendSign(j3) !=
-                    Arm2ActionZeroBendSign)
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        "[WristTopologyViolation] Arm2 polar motion " +
-                        $"{source.StationId}->{target.StationId} changed its " +
-                        $"BendSign during {segment} at sample {i}/{samples}: " +
-                        $"expected={Arm2ActionZeroBendSign}, " +
-                        $"actual={PlanarArmKinematics.PhysicalBendSign(j3)}, " +
-                        $"joints=({Mathf.RadToDeg(j2):F3}, " +
-                        $"{Mathf.RadToDeg(j3):F3}, " +
-                        $"{Mathf.RadToDeg(j4):F3})deg.";
-                    return false;
-                }
-
-                if (hasPrevious &&
-                    (Mathf.Abs(AngleDelta(previousJ2, j2)) > jointStepLimit ||
-                     Mathf.Abs(AngleDelta(previousJ3, j3)) > jointStepLimit ||
-                     Mathf.Abs(AngleDelta(previousJ4, j4)) > jointStepLimit))
-                {
-                    RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 polar motion {source.StationId}->{target.StationId} " +
-                        $"has a discontinuous IK branch during {segment} at " +
-                        $"{i}/{samples}.";
-                    return false;
-                }
-
-                _arm2.J2 = j2;
-                _arm2.J3 = j3;
-                _arm2.J4 = j4;
-                previousTcp = sample.TcpGlobal;
-                hasPrevious = true;
-            }
-        }
-
-        RestoreRigAngles(_arm2, savedJ2, savedJ3, savedJ4);
-        error = string.Empty;
-        return true;
-    }
-
-    private bool ValidatePathSamples(
-        TransferPathEdge edge,
-        bool reverse,
-        TransferStationNode source,
-        TransferStationNode target,
-        TransferArmId arm,
-        out string error)
-    {
-        RobotRig rig = RigFor(arm);
-        float savedJ2 = rig.J2;
-        float savedJ3 = rig.J3;
-        float savedJ4 = rig.J4;
-        int samples = Mathf.Max(PathValidationSamples, 2);
-        float jointStepLimit = Mathf.DegToRad(Mathf.Max(ValidationJointStepLimitDegrees, 1f));
-
-        for (int i = 0; i <= samples; i++)
-        {
-            float t = (float)i / samples;
-            if (!TryGetBaseGlobalForSample(
-                    rig,
-                    source,
-                    target,
-                    t,
-                    out Vector2 baseGlobal,
-                    out string baseError))
-            {
-                RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-                error =
-                    $"Path '{edge.Name}' has an invalid Arm1 base sample at " +
-                    $"{i}/{samples}: {baseError}";
-                return false;
-            }
-            Vector2 tcp = edge.SampleGlobal(t, reverse);
-            Vector2 tangent = edge.TangentGlobal(t, reverse, TangentSampleDistance);
-            Vector2 toolDirection = ToolDirectionForSample(baseGlobal, tcp, tangent);
-
-            if (arm == TransferArmId.Arm2)
-            {
-                Vector2 localPoint = Arm2AllowedMotionArea.ToLocal(tcp);
-                if (!Geometry2D.IsPointInPolygon(localPoint, Arm2AllowedMotionArea.Polygon))
-                {
-                    RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-                    error =
-                        $"Arm2 path '{edge.Name}' leaves the configured chamber/gate motion area at sample {i}/{samples}.";
-                    return false;
-                }
-            }
-
-            if (!TrySolvePose(rig, baseGlobal, tcp, toolDirection, false, out float j2, out float j3, out float j4, out float residual))
-            {
-                RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-                error =
-                    $"Path '{edge.Name}' is unreachable at sample {i}/{samples}; TCP={FormatVector(tcp)}.";
-                return false;
-            }
-
-            if (residual > PathResidualTolerance)
-            {
-                RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-                error =
-                    $"Path '{edge.Name}' residual {residual:F2} exceeds {PathResidualTolerance:F2} " +
-                    $"at sample {i}/{samples}.";
-                return false;
-            }
-
-            if (i > 0 &&
-                (Mathf.Abs(AngleDelta(rig.J2, j2)) > jointStepLimit ||
-                 Mathf.Abs(AngleDelta(rig.J3, j3)) > jointStepLimit ||
-                 Mathf.Abs(AngleDelta(rig.J4, j4)) > jointStepLimit))
-            {
-                RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-                error = $"Path '{edge.Name}' has a discontinuous IK branch at sample {i}/{samples}.";
-                return false;
-            }
-
-            rig.J2 = j2;
-            rig.J3 = j3;
-            rig.J4 = j4;
-        }
-
-        if (arm == TransferArmId.Arm2 &&
-            !ValidateArm2RadialTangents(edge, reverse, source, target, rig.BaseOrigin.GlobalPosition))
-        {
-            RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-            error =
-                $"Arm2 path '{edge.Name}' endpoint tangents are not radial within " +
-                $"{Arm2RadialTangentToleranceDegrees:F0} degrees.";
-            return false;
-        }
-
-        RestoreRigAngles(rig, savedJ2, savedJ3, savedJ4);
-        error = string.Empty;
-        return true;
-    }
-
-    private bool ValidateArm2RadialTangents(
-        TransferPathEdge edge,
-        bool reverse,
-        TransferStationNode source,
-        TransferStationNode target,
-        Vector2 baseGlobal)
-    {
-        Vector2 startTangent = edge.TangentGlobal(0f, reverse, TangentSampleDistance);
-        Vector2 endTangent = edge.TangentGlobal(1f, reverse, TangentSampleDistance);
-        Vector2 expectedStart = (baseGlobal - source.GlobalPosition).Normalized();
-        Vector2 expectedEnd = (target.GlobalPosition - baseGlobal).Normalized();
-        float tolerance = Mathf.DegToRad(Mathf.Max(Arm2RadialTangentToleranceDegrees, 0f));
-        return Mathf.Abs(startTangent.AngleTo(expectedStart)) <= tolerance &&
-               Mathf.Abs(endTangent.AngleTo(expectedEnd)) <= tolerance;
     }
 
     private void ApplyWaitingPose(RobotRig rig)
@@ -1661,27 +1133,29 @@ public partial class TransferMaskDemoController : Node2D
                 continue;
 
             TransferStationNode source = _stations[_route.Steps[targetIndex - 1].Station];
-            TransferStationNode target = _stations[targetStep.Station];
-            TransferPathEdge edge = FindEdge(source.StationId, target.StationId, rig.Id, out bool reverse);
+            TransferPathEdge edge = FindEdge(
+                source.StationId,
+                targetStep.Station,
+                rig.Id,
+                out _);
             if (edge != null)
             {
-                if (!TryCreateArm2PolarMotion(
+                if (!TryBuildArm2StationPath(
                         source,
-                        target,
-                        out TransferPolarMotionPath waitingMotion,
+                        out TransferStationMotionPath waitingPath,
                         out string waitingError))
                 {
                     StopForArm2MotionError(
-                        $"Apply waiting pose for {source.StationId}->{target.StationId}",
+                        $"Apply waiting pose at {source.StationId}",
                         waitingError);
                     return;
                 }
 
                 _arm2CommandReady = false;
-                ApplyArm2PolarPose(
-                    waitingMotion,
-                    TransferPolarMotionSegment.SourceRadial,
+                ApplyArm2StationPathSample(
+                    waitingPath,
                     0f,
+                    source,
                     $"Waiting pose at {source.StationId}");
             }
             return;
@@ -1754,41 +1228,15 @@ public partial class TransferMaskDemoController : Node2D
         }
 
         if (_activeRig.Id == TransferArmId.Arm2 &&
-            !TryCreateArm2PolarMotion(
-                _sourceStation,
-                _targetStation,
-                out _arm2TransferMotion,
-                out string arm2MotionError))
+            !TryPrepareArm2TransferMotion(out string arm2MotionError))
         {
             _running = false;
             ReportError(
-                $"Cannot prepare Arm2 interlocked transfer " +
+                $"Cannot prepare Arm2 shared station transfer " +
                 $"{_sourceStation.StationId}->{_targetStation.StationId}: " +
                 arm2MotionError);
             return;
         }
-
-        if (_activeRig.Id == TransferArmId.Arm2 &&
-            Arm2UsePlannedFoldThrough &&
-            !TryCreateArm2FoldedHomeMotion(
-                _arm2TransferMotion,
-                new PlanarJointPose(
-                    _arm2.J2,
-                    _arm2.J3,
-                    _arm2.J4),
-                _sourceStation,
-                _targetStation,
-                out _arm2FoldedHomeMotion,
-                out string foldedHomeError))
-        {
-            _running = false;
-            ReportError(
-                $"Cannot prepare Arm2 planned FoldThrough " +
-                $"{_sourceStation.StationId}->{_targetStation.StationId}: " +
-                foldedHomeError);
-            return;
-        }
-        _arm2FoldedHomeLastElapsed = -1f;
 
         _pathPhase = _route.PhaseForTargetStep(_sourceStepIndex + 1);
         _progressStates[_sourceStepIndex] = StationProgressState.Completed;
@@ -1809,10 +1257,10 @@ public partial class TransferMaskDemoController : Node2D
         else
         {
             _arm2CommandReady = false;
-            ApplyArm2PolarPose(
-                _arm2TransferMotion,
-                TransferPolarMotionSegment.SourceRadial,
+            ApplyArm2StationPathSample(
+                _arm2StationMotion.SourcePath,
                 0f,
+                _sourceStation,
                 $"Start {_sourceStation.StationId}->{_targetStation.StationId}");
         }
         RefreshWafer();
@@ -1833,12 +1281,10 @@ public partial class TransferMaskDemoController : Node2D
                 }
                 else
                 {
-                    TickArm2PolarMotion(
-                        TransferPolarMotionSegment.SourceRadial,
-                        0f,
-                        1f,
-                        ExtendToPickDuration,
-                        false,
+                    TickArm2StationMotion(
+                        sourceSide: true,
+                        extending: true,
+                        carrying: false,
                         TransferExecutionPhase.PickDwell);
                 }
                 break;
@@ -1849,10 +1295,10 @@ public partial class TransferMaskDemoController : Node2D
                     if (!ApplyActiveEdgePose(0f))
                         return;
                 }
-                else if (!ApplyArm2PolarPose(
-                             _arm2TransferMotion,
-                             TransferPolarMotionSegment.SourceRadial,
+                else if (!ApplyArm2StationPathSample(
+                             _arm2StationMotion.SourcePath,
                              1f,
+                             _sourceStation,
                              "Pick dwell"))
                 {
                     return;
@@ -1873,12 +1319,10 @@ public partial class TransferMaskDemoController : Node2D
                 }
                 else
                 {
-                    TickArm2PolarMotion(
-                        TransferPolarMotionSegment.SourceRadial,
-                        1f,
-                        0f,
-                        RetractFromPickDuration,
-                        true,
+                    TickArm2StationMotion(
+                        sourceSide: true,
+                        extending: false,
+                        carrying: true,
                         TransferExecutionPhase.HomeTransfer);
                 }
                 break;
@@ -1886,16 +1330,8 @@ public partial class TransferMaskDemoController : Node2D
             case TransferExecutionPhase.HomeTransfer:
                 if (_activeRig.Id == TransferArmId.Arm1)
                     TickArm1HomeTransfer();
-                else if (Arm2UsePlannedFoldThrough)
-                    TickArm2FoldedHomeTransfer();
                 else
-                    TickArm2PolarMotion(
-                        TransferPolarMotionSegment.Rotation,
-                        0f,
-                        1f,
-                        HomeTransferDuration,
-                        true,
-                        TransferExecutionPhase.ExtendToPlace);
+                    TickArm2ActionZeroTransfer();
                 break;
 
             case TransferExecutionPhase.ExtendToPlace:
@@ -1909,12 +1345,10 @@ public partial class TransferMaskDemoController : Node2D
                 }
                 else
                 {
-                    TickArm2PolarMotion(
-                        TransferPolarMotionSegment.TargetRadial,
-                        0f,
-                        1f,
-                        ExtendToPlaceDuration,
-                        true,
+                    TickArm2StationMotion(
+                        sourceSide: false,
+                        extending: true,
+                        carrying: true,
                         TransferExecutionPhase.PlaceDwell);
                 }
                 break;
@@ -1925,10 +1359,10 @@ public partial class TransferMaskDemoController : Node2D
                     if (!ApplyActiveEdgePose(1f))
                         return;
                 }
-                else if (!ApplyArm2PolarPose(
-                             _arm2TransferMotion,
-                             TransferPolarMotionSegment.TargetRadial,
+                else if (!ApplyArm2StationPathSample(
+                             _arm2StationMotion.TargetPath,
                              1f,
+                             _targetStation,
                              "Place dwell"))
                 {
                     return;
@@ -1948,12 +1382,10 @@ public partial class TransferMaskDemoController : Node2D
                 }
                 else
                 {
-                    TickArm2PolarMotion(
-                        TransferPolarMotionSegment.TargetRadial,
-                        1f,
-                        0f,
-                        RetractFromPlaceDuration,
-                        false,
+                    TickArm2StationMotion(
+                        sourceSide: false,
+                        extending: false,
+                        carrying: false,
                         TransferExecutionPhase.Idle);
                 }
                 break;
@@ -2055,6 +1487,127 @@ public partial class TransferMaskDemoController : Node2D
         return true;
     }
 
+    private bool TryPrepareArm2TransferMotion(out string error)
+    {
+        if (!TryBuildArm2StationPath(
+                _sourceStation,
+                out TransferStationMotionPath sourcePath,
+                out string sourcePathError))
+        {
+            error = $"Source station path: {sourcePathError}";
+            return false;
+        }
+
+        if (!TryBuildArm2StationPath(
+                _targetStation,
+                out TransferStationMotionPath targetPath,
+                out string targetPathError))
+        {
+            error = $"Target station path: {targetPathError}";
+            return false;
+        }
+
+        if (!TryCreateArm2ActionZeroPlan(
+                sourcePath,
+                targetPath,
+                _sourceStation,
+                _targetStation,
+                out TransferArm1ActionZeroPlan actionZeroPlan,
+                out error))
+        {
+            return false;
+        }
+
+        _arm2StationMotion = new Arm2TransferMotion
+        {
+            SourcePath = sourcePath,
+            TargetPath = targetPath,
+            ActionZeroPlan = actionZeroPlan
+        };
+        error = string.Empty;
+        return true;
+    }
+
+    private bool TryCreateArm2ActionZeroPlan(
+        TransferStationMotionPath sourcePath,
+        TransferStationMotionPath targetPath,
+        TransferStationNode sourceStation,
+        TransferStationNode targetStation,
+        out TransferArm1ActionZeroPlan plan,
+        out string error)
+    {
+        PlanarJointPose sourceActionZero = sourcePath.HomeJoints;
+        PlanarJointPose targetActionZero = new(
+            PlanarArmKinematics.UnwrapNear(
+                sourceActionZero.Theta1,
+                targetPath.HomeJoints.Theta1),
+            targetPath.HomeJoints.Theta2,
+            targetPath.HomeJoints.Theta3);
+        if (!TransferArm1ActionZeroPlan.TryCreateFixedBase(
+                _arm2.BaseOrigin.GlobalPosition,
+                sourceActionZero,
+                targetActionZero,
+                _arm2ActionZeroSolution.LocalJointPose,
+                Mathf.DegToRad(
+                    Mathf.Max(Arm1ActionZeroJointToleranceDegrees, 0f)),
+                Mathf.DegToRad(
+                    Mathf.Max(MotionSpeedDegPerSecond, 0.001f)),
+                out plan,
+                out string planError))
+        {
+            error =
+                $"Arm2 J2-only action-zero transfer rejected " +
+                $"{sourceStation.StationId}->{targetStation.StationId}: " +
+                planError;
+            return false;
+        }
+
+        if (plan.HasBaseTranslation)
+        {
+            error =
+                $"Arm2 action-zero transfer {sourceStation.StationId}->" +
+                $"{targetStation.StationId} attempted to move its fixed base.";
+            return false;
+        }
+
+        int samples = Mathf.Max(PathValidationSamples, 160);
+        for (int i = 0; i <= samples; i++)
+        {
+            PlanarJointPose joints = plan.SampleJoints(i / (float)samples);
+            Vector2 tcp = PlanarArmKinematics.Forward(
+                _arm2ActionZeroSolution.Geometry,
+                joints,
+                _arm2.BaseOrigin.GlobalPosition);
+            if (Mathf.Abs(Mathf.AngleDifference(
+                    joints.Theta2,
+                    plan.FixedJ3)) > 0.000001f ||
+                Mathf.Abs(Mathf.AngleDifference(
+                    joints.Theta3,
+                    plan.FixedJ4)) > 0.000001f)
+            {
+                error =
+                    $"Arm2 HomeTransfer sample {i}/{samples} changes J3/J4; " +
+                    "only J2 rotation is permitted.";
+                return false;
+            }
+
+            if (!TryValidateArm2PoseEnvelope(
+                    _arm2ActionZeroSolution.Geometry,
+                    _arm2.BaseOrigin.GlobalPosition,
+                    joints,
+                    tcp,
+                    $"HomeTransfer {sourceStation.StationId}->" +
+                    $"{targetStation.StationId} sample {i}/{samples}",
+                    out error))
+            {
+                return false;
+            }
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
     private void TickArm1LocalMotion(
         bool sourceSide,
         bool extending,
@@ -2064,7 +1617,7 @@ public partial class TransferMaskDemoController : Node2D
         TransferStationMotionPath path = sourceSide
             ? _arm1TransferMotion.SourcePath
             : _arm1TransferMotion.TargetPath;
-        if (!TryCreateArm1StationMotionProfile(
+        if (!TryCreateStationMotionProfile(
                 path,
                 out ArcLengthMotionProfile motionProfile,
                 out string timingError))
@@ -2095,6 +1648,108 @@ public partial class TransferMaskDemoController : Node2D
             CompleteTransfer();
         else
             EnterPhase(next);
+    }
+
+    private void TickArm2StationMotion(
+        bool sourceSide,
+        bool extending,
+        bool carrying,
+        TransferExecutionPhase next)
+    {
+        TransferStationMotionPath path = sourceSide
+            ? _arm2StationMotion?.SourcePath
+            : _arm2StationMotion?.TargetPath;
+        TransferStationNode station = sourceSide
+            ? _sourceStation
+            : _targetStation;
+        if (!TryCreateStationMotionProfile(
+                path,
+                out ArcLengthMotionProfile motionProfile,
+                out string timingError))
+        {
+            StopForArm2MotionError(
+                $"{_phase} station timing",
+                timingError);
+            return;
+        }
+
+        float duration = motionProfile.Duration;
+        float elapsed = Mathf.Clamp(_phaseTime, 0f, duration);
+        float distanceT = motionProfile.NormalizedDistanceAtElapsed(elapsed);
+        if (!ApplyArm2StationPathSample(
+                path,
+                extending ? distanceT : 1f - distanceT,
+                station,
+                $"{_phase} station {(extending ? "extend" : "retract")}"))
+        {
+            return;
+        }
+
+        _waferCarrier = carrying ? TransferArmId.Arm2 : TransferArmId.None;
+        if (_phaseTime < duration)
+            return;
+
+        if (next == TransferExecutionPhase.Idle)
+            CompleteTransfer();
+        else
+            EnterPhase(next);
+    }
+
+    private void TickArm2ActionZeroTransfer()
+    {
+        if (_arm2StationMotion == null)
+        {
+            StopForArm2MotionError(
+                "HomeTransfer",
+                "Arm2 J2-only action-zero transfer was not prepared.");
+            return;
+        }
+
+        TransferArm1ActionZeroPlan plan =
+            _arm2StationMotion.ActionZeroPlan;
+        float duration = Mathf.Max(plan.Duration, 0.0001f);
+        float rawT = Mathf.Clamp(_phaseTime / duration, 0f, 1f);
+        PlanarJointPose joints = plan.SampleJoints(Ease(rawT));
+        if (Mathf.Abs(Mathf.AngleDifference(
+                joints.Theta2,
+                plan.FixedJ3)) > 0.000001f ||
+            Mathf.Abs(Mathf.AngleDifference(
+                joints.Theta3,
+                plan.FixedJ4)) > 0.000001f)
+        {
+            StopForArm2MotionError(
+                "HomeTransfer",
+                "Arm2 J2-only transfer attempted to change J3 or J4.");
+            return;
+        }
+
+        Vector2 tcp = PlanarArmKinematics.Forward(
+            _arm2ActionZeroSolution.Geometry,
+            joints,
+            _arm2.BaseOrigin.GlobalPosition);
+        if (!TryValidateArm2PoseEnvelope(
+                _arm2ActionZeroSolution.Geometry,
+                _arm2.BaseOrigin.GlobalPosition,
+                joints,
+                tcp,
+                $"HomeTransfer {_sourceStation?.StationId}->" +
+                $"{_targetStation?.StationId}",
+                out string envelopeError))
+        {
+            StopForArm2MotionError("HomeTransfer", envelopeError);
+            return;
+        }
+
+        ApplyJoints(
+            _arm2,
+            joints.Theta1,
+            joints.Theta2,
+            joints.Theta3);
+        _arm2LastCommandedTcp = tcp;
+        _arm2CommandReady = true;
+        _waferCarrier = TransferArmId.Arm2;
+        if (rawT >= 1f)
+            EnterPhase(TransferExecutionPhase.ExtendToPlace);
     }
 
     private void TickArm1HomeTransfer()
@@ -2340,6 +1995,79 @@ public partial class TransferMaskDemoController : Node2D
         return true;
     }
 
+    private bool ApplyArm2StationPathSample(
+        TransferStationMotionPath path,
+        float normalizedT,
+        TransferStationNode station,
+        string context)
+    {
+        if (path == null || station == null ||
+            station.GlobalPosition.DistanceTo(path.TargetGlobal) >
+            PathEndpointTolerance ||
+            _arm2.BaseOrigin.GlobalPosition.DistanceTo(path.BaseGlobal) >
+            Arm2PolarInterlockTolerance)
+        {
+            return StopForArm2MotionError(
+                context,
+                "Arm2 station or fixed-base calibration changed after " +
+                "the shared station path was built.");
+        }
+
+        TransferStationMotionSample sample = path.Sample(normalizedT);
+        if (!sample.HasJointPose ||
+            !IsFinite(sample.Joints) ||
+            !IsFinite(sample.TcpGlobal))
+        {
+            return StopForArm2MotionError(
+                context,
+                "Arm2 centered radial motion requires a finite, explicitly " +
+                "planned joint-space sample.");
+        }
+
+        PlanarJointPose continuous = new(
+            PlanarArmKinematics.UnwrapNear(
+                _arm2.J2,
+                sample.Joints.Theta1),
+            PlanarArmKinematics.UnwrapNear(
+                _arm2.J3,
+                sample.Joints.Theta2),
+            PlanarArmKinematics.UnwrapNear(
+                _arm2.J4,
+                sample.Joints.Theta3));
+        Vector2 solvedTcp = PlanarArmKinematics.Forward(
+            _arm2ActionZeroSolution.Geometry,
+            continuous,
+            path.BaseGlobal);
+        float residual = solvedTcp.DistanceTo(sample.TcpGlobal);
+        if (residual > Mathf.Max(PathResidualTolerance, 0.001f))
+        {
+            return StopForArm2MotionError(
+                context,
+                $"Shared station-path FK residual {residual:F4}px exceeds " +
+                "the configured limit.");
+        }
+
+        if (!TryValidateArm2PoseEnvelope(
+                _arm2ActionZeroSolution.Geometry,
+                path.BaseGlobal,
+                continuous,
+                sample.TcpGlobal,
+                context,
+                out string envelopeError))
+        {
+            return StopForArm2MotionError(context, envelopeError);
+        }
+
+        ApplyJoints(
+            _arm2,
+            continuous.Theta1,
+            continuous.Theta2,
+            continuous.Theta3);
+        _arm2LastCommandedTcp = sample.TcpGlobal;
+        _arm2CommandReady = true;
+        return true;
+    }
+
     private bool ApplyArm1JointPose(
         Vector2 moverGlobal,
         PlanarJointPose joints,
@@ -2375,7 +2103,7 @@ public partial class TransferMaskDemoController : Node2D
         return travel / speedRadians;
     }
 
-    private bool TryCreateArm1StationMotionProfile(
+    private bool TryCreateStationMotionProfile(
         TransferStationMotionPath path,
         out ArcLengthMotionProfile profile,
         out string error)
@@ -2383,22 +2111,22 @@ public partial class TransferMaskDemoController : Node2D
         if (path == null)
         {
             profile = default;
-            error = "Arm1 station path is missing.";
+            error = "Station motion path is missing.";
             return false;
         }
 
         return ArcLengthMotionProfile.TryCreate(
             path.TotalLength,
-            Arm1EndEffectorSpeedPxPerSecond,
-            Arm1MotionRampDuration,
+            StationEndEffectorSpeedPxPerSecond,
+            StationMotionRampDuration,
             out profile,
             out error);
     }
 
-    private float Arm1StationPathDuration(
+    private float StationPathDuration(
         TransferStationMotionPath path)
     {
-        return TryCreateArm1StationMotionProfile(
+        return TryCreateStationMotionProfile(
             path,
             out ArcLengthMotionProfile profile,
             out _)
@@ -2409,7 +2137,7 @@ public partial class TransferMaskDemoController : Node2D
     private float Arm1LocalMotionDuration(
         TransferStationMotionPath path)
     {
-        return Arm1StationPathDuration(path);
+        return StationPathDuration(path);
     }
 
     private float Arm1ActionZeroTransferDuration(
@@ -2477,182 +2205,10 @@ public partial class TransferMaskDemoController : Node2D
                float.IsFinite(value.Y);
     }
 
-    private void TickArm2FoldedHomeTransfer()
-    {
-        if (_arm2FoldedHomeMotion == null)
-        {
-            StopForArm2MotionError(
-                "Planned FoldThrough HomeTransfer",
-                "[PlannedFoldThroughViolation] The active joint-space " +
-                "FoldThrough motion was not prepared.");
-            return;
-        }
-
-        float elapsed = Mathf.Clamp(
-            _phaseTime,
-            0f,
-            _arm2FoldedHomeMotion.Duration);
-        if (!ApplyArm2FoldedHomePose(
-                _arm2FoldedHomeMotion,
-                elapsed,
-                $"{_phase} {_sourceStation?.StationId}->" +
-                $"{_targetStation?.StationId}"))
-        {
-            return;
-        }
-
-        _waferCarrier = _activeRig.Id;
-        if (_phaseTime < _arm2FoldedHomeMotion.Duration)
-            return;
-
-        EnterPhase(TransferExecutionPhase.ExtendToPlace);
-    }
-
-    private bool ApplyArm2FoldedHomePose(
-        TransferArm2FoldedHomeMotion motion,
-        float elapsed,
-        string context)
-    {
-        if (motion == null ||
-            !float.IsFinite(elapsed) ||
-            _arm2.BaseOrigin.GlobalPosition.DistanceTo(motion.BaseGlobal) >
-            Arm2PolarInterlockTolerance)
-        {
-            return StopForArm2MotionError(
-                context,
-                "[PlannedFoldThroughViolation] The fixed base or elapsed " +
-                "time no longer matches the prepared motion.");
-        }
-
-        TransferArm2FoldedHomeSample sample =
-            motion.SampleAtElapsed(elapsed);
-        if (!IsFinite(sample.Joints) ||
-            !IsFinite(sample.WristGlobal) ||
-            !IsFinite(sample.TcpGlobal) ||
-            !IsFinite(sample.ToolDirection))
-        {
-            return StopForArm2MotionError(
-                context,
-                "[PlannedFoldThroughViolation] Runtime sampling produced " +
-                "NaN or Infinity.");
-        }
-
-        if (sample.Segment == TransferArm2FoldedHomeSegment.Rotation &&
-            sample.Topology != TransferWristTopologyRegion.Rear)
-        {
-            return StopForArm2MotionError(
-                context,
-                "[PlannedFoldThroughViolation] J2-only rotation is allowed " +
-                $"only in Rear topology; actual={sample.Topology}, " +
-                $"signedWrist={sample.SignedWristDistance:F4}px.");
-        }
-
-        if (!TryValidateArm2FoldedPoseEnvelope(
-                motion,
-                sample,
-                context,
-                out string envelopeError))
-        {
-            return StopForArm2MotionError(context, envelopeError);
-        }
-
-        float previousElapsed =
-            _arm2FoldedHomeLastElapsed < 0f
-                ? 0f
-                : _arm2FoldedHomeLastElapsed;
-        float elapsedStep = Mathf.Max(elapsed - previousElapsed, 0f);
-        float allowedStep =
-            Mathf.DegToRad(
-                Mathf.Max(MotionSpeedDegPerSecond, 0.001f)) *
-            elapsedStep +
-            Mathf.DegToRad(
-                Mathf.Max(
-                    Arm2FoldThroughRuntimeStepToleranceDegrees,
-                    0.001f));
-        float rawJ2Step = Mathf.Abs(sample.Joints.Theta1 - _arm2.J2);
-        float rawJ3Step = Mathf.Abs(sample.Joints.Theta2 - _arm2.J3);
-        float rawJ4Step = Mathf.Abs(sample.Joints.Theta3 - _arm2.J4);
-        if (rawJ2Step > allowedStep ||
-            rawJ3Step > allowedStep ||
-            rawJ4Step > allowedStep)
-        {
-            return StopForArm2MotionError(
-                context,
-                "[PlannedFoldThroughViolation] Raw, unwrapped joint step " +
-                "exceeds the speed-derived bound; " +
-                $"dt={elapsedStep:F6}s, allowed=" +
-                $"{Mathf.RadToDeg(allowedStep):F3}deg, actual=" +
-                $"({Mathf.RadToDeg(rawJ2Step):F3}, " +
-                $"{Mathf.RadToDeg(rawJ3Step):F3}, " +
-                $"{Mathf.RadToDeg(rawJ4Step):F3})deg. IK and angle wrapping " +
-                "are disabled for this phase.");
-        }
-
-        Vector2 solvedTcp = PlanarArmKinematics.Forward(
-            motion.Geometry,
-            sample.Joints,
-            motion.BaseGlobal);
-        float residual = solvedTcp.DistanceTo(sample.TcpGlobal);
-        if (residual > Mathf.Max(PathResidualTolerance, 0.001f))
-        {
-            return StopForArm2MotionError(
-                context,
-                "[PlannedFoldThroughViolation] FK result differs from the " +
-                $"planned TCP by {residual:F4}px.");
-        }
-
-        ApplyJoints(
-            _arm2,
-            sample.Joints.Theta1,
-            sample.Joints.Theta2,
-            sample.Joints.Theta3);
-        _arm2LastCommandedTcp = sample.TcpGlobal;
-        _arm2CommandReady = true;
-        _arm2FoldedHomeLastElapsed = elapsed;
-        return true;
-    }
-
-    private void TickArm2PolarMotion(
-        TransferPolarMotionSegment segment,
-        float from,
-        float to,
-        float configuredDuration,
-        bool carrying,
-        TransferExecutionPhase next)
-    {
-        float duration = ScaledDuration(configuredDuration);
-        float rawT = Mathf.Clamp(_phaseTime / duration, 0f, 1f);
-        float progress = Mathf.Lerp(from, to, Ease(rawT));
-        if (!ApplyArm2PolarPose(
-                _arm2TransferMotion,
-                segment,
-                progress,
-                $"{_phase} {_sourceStation?.StationId}->{_targetStation?.StationId}"))
-        {
-            return;
-        }
-        _waferCarrier = carrying ? _activeRig.Id : TransferArmId.None;
-
-        if (rawT < 1f)
-            return;
-
-        if (next == TransferExecutionPhase.Idle)
-            CompleteTransfer();
-        else
-            EnterPhase(next);
-    }
-
     private void EnterPhase(TransferExecutionPhase phase)
     {
         _phase = phase;
         _phaseTime = 0f;
-        if (phase == TransferExecutionPhase.HomeTransfer &&
-            _activeRig?.Id == TransferArmId.Arm2 &&
-            Arm2UsePlannedFoldThrough)
-        {
-            _arm2FoldedHomeLastElapsed = -1f;
-        }
-
         if (phase == TransferExecutionPhase.PickDwell)
             _waferCarrier = _activeRig.Id;
 
@@ -2677,9 +2233,7 @@ public partial class TransferMaskDemoController : Node2D
         _sourceStation = null;
         _targetStation = null;
         _arm1TransferMotion = null;
-        _arm2TransferMotion = null;
-        _arm2FoldedHomeMotion = null;
-        _arm2FoldedHomeLastElapsed = -1f;
+        _arm2StationMotion = null;
         _arm2CommandReady = false;
         _waferCarrier = TransferArmId.None;
 
@@ -2813,271 +2367,6 @@ public partial class TransferMaskDemoController : Node2D
             _targetStation,
             normalizedT,
             arm1MoverOverride);
-    }
-
-    private bool ApplyArm2PolarPose(
-        TransferPolarMotionPath motion,
-        TransferPolarMotionSegment segment,
-        float normalizedProgress,
-        string context)
-    {
-        if (motion == null)
-        {
-            return StopForArm2MotionError(
-                context,
-                "The active Arm2 polar motion was not prepared.");
-        }
-
-        if (_arm2.BaseOrigin.GlobalPosition.DistanceTo(motion.BaseGlobal) >
-            Arm2PolarInterlockTolerance)
-        {
-            return StopForArm2MotionError(
-                context,
-                $"The fixed Arm2 base moved after path preparation; " +
-                $"prepared={FormatVector(motion.BaseGlobal)}, " +
-                $"current={FormatVector(_arm2.BaseOrigin.GlobalPosition)}.");
-        }
-
-        if (!_arm2ActionZeroCalibration.Matches(
-                _arm2.BaseOrigin.GlobalPosition,
-                Arm2ActionZeroTcp.GlobalPosition,
-                Arm2PolarInterlockTolerance))
-        {
-            return StopForArm2MotionError(
-                context,
-                "The Arm2 action-zero marker changed after configuration.");
-        }
-
-        if (!motion.TrySample(
-                segment,
-                normalizedProgress,
-                out TransferPolarMotionSample sample,
-                out string sampleError))
-        {
-            return StopForArm2MotionError(context, sampleError);
-        }
-
-        if (_arm2CommandReady &&
-            !motion.TryValidateStep(
-                _arm2LastCommandedTcp,
-                sample.TcpGlobal,
-                segment,
-                Arm2PolarInterlockTolerance,
-                out string interlockError))
-        {
-            return StopForArm2MotionError(context, interlockError);
-        }
-
-        if (!TryValidateArm2WristTopology(
-                motion,
-                sample,
-                context,
-                out _,
-                out string topologyError))
-        {
-            return StopForArm2MotionError(context, topologyError);
-        }
-
-        Vector2 localPoint =
-            Arm2AllowedMotionArea.ToLocal(sample.TcpGlobal);
-        if (!Geometry2D.IsPointInPolygon(
-                localPoint,
-                Arm2AllowedMotionArea.Polygon))
-        {
-            return StopForArm2MotionError(
-                context,
-                $"Requested TCP {FormatVector(sample.TcpGlobal)} leaves the " +
-                "configured chamber/gate motion area.");
-        }
-
-        bool resetActionZeroBranch =
-            !_arm2CommandReady &&
-            segment == TransferPolarMotionSegment.SourceRadial &&
-            Mathf.IsZeroApprox(normalizedProgress);
-        if (!TrySolvePose(
-                _arm2,
-                motion.BaseGlobal,
-                sample.TcpGlobal,
-                sample.ToolDirection,
-                false,
-                out float j2,
-                out float j3,
-                out float j4,
-                out float residual,
-                resetActionZeroBranch
-                    ? Arm2ActionZeroBendSign
-                    : 0))
-        {
-            return StopForArm2MotionError(
-                context,
-                $"Exact IK failed for TCP={FormatVector(sample.TcpGlobal)} " +
-                $"during {segment}; projection is disabled.");
-        }
-
-        if (IsArm2ActionZeroSample(motion, sample) &&
-            !ValidateArm2ActionZeroPose(
-                motion,
-                sample,
-                j3,
-                out string bendError))
-        {
-            return StopForArm2MotionError(context, bendError);
-        }
-
-        if (residual > PathResidualTolerance)
-        {
-            return StopForArm2MotionError(
-                context,
-                $"Exact IK residual {residual:F3} exceeds " +
-                $"{PathResidualTolerance:F3} during {segment}.");
-        }
-
-        if (PlanarArmKinematics.PhysicalBendSign(j3) !=
-            Arm2ActionZeroBendSign)
-        {
-            return StopForArm2MotionError(
-                context,
-                "[WristTopologyViolation] Exact IK changed the configured " +
-                $"BendSign: expected={Arm2ActionZeroBendSign}, " +
-                $"actual={PlanarArmKinematics.PhysicalBendSign(j3)}, " +
-                $"joints=({Mathf.RadToDeg(j2):F3}, " +
-                $"{Mathf.RadToDeg(j3):F3}, " +
-                $"{Mathf.RadToDeg(j4):F3})deg.");
-        }
-
-        if (_arm2CommandReady)
-        {
-            float jointStepLimit = Mathf.DegToRad(
-                Mathf.Max(ValidationJointStepLimitDegrees, 1f));
-            if (Mathf.Abs(AngleDelta(_arm2.J2, j2)) > jointStepLimit ||
-                Mathf.Abs(AngleDelta(_arm2.J3, j3)) > jointStepLimit ||
-                Mathf.Abs(AngleDelta(_arm2.J4, j4)) > jointStepLimit)
-            {
-                return StopForArm2MotionError(
-                    context,
-                    "[WristTopologyViolation] Runtime IK compensation step " +
-                    $"exceeds {ValidationJointStepLimitDegrees:F2}deg: " +
-                    $"previous=({Mathf.RadToDeg(_arm2.J2):F3}, " +
-                    $"{Mathf.RadToDeg(_arm2.J3):F3}, " +
-                    $"{Mathf.RadToDeg(_arm2.J4):F3})deg, next=" +
-                    $"({Mathf.RadToDeg(j2):F3}, " +
-                    $"{Mathf.RadToDeg(j3):F3}, " +
-                    $"{Mathf.RadToDeg(j4):F3})deg.");
-            }
-        }
-
-        Vector2 solvedTcp = ComputeEndEffectorPosition(
-            _arm2,
-            j2,
-            j3,
-            j4,
-            motion.BaseGlobal);
-        if (solvedTcp.DistanceTo(sample.TcpGlobal) > PathResidualTolerance)
-        {
-            return StopForArm2MotionError(
-                context,
-                $"Solved Arm2 pose disagrees with its safe polar target; " +
-                $"target={FormatVector(sample.TcpGlobal)}, " +
-                $"solved={FormatVector(solvedTcp)}.");
-        }
-
-        ApplyJoints(_arm2, j2, j3, j4);
-        _arm2LastCommandedTcp = sample.TcpGlobal;
-        _arm2CommandReady = true;
-        return true;
-    }
-
-    private bool TryValidateArm2WristTopology(
-        TransferPolarMotionPath motion,
-        TransferPolarMotionSample sample,
-        string context,
-        out TransferWristTopologyMetrics metrics,
-        out string error)
-    {
-        if (!TransferWristTopologyGuard.TryEvaluate(
-                _arm2ActionZeroSolution.Geometry,
-                motion.BaseGlobal,
-                sample.TcpGlobal,
-                sample.ToolDirection,
-                _arm2ActionZeroSolution.WristSingularityMargin,
-                Mathf.Max(
-                    _arm2ActionZeroSolution.WristSingularityMargin,
-                    0.001f),
-                out metrics,
-                out string evaluateError))
-        {
-            error =
-                $"{evaluateError} context={context}, " +
-                $"TCP={FormatVector(sample.TcpGlobal)}, " +
-                $"base={FormatVector(motion.BaseGlobal)}, " +
-                $"targetBend={Arm2ActionZeroTargetBendDegrees:F3}deg.";
-            return false;
-        }
-
-        if (!TransferWristTopologyGuard.TryRequireSide(
-                metrics,
-                TransferActionZeroWristSide.Front,
-                out string sideError))
-        {
-            error =
-                $"{sideError} context={context}, " +
-                $"TCP={FormatVector(sample.TcpGlobal)}, " +
-                $"wrist={FormatVector(metrics.WristGlobal)}, " +
-                $"source={_sourceStation?.StationId.ToString() ?? "<none>"}, " +
-                $"target={_targetStation?.StationId.ToString() ?? "<none>"}, " +
-                $"targetBend={Arm2ActionZeroTargetBendDegrees:F3}deg.";
-            return false;
-        }
-
-        // Ordinary station radial paths stay on the production Front branch.
-        // The only permitted singular crossing is the separately planned
-        // joint-space FoldThrough phase, which never calls this IK path.
-        error = string.Empty;
-        return true;
-    }
-
-    private bool IsArm2ActionZeroSample(
-        TransferPolarMotionPath motion,
-        TransferPolarMotionSample sample)
-    {
-        float radius = sample.TcpGlobal.DistanceTo(motion.BaseGlobal);
-        return Mathf.Abs(radius - _arm2ActionZeroCalibration.Radius) <=
-               Mathf.Max(Arm2PolarInterlockTolerance, 0.001f);
-    }
-
-    private bool ValidateArm2ActionZeroPose(
-        TransferPolarMotionPath motion,
-        TransferPolarMotionSample sample,
-        float joint3,
-        out string error)
-    {
-        PlanarArmGeometry geometry = new(
-            Link1Length,
-            Link2Length,
-            ToolLocalOffset(_arm2),
-            ReachEpsilon);
-        if (!TransferActionZeroConstraint.TryValidate(
-                geometry,
-                motion.BaseGlobal,
-                sample.TcpGlobal,
-                sample.ToolDirection,
-                joint3,
-                Arm2ActionZeroBendSign,
-                Mathf.DegToRad(Arm2ActionZeroTargetBendDegrees),
-                Mathf.DegToRad(ActionZeroBendToleranceDegrees),
-                Arm2ActionZeroExpectedWristSide,
-                Mathf.Max(ReachEpsilon, 0f),
-                Mathf.Max(PathResidualTolerance, 0.001f),
-                out _,
-                out string constraintError))
-        {
-            error =
-                $"Arm2 action-zero constraint failed: {constraintError}";
-            return false;
-        }
-
-        error = string.Empty;
-        return true;
     }
 
     private bool StopForArm2MotionError(string context, string detail)
@@ -3397,17 +2686,8 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        TransferStationMotionSettings settings = new(
-            geometry,
-            Mathf.Max(Arm1CenterLineTolerance, 0f),
-            Mathf.Max(Arm1RadialClearance, 0f),
-            Mathf.Max(Arm1TransitionTrimDistance, 0f),
-            Mathf.Clamp(Arm1BezierHandleRatio, 0.15f, 0.75f),
-            Mathf.Max(Arm1WristSingularityMargin, 0f),
-            Mathf.DegToRad(Mathf.Max(Arm1MaxRadialJointTravelDegrees, 0f)),
-            Mathf.Max(PathResidualTolerance, 0.001f),
-            Mathf.DegToRad(Mathf.Max(ValidationJointStepLimitDegrees, 1f)),
-            Mathf.Max(PathValidationSamples, 160));
+        TransferStationMotionSettings settings =
+            CreateStationMotionSettings();
         if (!TransferStationMotionPlanner.TryBuild(
             baseGlobal,
             station.GlobalPosition,
@@ -3467,7 +2747,7 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
-        if (!TryCreateArm1StationMotionProfile(
+        if (!TryCreateStationMotionProfile(
                 path,
                 out _,
                 out string timingError))
@@ -3478,6 +2758,250 @@ public partial class TransferMaskDemoController : Node2D
             return false;
         }
 
+        return true;
+    }
+
+    private TransferStationMotionSettings CreateStationMotionSettings()
+    {
+        return new TransferStationMotionSettings(
+            _arm1ActionZeroSolution.Geometry,
+            Mathf.Max(Arm1CenterLineTolerance, 0f),
+            Mathf.Max(Arm1RadialClearance, 0f),
+            Mathf.Max(Arm1TransitionTrimDistance, 0f),
+            Mathf.Clamp(Arm1BezierHandleRatio, 0.15f, 0.75f),
+            Mathf.Max(Arm1WristSingularityMargin, 0f),
+            Mathf.DegToRad(
+                Mathf.Max(Arm1MaxRadialJointTravelDegrees, 0f)),
+            Mathf.Max(PathResidualTolerance, 0.001f),
+            Mathf.DegToRad(
+                Mathf.Max(ValidationJointStepLimitDegrees, 1f)),
+            Mathf.Max(PathValidationSamples, 160));
+    }
+
+    private bool TryBuildArm2StationPath(
+        TransferStationNode station,
+        out TransferStationMotionPath path,
+        out string error)
+    {
+        path = null;
+        if (station == null || !station.Supports(TransferArmId.Arm2))
+        {
+            error = "Arm2 station motion requires an Arm2-capable station.";
+            return false;
+        }
+
+        Vector2 baseGlobal = _arm2.BaseOrigin.GlobalPosition;
+        Vector2 radialDirection = station.GlobalPosition - baseGlobal;
+        if (radialDirection.LengthSquared() <= 0.000001f)
+        {
+            error =
+                $"Arm2 station {station.StationId} overlaps the fixed base.";
+            return false;
+        }
+        radialDirection = radialDirection.Normalized();
+
+        float rotation = Mathf.AngleDifference(
+            _arm2ActionZeroSolution.LocalToolDirection.Angle(),
+            radialDirection.Angle());
+        PlanarJointPose actionZero = new(
+            _arm2ActionZeroSolution.LocalJointPose.Theta1 + rotation,
+            _arm2ActionZeroSolution.LocalJointPose.Theta2,
+            _arm2ActionZeroSolution.LocalJointPose.Theta3);
+        Vector2 homeGlobal = PlanarArmKinematics.Forward(
+            _arm2ActionZeroSolution.Geometry,
+            actionZero,
+            baseGlobal);
+        Vector2 toolDirection = Vector2.FromAngle(actionZero.ToolAngle);
+        if (!TransferActionZeroConstraint.TryValidate(
+                _arm2ActionZeroSolution.Geometry,
+                baseGlobal,
+                homeGlobal,
+                toolDirection,
+                actionZero.Theta2,
+                _arm2ActionZeroSolution.BendSign,
+                _arm2ActionZeroSolution.TargetBendRadians,
+                Mathf.DegToRad(ActionZeroBendToleranceDegrees),
+                _arm2ActionZeroSolution.WristSide,
+                _arm2ActionZeroSolution.WristSingularityMargin,
+                Mathf.Max(PathResidualTolerance, 0.001f),
+                out _,
+                out string actionZeroError))
+        {
+            error =
+                $"Arm2 station {station.StationId} action zero is invalid: " +
+                actionZeroError;
+            return false;
+        }
+
+        if (!TransferStationMotionPlanner.TryBuild(
+                baseGlobal,
+                station.GlobalPosition,
+                homeGlobal,
+                baseGlobal,
+                actionZero,
+                _arm2ActionZeroSolution.BendSign,
+                CreateStationMotionSettings(),
+                out path,
+                out error))
+        {
+            error =
+                $"Arm2 station {station.StationId} shared radial path: " +
+                error;
+            return false;
+        }
+
+        if (!path.IsCentered)
+        {
+            error =
+                $"Arm2 station {station.StationId} must use a centered " +
+                "joint-space radial path.";
+            path = null;
+            return false;
+        }
+
+        if (!TryCreateStationMotionProfile(
+                path,
+                out _,
+                out string timingError))
+        {
+            error =
+                $"Arm2 station {station.StationId} timing is invalid: " +
+                timingError;
+            path = null;
+            return false;
+        }
+
+        if (!ValidateArm2StationMotionSamples(
+                path,
+                station,
+                out error))
+        {
+            path = null;
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool ValidateArm2StationMotionSamples(
+        TransferStationMotionPath path,
+        TransferStationNode station,
+        out string error)
+    {
+        int samples = Mathf.Max(PathValidationSamples, 160);
+        float jointStepLimit = Mathf.DegToRad(
+            Mathf.Max(ValidationJointStepLimitDegrees, 1f));
+        float topologyEpsilon = Mathf.Max(
+            _arm2ActionZeroSolution.WristSingularityMargin,
+            0.001f);
+        bool hasPrevious = false;
+        PlanarJointPose previous = default;
+        int previousSide = 0;
+        int topologyCrossings = 0;
+        bool sawRear = false;
+        bool sawFront = false;
+
+        for (int i = 0; i <= samples; i++)
+        {
+            float t = i / (float)samples;
+            TransferStationMotionSample sample = path.Sample(t);
+            if (!sample.HasJointPose ||
+                !IsFinite(sample.Joints) ||
+                !IsFinite(sample.TcpGlobal))
+            {
+                error =
+                    $"Arm2 station {station.StationId} sample {i}/{samples} " +
+                    "must contain a finite, explicitly planned joint pose.";
+                return false;
+            }
+
+            Vector2 solvedTcp = PlanarArmKinematics.Forward(
+                _arm2ActionZeroSolution.Geometry,
+                sample.Joints,
+                path.BaseGlobal);
+            float residual = solvedTcp.DistanceTo(sample.TcpGlobal);
+            if (residual > Mathf.Max(PathResidualTolerance, 0.001f))
+            {
+                error =
+                    $"Arm2 station {station.StationId} sample {i}/{samples} " +
+                    $"FK residual {residual:F4}px exceeds the configured limit.";
+                return false;
+            }
+
+            if (hasPrevious &&
+                (Mathf.Abs(sample.Joints.Theta1 - previous.Theta1) > jointStepLimit ||
+                 Mathf.Abs(sample.Joints.Theta2 - previous.Theta2) > jointStepLimit ||
+                 Mathf.Abs(sample.Joints.Theta3 - previous.Theta3) > jointStepLimit))
+            {
+                error =
+                    $"Arm2 station {station.StationId} sample {i}/{samples} " +
+                    "contains an unplanned joint discontinuity.";
+                return false;
+            }
+
+            Vector2 toolDirection = Vector2.FromAngle(sample.Joints.ToolAngle);
+            if (!TransferWristTopologyGuard.TryEvaluate(
+                    _arm2ActionZeroSolution.Geometry,
+                    path.BaseGlobal,
+                    sample.TcpGlobal,
+                    toolDirection,
+                    _arm2ActionZeroSolution.WristSingularityMargin,
+                    topologyEpsilon,
+                    out TransferWristTopologyMetrics topology,
+                    out string topologyError))
+            {
+                error =
+                    $"Arm2 station {station.StationId} sample {i}/{samples}: " +
+                    topologyError;
+                return false;
+            }
+
+            int side = topology.SignedWristDistance < -topologyEpsilon
+                ? -1
+                : topology.SignedWristDistance > topologyEpsilon
+                    ? 1
+                    : 0;
+            sawRear |= side < 0;
+            sawFront |= side > 0;
+            if (side != 0 && previousSide != 0 && side != previousSide)
+                topologyCrossings++;
+            if (side != 0)
+                previousSide = side;
+
+            if (!TryValidateArm2PoseEnvelope(
+                    _arm2ActionZeroSolution.Geometry,
+                    path.BaseGlobal,
+                    sample.Joints,
+                    sample.TcpGlobal,
+                    $"station {station.StationId} sample {i}/{samples}",
+                    out error))
+            {
+                return false;
+            }
+
+            previous = sample.Joints;
+            hasPrevious = true;
+        }
+
+        if (!sawRear || !sawFront || topologyCrossings != 1)
+        {
+            error =
+                $"Arm2 station {station.StationId} must explicitly cross the " +
+                $"fully folded pose exactly once; rear={sawRear}, " +
+                $"front={sawFront}, crossings={topologyCrossings}.";
+            return false;
+        }
+
+        if (path.Sample(1f).TcpGlobal.DistanceTo(station.GlobalPosition) >
+            Mathf.Max(PathResidualTolerance, 0.001f))
+        {
+            error =
+                $"Arm2 station {station.StationId} endpoint does not match " +
+                "the station center.";
+            return false;
+        }
+
+        error = string.Empty;
         return true;
     }
 
@@ -3838,10 +3362,14 @@ public partial class TransferMaskDemoController : Node2D
                 _arm1TransferMotion.TargetPath);
         }
         else if (_activeRig?.Id == TransferArmId.Arm2 &&
-                 Arm2UsePlannedFoldThrough &&
-                 _arm2FoldedHomeMotion != null)
+                 _arm2StationMotion != null)
         {
-            transfer = _arm2FoldedHomeMotion.Duration;
+            extendPick = StationPathDuration(
+                _arm2StationMotion.SourcePath);
+            retractPick = extendPick;
+            transfer = _arm2StationMotion.ActionZeroPlan.Duration;
+            extendPlace = StationPathDuration(
+                _arm2StationMotion.TargetPath);
         }
         float total = extendPick + PickDwellDuration + retractPick + transfer + extendPlace;
         if (total <= 0.001f)

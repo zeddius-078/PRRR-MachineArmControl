@@ -132,59 +132,46 @@ public sealed class TransferWristTopologyGuardTests
     }
 
     [Fact]
-    public void ProductionPolarPathRequiresFrontBeforeEveryIkJointWrite()
+    public void ProductionArm2RadialPathUsesExplicitJointSamplesAcrossTheFold()
     {
         string controller = File.ReadAllText(RepoPath(
             "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
         string runtime = MethodBlock(
             controller,
-            "private bool ApplyArm2PolarPose(",
-            "private bool TryValidateArm2WristTopology(");
+            "private bool ApplyArm2StationPathSample(",
+            "private bool ApplyArm1JointPose(");
         string preparation = MethodBlock(
             controller,
-            "private bool ValidateArm2PolarMotionSamples(",
-            "private bool ValidatePathSamples(");
+            "private bool ValidateArm2StationMotionSamples(",
+            "private bool TryBuildArm1CanonicalActionZeroPose(");
 
+        Assert.Contains("sample.HasJointPose", runtime);
+        Assert.DoesNotContain("TrySolvePose(", runtime);
         Assert.True(
             runtime.IndexOf(
-                "TryValidateArm2WristTopology(",
+                "TryValidateArm2PoseEnvelope(",
                 StringComparison.Ordinal) <
-            runtime.IndexOf("ApplyJoints(_arm2", StringComparison.Ordinal));
+            runtime.IndexOf("ApplyJoints(", StringComparison.Ordinal));
+        Assert.Contains("PlanarArmKinematics.Forward(", runtime);
+        Assert.Contains("TransferWristTopologyGuard.TryEvaluate(", preparation);
+        Assert.DoesNotContain("TransferWristTopologyGuard.TryRequireSide(", preparation);
         Assert.True(
             preparation.IndexOf(
-                "TryValidateArm2WristTopology(",
+                "TransferWristTopologyGuard.TryEvaluate(",
                 StringComparison.Ordinal) <
-            preparation.IndexOf("TrySolvePose(", StringComparison.Ordinal));
-        string measurement = MethodBlock(
-            controller,
-            "private bool TryValidateArm2WristTopology(",
-            "private bool IsArm2ActionZeroSample(");
-        Assert.Contains(
-            "TransferWristTopologyGuard.TryEvaluate(",
-            measurement);
-        Assert.Contains(
-            "TransferWristTopologyGuard.TryRequireSide(",
-            measurement);
-        Assert.Contains(
-            "TransferActionZeroWristSide.Front",
-            measurement);
-        Assert.Contains(
-            "only permitted singular crossing",
-            measurement);
-        Assert.Contains("PhysicalBendSign(j3)", runtime);
-        Assert.Contains("source.StationId", preparation);
-        Assert.Contains("target.StationId", preparation);
-        Assert.Contains("sample={i}/{samples}", preparation);
+            preparation.IndexOf("TryValidateArm2PoseEnvelope(", StringComparison.Ordinal));
+        Assert.Contains("sawRear", preparation);
+        Assert.Contains("sawFront", preparation);
+        Assert.Contains("topologyCrossings != 1", preparation);
+        Assert.Contains("fully folded pose exactly once", preparation);
 
-        string plannedRuntime = MethodBlock(
+        string homeTransfer = MethodBlock(
             controller,
-            "private bool ApplyArm2FoldedHomePose(",
-            "private void TickArm2PolarMotion(");
-        Assert.DoesNotContain("TrySolvePose(", plannedRuntime);
-        Assert.DoesNotContain(
-            "TransferWristTopologyGuard.TryRequireSide(",
-            plannedRuntime);
-        Assert.Contains("ApplyJoints(", plannedRuntime);
+            "private void TickArm2ActionZeroTransfer(",
+            "private void TickArm1HomeTransfer(");
+        Assert.DoesNotContain("TrySolvePose(", homeTransfer);
+        Assert.Contains("plan.SampleJoints(Ease(rawT))", homeTransfer);
+        Assert.Contains("ApplyJoints(", homeTransfer);
     }
 
     private static bool TryRequire(

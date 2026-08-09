@@ -48,6 +48,30 @@ internal readonly struct TransferArm1ActionZeroPlan
             FixedJ4);
     }
 
+    public static bool TryCreateFixedBase(
+        Vector2 baseGlobal,
+        PlanarJointPose sourceActionZero,
+        PlanarJointPose targetActionZero,
+        PlanarJointPose canonicalReference,
+        float jointTolerance,
+        float joint2Speed,
+        out TransferArm1ActionZeroPlan plan,
+        out string error)
+    {
+        return TryCreate(
+            baseGlobal,
+            baseGlobal,
+            sourceActionZero,
+            targetActionZero,
+            canonicalReference,
+            jointTolerance,
+            1f,
+            0f,
+            joint2Speed,
+            out plan,
+            out error);
+    }
+
     public static bool TryCreate(
         Vector2 sourceMover,
         Vector2 targetMover,

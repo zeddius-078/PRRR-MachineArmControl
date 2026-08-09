@@ -181,7 +181,7 @@ position = Vector2(1104.7186, 724)
 position = Vector2(1124.7186, 724)
 
 [node name="Arm2ActionZeroTcp" type="Marker2D" parent="Calibration"]
-position = Vector2(1174.6055, 293)
+position = Vector2(1104.7186, 293)
 
 [node name="Arm2AllowedMotionArea" type="Polygon2D" parent="."]
 visible = false

@@ -52,9 +52,17 @@ public partial class TransferMaskHeadlessSmoke : Node
     private float _ebToS03MaximumJ4DeltaDegrees;
     private int _validatedArm1HomeTransfers;
     private bool _ebToS03Observed;
-    private bool _arm2FoldPauseStarted;
-    private bool _arm2FoldPauseCompleted;
+    private bool _arm2HomePauseStarted;
+    private bool _arm2HomePauseCompleted;
     private PlanarJointPose _pausedArm2Joints;
+    private bool _arm2HomeTransferTracking;
+    private PlanarJointPose _arm2HomeTransferStart;
+    private float _arm2HomeTransferMaximumJ3DeltaDegrees;
+    private float _arm2HomeTransferMaximumJ4DeltaDegrees;
+    private float _arm2MaximumObservedHomeTransferJ3DeltaDegrees;
+    private float _arm2MaximumObservedHomeTransferJ4DeltaDegrees;
+    private int _validatedArm2HomeTransfers;
+    private bool _s07ToS06Observed;
 
     public override void _Ready()
     {
@@ -112,6 +120,13 @@ public partial class TransferMaskHeadlessSmoke : Node
                 out string homeTransferError))
         {
             Fail(homeTransferError);
+            return;
+        }
+
+        if (!ValidateArm2J2OnlyHomeTransfer(
+                out string arm2HomeTransferError))
+        {
+            Fail(arm2HomeTransferError);
             return;
         }
 
@@ -228,11 +243,11 @@ public partial class TransferMaskHeadlessSmoke : Node
         if (_snapshot.ActiveArm == TransferArmId.Arm2 &&
             _snapshot.ExecutionPhase ==
             TransferExecutionPhase.HomeTransfer &&
-            !_arm2FoldPauseCompleted)
+            !_arm2HomePauseCompleted)
         {
-            if (!_arm2FoldPauseStarted)
+            if (!_arm2HomePauseStarted)
             {
-                _arm2FoldPauseStarted = true;
+                _arm2HomePauseStarted = true;
                 _pauseFrames = 0;
                 _pausedArm2Joints = CurrentArm2Joints();
                 _controller.Pause();
@@ -250,13 +265,12 @@ public partial class TransferMaskHeadlessSmoke : Node
                         _pausedArm2Joints))
                 {
                     Fail(
-                        "Pause advanced the explicit Arm2 FoldThrough " +
-                        "raw joint pose.");
+                        "Pause advanced the Arm2 J2-only HomeTransfer pose.");
                     return;
                 }
 
                 _controller.Resume();
-                _arm2FoldPauseCompleted = true;
+                _arm2HomePauseCompleted = true;
                 return;
             }
         }
@@ -375,11 +389,13 @@ public partial class TransferMaskHeadlessSmoke : Node
 
         if (!_ebToS03Observed ||
             _validatedArm1HomeTransfers < 1 ||
-            !_arm2FoldPauseCompleted)
+            !_s07ToS06Observed ||
+            _validatedArm2HomeTransfers < 1 ||
+            !_arm2HomePauseCompleted)
         {
             Fail(
                 "The HomeTransfer checks did not observe Arm1 EB->S03 " +
-                "and a paused/resumed Arm2 FoldThrough.");
+                "and Arm2 S07->S06 J2-only transfers, including Pause/Resume.");
             return;
         }
 
@@ -395,9 +411,11 @@ public partial class TransferMaskHeadlessSmoke : Node
             $"maxHomeTransferDeltaJ4={_maximumObservedHomeTransferJ4DeltaDegrees:F4}deg, " +
             $"ebToS03DeltaJ3={_ebToS03MaximumJ3DeltaDegrees:F4}deg, " +
             $"ebToS03DeltaJ4={_ebToS03MaximumJ4DeltaDegrees:F4}deg, " +
+            $"arm2HomeDeltaJ3={_arm2MaximumObservedHomeTransferJ3DeltaDegrees:F4}deg, " +
+            $"arm2HomeDeltaJ4={_arm2MaximumObservedHomeTransferJ4DeltaDegrees:F4}deg, " +
             $"arm1ActionZeroJ3={_arm1ActionZeroBendDegrees:F2}deg, " +
             $"arm2ActionZeroJ3={_arm2ActionZeroBendDegrees:F2}deg, " +
-            $"arm2FoldPause={_arm2FoldPauseCompleted}, " +
+            $"arm2HomePause={_arm2HomePauseCompleted}, " +
             $"maxJointStep={_maximumJointStepDegrees:F2}deg, " +
             $"maxBaseStep={_maximumBaseStep:F2}px.");
         GetTree().Quit(0);
@@ -604,6 +622,74 @@ public partial class TransferMaskHeadlessSmoke : Node
             _ebToS03MaximumJ4DeltaDegrees = Mathf.Max(
                 _ebToS03MaximumJ4DeltaDegrees,
                 _maximumHomeTransferJ4DeltaDegrees);
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private bool ValidateArm2J2OnlyHomeTransfer(out string error)
+    {
+        bool isArm2HomeTransfer =
+            _snapshot.ActiveArm == TransferArmId.Arm2 &&
+            _snapshot.ExecutionPhase == TransferExecutionPhase.HomeTransfer &&
+            !_snapshot.IsPaused;
+        if (!isArm2HomeTransfer)
+        {
+            if (_arm2HomeTransferTracking)
+            {
+                _arm2HomeTransferTracking = false;
+                _validatedArm2HomeTransfers++;
+                if (_arm2HomeTransferMaximumJ3DeltaDegrees > 0.1f ||
+                    _arm2HomeTransferMaximumJ4DeltaDegrees > 0.1f)
+                {
+                    error =
+                        "Arm2 J2-only HomeTransfer changed its folded joints: " +
+                        $"maxDeltaJ3={_arm2HomeTransferMaximumJ3DeltaDegrees:F4}deg, " +
+                        $"maxDeltaJ4={_arm2HomeTransferMaximumJ4DeltaDegrees:F4}deg.";
+                    return false;
+                }
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        PlanarJointPose current = CurrentArm2Joints();
+        if (!_arm2HomeTransferTracking)
+        {
+            _arm2HomeTransferTracking = true;
+            _arm2HomeTransferStart = current;
+            _arm2HomeTransferMaximumJ3DeltaDegrees = 0f;
+            _arm2HomeTransferMaximumJ4DeltaDegrees = 0f;
+        }
+
+        _arm2HomeTransferMaximumJ3DeltaDegrees = Mathf.Max(
+            _arm2HomeTransferMaximumJ3DeltaDegrees,
+            Mathf.RadToDeg(Mathf.Abs(Mathf.AngleDifference(
+                _arm2HomeTransferStart.Theta2,
+                current.Theta2))));
+        _arm2HomeTransferMaximumJ4DeltaDegrees = Mathf.Max(
+            _arm2HomeTransferMaximumJ4DeltaDegrees,
+            Mathf.RadToDeg(Mathf.Abs(Mathf.AngleDifference(
+                _arm2HomeTransferStart.Theta3,
+                current.Theta3))));
+        _arm2MaximumObservedHomeTransferJ3DeltaDegrees = Mathf.Max(
+            _arm2MaximumObservedHomeTransferJ3DeltaDegrees,
+            _arm2HomeTransferMaximumJ3DeltaDegrees);
+        _arm2MaximumObservedHomeTransferJ4DeltaDegrees = Mathf.Max(
+            _arm2MaximumObservedHomeTransferJ4DeltaDegrees,
+            _arm2HomeTransferMaximumJ4DeltaDegrees);
+
+        int sourceIndex = _snapshot.CurrentSourceStepIndex;
+        if (sourceIndex >= 0 &&
+            sourceIndex + 1 < _snapshot.Route.Steps.Count &&
+            _snapshot.Route.Steps[sourceIndex].Station ==
+            TransferStationId.S07 &&
+            _snapshot.Route.Steps[sourceIndex + 1].Station ==
+            TransferStationId.S06)
+        {
+            _s07ToS06Observed = true;
         }
 
         error = string.Empty;

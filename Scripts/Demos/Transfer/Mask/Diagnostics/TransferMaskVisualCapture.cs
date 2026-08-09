@@ -12,12 +12,10 @@ public partial class TransferMaskVisualCapture : Node
         InitialActionZero,
         WaitingForArm2Radial,
         Arm2RadialPaused,
-        WaitingForFoldThroughSingular,
-        FoldThroughSingularPaused,
-        WaitingForFoldThroughRear,
-        FoldThroughRearPaused,
-        WaitingForTargetFront,
-        TargetFrontPaused,
+        WaitingForS07ToS06Home,
+        S07ToS06HomePaused,
+        WaitingForS06Radial,
+        S06RadialPaused,
         Complete
     }
 
@@ -125,89 +123,70 @@ public partial class TransferMaskVisualCapture : Node
                 }
 
                 Demo.Resume();
-                _stage = CaptureStage.WaitingForFoldThroughSingular;
+                _arm2RadialSeconds = 0d;
+                _stage = CaptureStage.WaitingForS07ToS06Home;
                 break;
 
-            case CaptureStage.WaitingForFoldThroughSingular:
-                if (_snapshot?.ActiveArm != TransferArmId.Arm2 ||
-                    _snapshot.ExecutionPhase !=
-                    TransferExecutionPhase.HomeTransfer ||
-                    _snapshot.Arm2WristSide.Region !=
-                    TransferWristTopologyRegion.Singular)
+            case CaptureStage.WaitingForS07ToS06Home:
+                if (!IsActiveLeg(
+                        TransferStationId.S07,
+                        TransferStationId.S06,
+                        TransferExecutionPhase.HomeTransfer))
                 {
+                    _arm2RadialSeconds = 0d;
                     return;
                 }
 
+                _arm2RadialSeconds += delta;
+                if (_arm2RadialSeconds < 0.15d)
+                    return;
+
                 Demo.Pause();
                 _warmupFrames = 0;
-                _stage = CaptureStage.FoldThroughSingularPaused;
+                _stage = CaptureStage.S07ToS06HomePaused;
                 break;
 
-            case CaptureStage.FoldThroughSingularPaused:
+            case CaptureStage.S07ToS06HomePaused:
                 _warmupFrames++;
                 if (_warmupFrames < 3)
                     return;
 
-                if (!Capture(
-                        "transfer_mask_arm2_foldthrough_singular.png"))
+                if (!Capture("transfer_mask_arm2_s07_to_s06_home.png"))
                 {
                     GetTree().Quit(3);
                     return;
                 }
 
                 Demo.Resume();
-                _stage = CaptureStage.WaitingForFoldThroughRear;
+                _arm2RadialSeconds = 0d;
+                _stage = CaptureStage.WaitingForS06Radial;
                 break;
 
-            case CaptureStage.WaitingForFoldThroughRear:
-                if (_snapshot?.ActiveArm != TransferArmId.Arm2 ||
-                    _snapshot.ExecutionPhase !=
-                    TransferExecutionPhase.HomeTransfer ||
-                    Mathf.RadToDeg(Demo.Arm2Joint3.Rotation) > -189.8f)
+            case CaptureStage.WaitingForS06Radial:
+                if (!IsActiveLeg(
+                        TransferStationId.S07,
+                        TransferStationId.S06,
+                        TransferExecutionPhase.ExtendToPlace))
                 {
+                    _arm2RadialSeconds = 0d;
                     return;
                 }
 
+                _arm2RadialSeconds += delta;
+                if (_arm2RadialSeconds < 0.08d)
+                    return;
+
                 Demo.Pause();
                 _warmupFrames = 0;
-                _stage = CaptureStage.FoldThroughRearPaused;
+                _stage = CaptureStage.S06RadialPaused;
                 break;
 
-            case CaptureStage.FoldThroughRearPaused:
+            case CaptureStage.S06RadialPaused:
                 _warmupFrames++;
                 if (_warmupFrames < 3)
                     return;
 
-                if (!Capture("transfer_mask_arm2_foldthrough_rear.png"))
-                {
-                    GetTree().Quit(3);
-                    return;
-                }
-
-                Demo.Resume();
-                _stage = CaptureStage.WaitingForTargetFront;
-                break;
-
-            case CaptureStage.WaitingForTargetFront:
-                if (_snapshot?.ActiveArm != TransferArmId.Arm2 ||
-                    _snapshot.ExecutionPhase !=
-                    TransferExecutionPhase.ExtendToPlace)
-                {
-                    return;
-                }
-
-                Demo.Pause();
-                _warmupFrames = 0;
-                _stage = CaptureStage.TargetFrontPaused;
-                break;
-
-            case CaptureStage.TargetFrontPaused:
-                _warmupFrames++;
-                if (_warmupFrames < 3)
-                    return;
-
-                if (!Capture(
-                        "transfer_mask_arm2_foldthrough_front_restored.png"))
+                if (!Capture("transfer_mask_arm2_s06_radial.png"))
                 {
                     GetTree().Quit(3);
                     return;
@@ -215,12 +194,31 @@ public partial class TransferMaskVisualCapture : Node
 
                 GD.Print(
                     "[TransferMaskVisualCapture] PASS: captured Arm1/Arm2 " +
-                    "Action Zero, guarded radial motion, and the explicit " +
-                    "Front-to-Rear-to-Front FoldThrough keyframes.");
+                    "shared Action Zero, explicit joint-space radial motion, " +
+                    "and S07-to-S06 J2-only HomeTransfer keyframes.");
                 _stage = CaptureStage.Complete;
                 GetTree().Quit();
                 break;
         }
+    }
+
+    private bool IsActiveLeg(
+        TransferStationId source,
+        TransferStationId target,
+        TransferExecutionPhase phase)
+    {
+        if (_snapshot?.Route?.Steps == null ||
+            _snapshot.ActiveArm != TransferArmId.Arm2 ||
+            _snapshot.ExecutionPhase != phase)
+        {
+            return false;
+        }
+
+        int index = _snapshot.CurrentSourceStepIndex;
+        return index >= 0 &&
+               index + 1 < _snapshot.Route.Steps.Count &&
+               _snapshot.Route.Steps[index].Station == source &&
+               _snapshot.Route.Steps[index + 1].Station == target;
     }
 
     private void OnProgressChanged(TransferProgressSnapshot snapshot)

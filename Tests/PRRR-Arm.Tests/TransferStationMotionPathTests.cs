@@ -142,6 +142,123 @@ public sealed class TransferStationMotionPathTests
     }
 
     [Fact]
+    public void Arm2SharedRearActionZeroCrossesTheFoldOnceAtEveryRouteStation()
+    {
+        var profile = new TransferActionZeroProfileValue(
+            101f,
+            101f,
+            new Vector2(157f, 0f),
+            0.5f,
+            -1,
+            150f,
+            TransferActionZeroWristSide.Rear,
+            Vector2.Right,
+            0.5f);
+        Assert.True(TransferActionZeroResolver.TryResolve(
+            profile,
+            TransferActionZeroCompatibilityOverride.None,
+            out TransferActionZeroSolution actionZero,
+            out string profileError), profileError);
+
+        Vector2 baseGlobal = new(1000f, 293f);
+        Vector2[] stations =
+        {
+            new(1000f, 532f),
+            new(1190f, 182f),
+            new(1000f, 71f),
+            new(808f, 181f)
+        };
+        foreach (Vector2 station in stations)
+        {
+            Vector2 direction = (station - baseGlobal).Normalized();
+            float rotation = Mathf.AngleDifference(
+                actionZero.LocalToolDirection.Angle(),
+                direction.Angle());
+            PlanarJointPose homeJoints = new(
+                actionZero.LocalJointPose.Theta1 + rotation,
+                actionZero.LocalJointPose.Theta2,
+                actionZero.LocalJointPose.Theta3);
+            Vector2 home = PlanarArmKinematics.Forward(
+                actionZero.Geometry,
+                homeJoints,
+                baseGlobal);
+
+            Assert.True(TransferStationMotionPlanner.TryBuild(
+                baseGlobal,
+                station,
+                home,
+                baseGlobal,
+                homeJoints,
+                actionZero.BendSign,
+                Settings(wristSingularityMargin: 20f),
+                out TransferStationMotionPath path,
+                out string pathError), pathError);
+            Assert.True(path.IsCentered);
+
+            int previousSide = -1;
+            int crossings = 0;
+            for (int i = 0; i <= 400; i++)
+            {
+                TransferStationMotionSample sample = path.Sample(i / 400f);
+                Assert.True(sample.HasJointPose);
+                Vector2 wrist = PlanarArmKinematics.WristPosition(
+                    actionZero.Geometry,
+                    sample.Joints,
+                    baseGlobal);
+                float signed = (wrist - baseGlobal).Dot(direction);
+                int side = signed < -0.5f ? -1 : signed > 0.5f ? 1 : 0;
+                if (side != 0 && previousSide != 0 && side != previousSide)
+                    crossings++;
+                if (side != 0)
+                    previousSide = side;
+            }
+
+            Assert.Equal(1, crossings);
+            Assert.InRange(
+                path.Sample(1f).TcpGlobal.DistanceTo(station),
+                0f,
+                2f);
+            Assert.True(ArcLengthMotionProfile.TryCreate(
+                path.TotalLength,
+                110f,
+                0.08f,
+                out ArcLengthMotionProfile timing,
+                out string timingError), timingError);
+            Assert.True(timing.Duration > 0.08f);
+        }
+    }
+
+    [Fact]
+    public void Arm2FixedBaseHomeTransferChangesOnlyJoint2()
+    {
+        PlanarJointPose canonical = new(
+            Mathf.DegToRad(-105f),
+            Mathf.DegToRad(-150f),
+            Mathf.DegToRad(-105f));
+        PlanarJointPose target = new(
+            canonical.Theta1 + Mathf.DegToRad(60f),
+            canonical.Theta2,
+            canonical.Theta3);
+
+        Assert.True(TransferArm1ActionZeroPlan.TryCreateFixedBase(
+            new Vector2(1000f, 293f),
+            canonical,
+            target,
+            canonical,
+            Mathf.DegToRad(0.1f),
+            Mathf.DegToRad(90f),
+            out TransferArm1ActionZeroPlan plan,
+            out string error), error);
+        Assert.False(plan.HasBaseTranslation);
+        for (int i = 0; i <= 100; i++)
+        {
+            PlanarJointPose sample = plan.SampleJoints(i / 100f);
+            Assert.Equal(canonical.Theta2, sample.Theta2, 6);
+            Assert.Equal(canonical.Theta3, sample.Theta3, 6);
+        }
+    }
+
+    [Fact]
     public void EAPathMaintainsFrameContinuityAtConfiguredTcpSpeed()
     {
         Vector2 baseGlobal = new(983f, 724f);
@@ -265,7 +382,7 @@ public sealed class TransferStationMotionPathTests
             "private bool ValidateRouteLeg",
             StringComparison.Ordinal);
         int methodEnd = controller.IndexOf(
-            "private bool ValidatePathSamples",
+            "private bool TryValidateArm2PoseEnvelope",
             methodStart,
             StringComparison.Ordinal);
         string method = controller[methodStart..methodEnd];

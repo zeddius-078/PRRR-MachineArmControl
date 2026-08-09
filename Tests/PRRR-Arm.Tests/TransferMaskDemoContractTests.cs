@@ -316,7 +316,7 @@ public sealed class TransferMaskDemoContractTests
     }
 
     [Fact]
-    public void ScenePreservesArm1RetractionAndUsesControllerCompatibilityDefaults()
+    public void SceneUsesOneSharedRearActionZeroProfileForBothArms()
     {
         string scene = File.ReadAllText(RepoPath(
             "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
@@ -335,17 +335,17 @@ public sealed class TransferMaskDemoContractTests
         Assert.DoesNotContain(
             "Arm2UseCompatibilityWristSideOverride",
             root);
-        Assert.Contains(
-            "Arm2UseCompatibilityTargetBendOverride { get; set; } = true",
+        Assert.DoesNotContain(
+            "Arm2UseCompatibilityTargetBendOverride",
             controller);
-        Assert.Contains(
-            "Arm2CompatibilityTargetBendDegrees { get; set; } = 170f",
+        Assert.DoesNotContain(
+            "Arm2CompatibilityTargetBendDegrees",
             controller);
-        Assert.Contains(
-            "Arm2UseCompatibilityWristSideOverride { get; set; } = true",
+        Assert.DoesNotContain(
+            "Arm2UseCompatibilityWristSideOverride",
             controller);
-        Assert.Contains(
-            "TransferActionZeroWristSide.Front",
+        Assert.DoesNotContain(
+            "Arm2CompatibilityWristSide",
             controller);
         Assert.Contains(
             "ActionZeroBendToleranceDegrees { get; set; } = 0.1f",
@@ -387,19 +387,19 @@ public sealed class TransferMaskDemoContractTests
             toolOffset);
 
         Assert.InRange(arm1Bend, 149.99d, 150.01d);
-        Assert.InRange(arm2Bend, 169.99d, 170.01d);
+        Assert.InRange(arm2Bend, 149.99d, 150.01d);
         Assert.True(
             arm1Base.DistanceTo(arm1ActionZero) - toolOffset < 0d,
             "Arm1 action-zero wrist must remain behind its tool direction.");
         Assert.True(
-            arm2Base.DistanceTo(arm2ActionZero) - toolOffset > 0d,
-            "Arm2 action-zero wrist must remain ahead of the chamber base.");
-        AssertClose(arm1ActionZero, new Vector2Value(1087.7186d, 724d));
-        AssertClose(arm1Direction, new Vector2Value(1107.7186d, 724d));
-        AssertClose(arm2ActionZero, new Vector2Value(1174.6055d, 293d));
+            arm2Base.DistanceTo(arm2ActionZero) - toolOffset < 0d,
+            "Arm2 action-zero wrist must use the same Rear topology as Arm1.");
+        AssertClose(arm1ActionZero, new Vector2Value(1104.7186d, 724d));
+        AssertClose(arm1Direction, new Vector2Value(1124.7186d, 724d));
+        AssertClose(arm2ActionZero, new Vector2Value(1104.7186d, 293d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/EA")),
-            new Vector2Value(99.9773d, 30.9930d));
+            new Vector2Value(116.3106d, 33.2316d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/EB")),
             new Vector2Value(202.5135d, -42.4946d));
@@ -411,7 +411,7 @@ public sealed class TransferMaskDemoContractTests
             new Vector2Value(0d, -62.2814d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/S03")),
-            new Vector2Value(-7.3036d, 87.6432d));
+            new Vector2Value(0d, 87.2814d));
         Assert.Contains("[Export] public Marker2D Arm2ActionZeroTcp", controller);
         Assert.Contains("_arm2ActionZeroSolution.BendSign", controller);
         Assert.DoesNotContain(
@@ -420,6 +420,74 @@ public sealed class TransferMaskDemoContractTests
         Assert.DoesNotContain(
             "Arm2SafeRotationRadius { get; set; } = 200f",
             controller);
+    }
+
+    [Fact]
+    public void SceneUsesOneVerticalCenterlineAndUntransformedPathEdges()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+
+        Vector2Value arm1 = NodePosition(NodeBlock(scene, "Arm1", "Equipment"));
+        Vector2Value arm2 = NodePosition(NodeBlock(scene, "Arm2", "Equipment"));
+        Vector2Value dockA = NodePosition(
+            AnyNodeBlock(scene, "DockA", "Calibration/Arm1BaseAxis"));
+        Vector2Value f01 = NodePosition(NodeBlock(scene, "F01", "Stations"));
+        Vector2Value s03 = NodePosition(NodeBlock(scene, "S03", "Stations"));
+        Vector2Value s07 = NodePosition(NodeBlock(scene, "S07", "Stations"));
+
+        foreach (Vector2Value point in new[] { arm1, arm2, dockA, f01, s03, s07 })
+            Assert.InRange(point.X, 999.9d, 1000.1d);
+
+        foreach (string edge in new[]
+                 {
+                     "F01_EA", "EA_EB", "EB_S03", "S03_F01",
+                     "S03_S08", "S08_S07", "S07_S06", "S06_S03"
+                 })
+        {
+            Assert.DoesNotContain(
+                "position =",
+                AnyNodeBlock(scene, edge, "TransferPaths"));
+        }
+
+        Assert.Contains(
+            "CenterlineAlignmentTolerance { get; set; } = 0.1f",
+            controller);
+        Assert.Contains("ValidateCenterlineAlignment", controller);
+        Assert.Contains("Vector2(1000, 892)", scene);
+        Assert.Contains("Vector2(1000, 532)", scene);
+        Assert.Contains("Vector2(1000, 71)", scene);
+    }
+
+    [Fact]
+    public void ProductionArm2UsesSharedStationPlannerAndJ2OnlyHomeTransfer()
+    {
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+        int start = controller.IndexOf(
+            "private void TickTransferPhase()",
+            StringComparison.Ordinal);
+        int end = controller.IndexOf(
+            "private bool TryPrepareArm1TransferMotion",
+            start,
+            StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        string activePhaseFlow = controller[start..end];
+
+        Assert.Contains("TickArm2StationMotion(", activePhaseFlow);
+        Assert.Contains("TickArm2ActionZeroTransfer();", activePhaseFlow);
+        Assert.Contains("ApplyArm2StationPathSample(", activePhaseFlow);
+        Assert.DoesNotContain("TickArm2PolarMotion(", activePhaseFlow);
+        Assert.DoesNotContain("TickArm2FoldedHomeTransfer(", activePhaseFlow);
+        Assert.Contains(
+            "StationEndEffectorSpeedPxPerSecond { get; set; } = 110f",
+            controller);
+        Assert.Contains(
+            "StationMotionRampDuration { get; set; } = 0.08f",
+            controller);
+        Assert.Contains("TransferArm1ActionZeroPlan.TryCreateFixedBase(", controller);
     }
 
     [Fact]
