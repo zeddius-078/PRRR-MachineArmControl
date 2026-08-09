@@ -31,49 +31,49 @@ font_color = Color(0.105882, 0.117647, 0.137255, 1)
 
 [sub_resource type="Curve2D" id="Curve_F01_EA"]
 _data = {
-"points": PackedVector2Array(1.2666626, 82.8, -1.2666626, -82.8, 983, 918, 80, 30, 0, 0, 783, 688)
+"points": PackedVector2Array(1.2666626, 82.8, -1.2666626, -82.8, 1000, 892, 80, 30, 0, 0, 783, 662)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_EA_EB"]
 _data = {
-"points": PackedVector2Array(-100, 0, 100, 0, 783, 688, 100, 0, -100, 0, 783, 814)
+"points": PackedVector2Array(-100, 0, 100, 0, 783, 662, 100, 0, -100, 0, 783, 788)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_EB_S03"]
 _data = {
-"points": PackedVector2Array(-180, 50, 180, -50, 782, 788, 180, 80, -180, -80, 999, 532)
+"points": PackedVector2Array(-180, 50, 180, -50, 783, 788, 180, 80, -180, -80, 1000, 532)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_S03_F01"]
 _data = {
-"points": PackedVector2Array(0, 0, 240, 20, 999, 532, 240, -20, 0, 0, 983, 892)
+"points": PackedVector2Array(0, 0, 240, 20, 1000, 532, 240, -20, 0, 0, 1000, 892)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_S03_S08"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, -130, 999, 532, -100, 58, 0, 0, 1190, 182)
+"points": PackedVector2Array(0, 0, 0, -130, 1000, 532, -100, 58, 0, 0, 1190, 182)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_S08_S07"]
 _data = {
-"points": PackedVector2Array(0, 0, -90, 52, 1190, 182, 0, 100, 0, 0, 999, 71)
+"points": PackedVector2Array(0, 0, -90, 52, 1190, 182, 0, 100, 0, 0, 1000, 71)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_S07_S06"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 100, 999, 71, 90, 52, 0, 0, 808, 181)
+"points": PackedVector2Array(0, 0, 0, 100, 1000, 71, 90, 52, 0, 0, 808, 181)
 }
 point_count = 2
 
 [sub_resource type="Curve2D" id="Curve_S06_S03"]
 _data = {
-"points": PackedVector2Array(0, 0, 90, 52, 808, 181, 0, -120, 0, 0, 999, 532)
+"points": PackedVector2Array(0, 0, 90, 52, 808, 181, 0, -120, 0, 0, 1000, 532)
 }
 point_count = 2
 
@@ -151,7 +151,7 @@ texture = ExtResource("15_gate_lower")
 [node name="Arm1BaseAxis" type="Node2D" parent="Calibration"]
 
 [node name="DockA" type="Marker2D" parent="Calibration/Arm1BaseAxis"]
-position = Vector2(983, 724)
+position = Vector2(1000, 724)
 
 [node name="DockB" type="Marker2D" parent="Calibration/Arm1BaseAxis"]
 position = Vector2(1088, 724)
@@ -159,10 +159,10 @@ position = Vector2(1088, 724)
 [node name="Arm1ParkPoseA" type="Node2D" parent="Calibration"]
 
 [node name="Tcp" type="Marker2D" parent="Calibration/Arm1ParkPoseA"]
-position = Vector2(1241, 724)
+position = Vector2(1258, 724)
 
 [node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ParkPoseA"]
-position = Vector2(1261, 724)
+position = Vector2(1278, 724)
 
 [node name="Arm1ParkPoseB" type="Node2D" parent="Calibration"]
 
@@ -175,10 +175,10 @@ position = Vector2(1366, 724)
 [node name="Arm1ActionZeroReference" type="Node2D" parent="Calibration"]
 
 [node name="Tcp" type="Marker2D" parent="Calibration/Arm1ActionZeroReference"]
-position = Vector2(1087.7186, 724)
+position = Vector2(1104.7186, 724)
 
 [node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ActionZeroReference"]
-position = Vector2(1107.7186, 724)
+position = Vector2(1124.7186, 724)
 
 [node name="Arm2ActionZeroTcp" type="Marker2D" parent="Calibration"]
 position = Vector2(1174.6055, 293)
@@ -323,7 +323,7 @@ offset = Vector2(56.7, 0)
 [node name="Stations" type="Node2D" parent="."]
 
 [node name="F01" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
-position = Vector2(983, 892)
+position = Vector2(1000, 892)
 script = ExtResource("2_station")
 AccessibleArms = 1
 Visual = NodePath("Visual")
@@ -418,7 +418,7 @@ vertical_alignment = 1
 metadata/_edit_use_anchors_ = true
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/EA"]
-position = Vector2(99.9773, 30.993)
+position = Vector2(116.3106, 33.2316)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/EA"]
 position = Vector2(12, 0)
@@ -458,7 +458,7 @@ position = Vector2(202.5135, -42.4946)
 position = Vector2(60, 0)
 
 [node name="S03" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel", "Arm1BaseAnchor", "Arm1HomeTcp", "Arm1InlineStart")]
-position = Vector2(999, 532)
+position = Vector2(1000, 532)
 script = ExtResource("2_station")
 StationId = 4
 AccessibleArms = 3
@@ -485,10 +485,10 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/S03"]
-position = Vector2(-7.3036, 87.6432)
+position = Vector2(0, 87.2814)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/S03"]
-position = Vector2(-5, 60)
+position = Vector2(0, 60)
 
 [node name="S04" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
 position = Vector2(807, 403)
@@ -567,7 +567,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="S07" type="Node2D" parent="Stations" node_paths=PackedStringArray("Visual", "PlacementOrientation", "NameLabel")]
-position = Vector2(999, 71)
+position = Vector2(1000, 71)
 script = ExtResource("2_station")
 StationId = 8
 AccessibleArms = 2
@@ -645,14 +645,12 @@ vertical_alignment = 1
 [node name="TransferPaths" type="Node2D" parent="."]
 
 [node name="F01_EA" type="Path2D" parent="TransferPaths"]
-position = Vector2(0, -26)
 curve = SubResource("Curve_F01_EA")
 script = ExtResource("3_edge")
 ToStation = 2
 ExecutingArm = 1
 
 [node name="EA_EB" type="Path2D" parent="TransferPaths"]
-position = Vector2(0, -26)
 curve = SubResource("Curve_EA_EB")
 script = ExtResource("3_edge")
 FromStation = 2
@@ -661,7 +659,6 @@ ExecutingArm = 1
 Bidirectional = true
 
 [node name="EB_S03" type="Path2D" parent="TransferPaths"]
-position = Vector2(1, 0)
 curve = SubResource("Curve_EB_S03")
 script = ExtResource("3_edge")
 FromStation = 3
@@ -704,7 +701,7 @@ ExecutingArm = 2
 
 [node name="Wafer" type="Sprite2D" parent="."]
 z_index = 30
-position = Vector2(983, 892)
+position = Vector2(1000, 892)
 texture = ExtResource("17_mask")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
