@@ -1,0 +1,39 @@
+\chapter{源码边界、研究问题与证据方法}
+\label{chap:source-audit}
+
+\section{研究对象与结论边界}
+
+\sourcefact 本文只解释 \code{PRRR_Arm/RThetaTransferDemo} 目录中的当前场景、三个 C\# 文件和说明文件。主场景含 41 个节点、9 个外部资源，其中只有根节点挂接 \code{RThetaTransferController.cs}；headless 场景实例化主场景并挂接独立契约测试。论文不修改这些运行文件，也不把其他 Demo 的通用 IK、Bezier 路径或工位调度写成当前能力。
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/source_boundary}
+  \caption{RThetaTransferDemo 的场景、控制、数学与验证边界}
+  \label{fig:source-boundary}
+\end{figure}
+
+工程证据按“场景序列化值 $\rightarrow$ 可执行 C\# $\rightarrow$ headless 日志 $\rightarrow$ 数学推导”排序。通用机器人学教材用于支撑串联机构、正逆运动学与奇异性概念\cite{siciliano2009robotics,lynch2017modern}；项目特有的 $R+\theta$ 耦合、工位口旋转和状态机仍以源码为准\cite{rtheta_controller_2026,rtheta_kinematics_2026,rtheta_scene_2026}。
+
+\section{需要证明的核心问题}
+
+该 Demo 看似驱动 Joint2、Joint3、Joint4 三个转动节点，控制状态却只有半径 $R$ 和方位角 $\theta$。因此需要回答五个问题：
+
+\begin{enumerate}[label=\arabic*)]
+  \item 为什么三个关节角可以由两个连续变量唯一派生；
+  \item 等长双连杆与共线工具偏移为何是闭式解成立的必要条件；
+  \item 负的腕点有符号半径是否仍能得到正确的承片点位置；
+  \item 圆弧旋转与径向直线的空间拐角如何在动画中避免速度跳变；
+  \item 数学公式如何转换为可实现、可测试且可维护的 C\# 流程。
+\end{enumerate}
+
+\section{事实、约定和建议的分离}
+
+\sourcefact 默认参数为 $L=168$、ToolRootOffset $=193$、PickupLocalOffset.X $=69$，故 Joint4 到承片点的共线距离为 $T=262$。初始工作半径为 $500$，安全半径为 $180$，径向速度上限为 $500$ Canvas 单位每秒，角速度上限为 $90$ 度每秒，速度爬升比例为 $0.12$，停留时间为 $0.35$ 秒。
+
+\modelingassumption 正文用 MU 表示 Godot 场景逻辑长度，并在经典笛卡尔坐标中推导；映射到 Godot 屏幕坐标时反转 $y$ 轴和角度符号。MU 不等于毫米，也不必恒等于设备物理像素。
+
+\validationboundary 当前代码没有碰撞体、障碍物、驱动器模型、负载模型或真机接口。headless 通过只证明给定软件输入下的位置、相位和物料状态契约成立。
+
+\section{论文组织与伪代码责任}
+
+第~\ref{chap:configuration}章冻结构型和坐标；第~\ref{chap:closed-form}章完成闭式推导；第~\ref{chap:workspace}章讨论可达域、奇异性和分支；第~\ref{chap:path}章建立几何路径；第~\ref{chap:time-state}章分析时间律和状态机；第~\ref{chap:pseudocode}章把公式组织为四段伪代码；后续章节再映射 C\#、给出验证证据与改进边界。该顺序确保代码不会先于其依赖的物理量和数学定义出现。

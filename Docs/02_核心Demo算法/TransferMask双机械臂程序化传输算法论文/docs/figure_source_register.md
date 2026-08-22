@@ -15,12 +15,12 @@
 | 1:-2:1 径向运动 | `figures/tikz/joint_space_radial.tex` | TikZ |
 | Arm1 局部路径 | `figures/tikz/arm1_local_path.tex` | TikZ |
 | Arm1 Action Zero 切换 | `figures/tikz/arm1_action_zero_switch.tex` | TikZ |
-| Arm2 极坐标分段 | `figures/tikz/arm2_polar_segments.tex` | TikZ |
-| Arm2 FoldThrough | `figures/tikz/arm2_foldthrough.tex` | TikZ |
+| Arm2 工位局部跨侧路径 | `figures/tikz/arm2_polar_segments.tex` | TikZ；文件名为历史兼容名，图义已按当前算法更新 |
+| Arm2 完整路由腿 | `figures/tikz/arm2_foldthrough.tex` | TikZ；文件名为历史兼容名，图义已按当前算法更新 |
 | 半余弦弧长轮廓 | `figures/tikz/arc_length_profile.tex` | TikZ |
 | 八阶段状态机 | `figures/tikz/state_machine.tex` | TikZ |
 | C# 类关系 | `figures/tikz/class_diagram.tex` | TikZ |
 | 验证分层 | `figures/tikz/verification_pyramid.tex` | TikZ |
 | 设备总览 | `../../../PRRR_Arm/TransferMaskDemo/00_Full_Preview.png` | 既有项目视觉基线，只读引用 |
 
-本轮未使用 Image Generation、Python 绘图或 Graphviz。六张 Godot 运行关键帧属于验证证据，保存在忽略目录 `.godot/latex-validation/transfermask-capture`，不作为论文源图重复提交。
+本轮未使用 Image Generation、Python 绘图或 Graphviz。旧版 Godot 运行关键帧不作为本轮当前算法事实的验证依据；当前验证以 2026-08-15 的 .NET、headless 日志和可追踪 TikZ 图源为准。

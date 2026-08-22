@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant UI
+    participant Controller as TransferMaskDemoController
+    participant Route
+    participant Planner
+    participant IK as PlanarArmKinematics
+    participant Rig as Arm1/Arm2 Nodes
+    participant Wafer
+    UI->>Controller: RunNext()
+    Controller->>Route: source step / target step
+    Controller->>Planner: build source/target motion
+    alt Cartesian station path
+        Planner->>IK: exact IK and continuity validation
+        IK-->>Planner: joint poses / residual
+    else Joint-space radial / FoldThrough
+        Planner->>Planner: 1:-2:1 joints + topology validation
+    end
+    Planner-->>Controller: MotionPath / ActionZeroPlan / FoldedHomeMotion
+    loop Every frame
+        Controller->>Planner: sample phase progress
+        Planner-->>Controller: TCP / tool direction / joints
+        opt execution-time IK required
+            Controller->>IK: solve exact pose
+            IK-->>Controller: pose / residual
+        end
+        Controller->>Rig: write base and joint rotations
+        Controller->>Wafer: refresh logical visual position
+        Controller-->>UI: ProgressChanged(snapshot)
+    end

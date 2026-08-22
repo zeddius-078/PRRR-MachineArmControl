@@ -1,0 +1,34 @@
+\begingroup
+\small
+\begin{longtable}{p{0.10\textwidth}p{0.21\textwidth}p{0.32\textwidth}p{0.20\textwidth}}
+\caption{统一符号、单位和代码映射}\label{tab:symbols}\\
+\toprule
+符号 & 名称 & 物理意义与定义域 & 代码变量\\
+\midrule
+\endfirsthead
+\toprule
+符号 & 名称 & 物理意义与定义域 & 代码变量\\
+\midrule
+\endhead
+$R$ & 承片点半径 & $R\ge0$，基座到承片点距离，MU & \tablecode{Radius}\\
+$\theta$ & 径向方位角 & 数学坐标逆时针为正，rad & \tablecode{Theta}\\
+$\sigma$ & 折叠分支 & $\{-1,+1\}$，一段运动内固定 & \tablecode{Branch}\\
+$L$ & 主臂长度 & 两段主臂共同长度，$L>0$，MU & \tablecode{CoupledLinkLength}\\
+$T_r$ & 工具根偏移 & Joint4 到 EndEffector 根节点，MU & \tablecode{ToolRootOffset}\\
+$T_f$ & 叉端局部偏移 & EndEffector 根到承片点，MU & \tablecode{PickupLocalOffset.X}\\
+$T$ & 总工具偏移 & $T=T_r+T_f\ge0$，MU & \tablecode{ToolPickupOffset()}\\
+$d$ & 有符号腕点半径 & $d=R-T\in[-2L,2L]$，MU & \tablecode{SignedWristRadius}\\
+$\alpha$ & 半折叠角 & $\arccos[d/(2L)]\in[0,\pi]$，rad & \tablecode{HalfFoldAngle}\\
+$q_2,q_3,q_4$ & 相对关节角 & Joint2--4 的局部转角，rad & \tablecode{Joint2/3/4}\\
+$\bm p_B$ & 基座位置 & BaseOrigin 全局位置，MU & \tablecode{BaseOrigin.GlobalPosition}\\
+$\bm p_w$ & 腕点位置 & Joint4 位置，MU & \tablecode{Joint4.GlobalPosition}\\
+$\bm p_{\mathrm{TCP}}$ & 承片点位置 & EndEffector 局部取片点的全局位置，MU & \tablecode{PickupGlobalPosition()}\\
+$R_s,R_w$ & 安全/工作半径 & 旋转半径与取放半径，MU & \tablecode{SafeRadius/WorkRadius}\\
+$v_R,v_\theta$ & 速度上限 & 径向 MU/s；角向 deg/s & 两个 Speed 字段\\
+$\rho$ & 爬升比例 & $0.02\le\rho\le0.3$ & \tablecode{SpeedRampFraction}\\
+$\tau_p$ & 阶段持续时间 & 旋转或径向阶段时长，s & \tablecode{_phaseDuration}\\
+$s(x)$ & 归一化进度 & $[0,1]\rightarrow[0,1]$ & \tablecode{TrapezoidalProgress()}\\
+$c_{\mathrm{wafer}}$ & 物料归属 & false 表示工位，true 表示片叉 & \tablecode{\_carryingWafer}\\
+\bottomrule
+\end{longtable}
+\endgroup

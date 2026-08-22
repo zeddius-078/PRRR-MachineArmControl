@@ -14,3 +14,7 @@
 /output/inline_planner/baseline_problem_station.json
 /Docs/**/_latex_build/
 /Docs/**/_render_*/
+
+# 本机构建输出与 Godot 编辑器异常退出临时件
+/build/
+/project.godot*.tmp

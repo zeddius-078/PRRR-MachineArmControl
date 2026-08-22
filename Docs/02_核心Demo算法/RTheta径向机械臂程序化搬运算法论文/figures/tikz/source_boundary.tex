@@ -1,0 +1,15 @@
+\begin{tikzpicture}[
+  node distance=8mm and 8mm,
+  box/.style={draw,rounded corners,align=center,minimum height=10mm,text width=31mm,fill=blue!4},
+  arrow/.style={-{Latex[length=2.2mm]},thick}
+]
+\node[box] (scene) {主场景\\41 个节点、9 个资源};
+\node[box,right=of scene] (controller) {控制器\\阶段、UI、节点写回};
+\node[box,right=of controller] (math) {闭式内核\\$(R,\theta,\sigma)\mapsto\bm q$};
+\node[box,below=of math] (test) {headless 契约\\网格、阶段、TCP、工位};
+\draw[arrow] (scene) -- node[above,font=\small]{NodePath} (controller);
+\draw[arrow] (controller) -- node[above,font=\small]{调用} (math);
+\draw[arrow] (test) -- node[right,font=\small]{读取状态} (math);
+\draw[arrow] (test.west) -| node[pos=0.25,below,font=\small]{实例化} (scene.south);
+\node[draw,dashed,fit=(scene)(controller)(math)(test),inner sep=4mm,label=below:{本文工程事实边界}] {};
+\end{tikzpicture}

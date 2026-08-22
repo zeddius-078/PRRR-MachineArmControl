@@ -1,0 +1,120 @@
+\chapter{闭式正逆运动学与等长双连杆证明}
+\label{chap:closed-form}
+
+\section{正运动学起点}
+
+在基座局部数学坐标中定义单位方向
+\begin{equation}
+  \bm u(\beta)=
+  \begin{bmatrix}\cos\beta\\\sin\beta\end{bmatrix}.
+  \label{eq:unit-direction}
+\end{equation}
+固定基座三转动关节的腕点与承片点分别为
+\begin{align}
+  \bm p_w
+  &=L\bm u(q_2)+L\bm u(q_2+q_3),
+  \label{eq:wrist-forward}\\
+  \bm p_{\mathrm{TCP}}
+  &=\bm p_B+\bm p_w+T\bm u(q_2+q_3+q_4).
+  \label{eq:tcp-forward}
+\end{align}
+式中角度单位为 rad，长度单位为 MU。目标约束为
+\begin{equation}
+  \bm p_{\mathrm{TCP}}-\bm p_B=R\bm u(\theta),
+  \qquad
+  q_2+q_3+q_4=\theta.
+  \label{eq:rtheta-task-constraint}
+\end{equation}
+
+\section{从 TCP 目标反算腕点}
+
+由于工具偏移方向与目标径向一致，先从承片点向后减去工具长度：
+\begin{equation}
+  \bm p_w=(R-T)\bm u(\theta)=d\bm u(\theta),
+  \qquad d=R-T.
+  \label{eq:signed-wrist-radius}
+\end{equation}
+$d$ 是有符号腕点半径。$d>0$ 时腕点位于 $+\bm u(\theta)$；$d<0$ 时腕点越过基座，位于反方向；$d=0$ 时腕点与基座重合。负值不是负长度，而是带方向的一维坐标。
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/vector_proof}
+  \caption{两条等长连杆关于径向轴对称时的向量合成}
+  \label{fig:vector-proof}
+\end{figure}
+
+\section{对称角与闭式解}
+
+令两条主臂的全局方向关于 $\theta$ 对称，半折叠角为 $\alpha\in[0,\pi]$，分支符号为 $\sigma\in\{-1,+1\}$：
+\begin{equation}
+  q_2=\theta-\sigma\alpha,
+  \qquad
+  q_2+q_3=\theta+\sigma\alpha.
+  \label{eq:symmetric-link-directions}
+\end{equation}
+由和差化积，
+\begin{align}
+  \bm p_w
+  &=L\bm u(\theta-\sigma\alpha)
+    +L\bm u(\theta+\sigma\alpha)\\
+  &=2L\cos\alpha\,\bm u(\theta).
+  \label{eq:equal-link-vector-sum}
+\end{align}
+对照\cref{eq:signed-wrist-radius}可得
+\begin{equation}
+  \cos\alpha=\frac{d}{2L}=\frac{R-T}{2L},
+  \qquad
+  \alpha=\arccos\!\left(\frac{R-T}{2L}\right).
+  \label{eq:half-fold-angle}
+\end{equation}
+再由\cref{eq:symmetric-link-directions,eq:rtheta-task-constraint}得到完整闭式解：
+\begin{equation}
+  \boxed{
+  q_2=\theta-\sigma\alpha,
+  \qquad
+  q_3=2\sigma\alpha,
+  \qquad
+  q_4=-\sigma\alpha.}
+  \label{eq:rtheta-closed-form}
+\end{equation}
+
+\begin{proposition}[承片点位置与工具方向闭合]
+若 $L>0$、$T\ge0$、$R\ge0$ 且 $|R-T|\le2L$，则\cref{eq:rtheta-closed-form}满足
+\begin{equation}
+  q_2+q_3+q_4=\theta,
+  \qquad
+  \bm p_{\mathrm{TCP}}=\bm p_B+R\bm u(\theta).
+  \label{eq:closed-form-invariants}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+三个关节角相加时 $-\sigma\alpha+2\sigma\alpha-\sigma\alpha=0$，故工具方向等于 $\theta$。两主臂向量由\cref{eq:equal-link-vector-sum}化为 $(R-T)\bm u(\theta)$，再加 $T\bm u(\theta)$，结果为 $R\bm u(\theta)$。
+\end{proof}
+
+\section{耦合关系与自由度解释}
+
+闭式解同时给出
+\begin{equation}
+  q_3+2q_4=0,
+  \qquad
+  q_2+\frac{q_3}{2}=\theta.
+  \label{eq:joint-coupling-invariants}
+\end{equation}
+因此三个关节角不是三个独立控制输入。固定 $R$ 改变 $\theta$ 时只有 $q_2$ 等量变化；固定 $\theta$ 改变 $R$ 时关节增量满足 $1:-2:1$ 的比例。这正是两维任务状态能驱动三节点视觉链的原因。
+
+\section{当前参数的数值例}
+
+取 $L=168$、$T=262$、$\theta=60^\circ$、$\sigma=+1$。安全半径 $R=180$ 时，$d=-82$，$\alpha=104.126^\circ$，所以
+\begin{equation}
+  (q_2,q_3,q_4)=(-44.126^\circ,208.251^\circ,-104.126^\circ).
+\end{equation}
+工作半径 $R=500$ 时，$d=238$，$\alpha=44.901^\circ$，得到
+\begin{equation}
+  (q_2,q_3,q_4)=(15.099^\circ,89.801^\circ,-44.901^\circ).
+\end{equation}
+两组角度的和均为 $60^\circ$，且正运动学都返回对应的 $R\bm u(60^\circ)$。代码实现由\cref{alg:closed-form-solver}给出。
+
+\section{代码映射}
+
+\sourcefact \code{RThetaKinematics.TrySolve()} 直接实现\cref{eq:half-fold-angle,eq:rtheta-closed-form}；\code{PickupOffset()} 实现 $R\bm u(\theta)$；\code{ApplyPolarPose()} 将数学角乘以可配置的 VisualSign 并叠加 ZeroOffset 后写入三个 \code{Node2D.Rotation}。视觉符号与零位不进入闭式几何本身。

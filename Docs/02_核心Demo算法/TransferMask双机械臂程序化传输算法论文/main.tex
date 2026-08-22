@@ -128,7 +128,11 @@
 \listoftables
 \listofalgorithms
 
+% 文档采用 openany；正文紧接前置目录，不额外生成带页眉的空白偶数页。
+\let\transfermasksavedcleardoublepage\cleardoublepage
+\let\cleardoublepage\clearpage
 \mainmatter
+\let\cleardoublepage\transfermasksavedcleardoublepage
 \include{chapters/01_source_and_system_audit}
 \include{chapters/02_configuration_and_frames}
 \include{chapters/03_shared_kinematics_action_zero}

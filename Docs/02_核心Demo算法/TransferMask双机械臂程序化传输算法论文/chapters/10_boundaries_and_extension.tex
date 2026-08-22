@@ -6,7 +6,7 @@
 \begin{enumerate}[label=\arabic*)]
 \item 场景 Marker、结构 Resource 和 C\# 校验共同形成可追踪标定，不靠图片宽度决定运动学；
 \item Arm1 把局部取放片与跨 Dock Action Zero 切换分开，避免任意四自由度插值；
-\item Arm2 把普通 Front 路径与唯一允许的 FoldThrough 穿越分开，拓扑错误在关节写入前停止；
+\item Arm2 把局部径向跨侧与 Rear Action Zero 下的 J2-only 换向分开，拓扑错误在关节写入前停止；
 \item 路径、时间律、运动学和 UI 快照大体分层，纯数学对象有单元测试；
 \item 正反路径尽可能复用同一对象，减少取片和撤回的几何差异。
 \end{enumerate}
@@ -19,15 +19,23 @@ Arm1 使用独立三次 Bézier 规划器，单臂 Demo 使用更新的五次优
 
 \subsection{控制器职责较重}
 
-\code{TransferMaskDemoController.cs} 同时包含场景验证、动作准备、状态机、执行保护、物料状态和进度快照。当前行为已有测试保护，但 4000 余行会增加新维护者理解成本。推荐以不改变行为为前提，依次抽取 \code{TransferMaskConfigurationValidator}、\code{Arm1MotionSession}、\code{Arm2MotionSession}；每次只移动一个职责，并保持公开控制接口和日志格式。
+\code{TransferMaskDemoController.cs} 同时包含场景验证、动作准备、状态机、执行保护、物料状态和进度快照。当前文件为 3580 行，仍会增加新维护者理解成本。推荐以不改变行为为前提，按以下顺序逐项抽取：
+
+\begin{enumerate}[label=\arabic*)]
+\item \code{TransferMaskConfigurationValidator}；
+\item \code{Arm1MotionSession}；
+\item \code{Arm2MotionSession}。
+\end{enumerate}
+
+每次只移动一个职责，并保持公开控制接口和日志格式。
 
 \subsection{部分时间律并不统一}
 
-Arm1 局部路径使用弧长轮廓，Arm1 HomeTransfer 和 Arm2 普通径向使用 cubic smoothstep，Arm2 FoldThrough 使用三个独立弧长轮廓。当前节奏可运行，但无法用一个统一速度/加速度约束证明覆盖全流程。可先建立动作时间律接口与诊断表，再评估是否统一。
+两臂局部路径已经共用 TCP 弧长轮廓；两臂 HomeTransfer 仍使用计划时长加 cubic smoothstep。当前节奏可运行，但无法用一个统一速度/加速度约束证明覆盖全流程。可先建立动作时间律接口与诊断表，再评估是否统一。
 
 \subsection{在线 IK 的历史依赖}
 
-Transition/Inline 和 Arm2 普通径向每帧用上一姿态做连续解选择。若采样率很低或单帧跨距很大，可能跳过中间安全状态。工业化扩展应在动作开始前离线预采样完整关节轨迹，并用动态规划或受约束连续优化选择整条解支。
+Arm1 的 Transition/Inline 每帧用上一姿态做连续解选择。Arm2 当前局部路径已经携带离线规划的显式关节姿态，不再受在线 IK 解支选择影响。若 Arm1 采样率很低或单帧跨距很大，仍可能跳过中间安全状态；工业化扩展应在动作开始前预采样完整关节轨迹，并用动态规划或受约束连续优化选择整条解支。
 
 \subsection{包络不是碰撞检测}
 
@@ -46,7 +54,7 @@ Transition/Inline 和 Arm2 普通径向每帧用上一姿态做连续解选择�
 P0 & 固化当前场景/资源哈希、运行日志和黄金关键帧 & 防止论文与代码再次漂移 & 当前全回归\\
 P1 & 暴露统一只读轨迹诊断样本 & 可比较速度、加速度、拓扑和残差 & 不改变执行路径\\
 P1 & 给 \code{CurveApproachFraction} 明确使用或删除决策 & 清除无效调参入口 & 引用搜索与 UI 检查\\
-P2 & 抽取控制器验证和 MotionSession & 降低 4000 行控制器维护成本 & 每步契约测试\\
+P2 & 抽取控制器验证和 MotionSession & 降低 3580 行控制器维护成本 & 每步契约测试\\
 P2 & 统一 Arm1 规划器接口而非立即统一算法 & 可并行比较三次/五次策略 & 同工位黄金样本\\
 P3 & 离线关节轨迹与全局解支选择 & 降低帧率/历史依赖 & 60/240 FPS 和反向一致性\\
 P3 & 几何碰撞体与硬件单位标定 & 向设备级验证推进 & 真实 CAD、尺寸和互锁需求\\
@@ -54,7 +62,7 @@ P3 & 几何碰撞体与硬件单位标定 & 向设备级验证推进 & 真实 CA
 \end{tabularx}
 \end{table}
 
-\section{本科生如何使用本文继续工作}
+\section{读者与开发者如何使用本文继续工作}
 
 \subsection{任务一：修改一个 Arm1 工位}
 
@@ -66,21 +74,21 @@ P3 & 几何碰撞体与硬件单位标定 & 向设备级验证推进 & 真实 CA
 
 先区分三种结果：\code{Exact} 表示目标精确可达；\code{Projected} 表示数学内核给出了边界近似；失败表示输入、限位或数值条件不能形成合法解。排查顺序是工具偏移与单位、腕点可达环带、BendSign、关节限位、连续参考姿态，最后才检查容差。TransferMask 正常规划要求 Exact 且未投影，因此不能把 Projected 当成功。
 
-\subsection{任务三：调整 Action Zero}
+\subsection{任务三：调整共享 Action Zero}
 
-首先修改共享 Resource 或明确的 Arm2 兼容覆盖，再同步检查场景 TCP/方向参考 Marker。BendSign 决定正弯折或负弯折分支，Wrist Side 决定腕点位于工具前侧或后侧，二者不能互相替代。至少运行 \code{TransferActionZeroProfileTests}、约束测试、Arm1 Action Zero 计划测试、Arm2 标定与 FoldThrough 测试，再运行完整场景。
+首先修改共享 Resource，再同步检查 Arm1、Arm2 的 TCP/方向参考 Marker。BendSign 决定正弯折或负弯折分支，Wrist Side 决定腕点位于工具前侧或后侧，二者不能互相替代。当前两臂均以 \code{CompatibilityOverride.None} 解析；若未来重新引入分臂覆盖，应先定义独立需求和端到端测试。至少运行 Profile、Constraint、两臂 Action Zero 计划、StationMotion 和完整场景测试。
 
-\subsection{任务四：比较 Arm2 默认与兼容模式}
+\subsection{任务四：排查 Arm2 局部跨侧}
 
-\code{Arm2UsePlannedFoldThrough=true} 是当前默认：HomeTransfer 执行 Front--Rear 穿越、Rear 的 Joint2 回转和 Rear--Front 恢复。设置为 false 时，兼容模式在 Front 拓扑下执行极坐标回转并在线求 IK。两者共享目标工位与基础运动学，但路径拓扑、采样对象和运行守卫不同，因此该开关不是视觉样式开关。
+从 \code{TryBuildArm2StationPath()} 开始，先确认工位支持 Arm2、基座--工位方向非零、共享 Rear Action Zero 可通过约束，然后检查规划器结果必须为 Centered。再从 \code{ValidateArm2StationMotionSamples()} 核对显式关节样本、FK 残差、关节步长、Rear/Front 出现情况、一次跨侧和中心线包络。
 
-当前仓库没有专门关闭该开关的 Arm2 兼容 headless 场景；名为 Legacy 的现有场景切换的是 Arm1 HomeTransfer。故当前只能用极坐标路径单元测试支撑几何层，不能声称 Arm2 兼容控制分支已完成端到端对照。若后续需要比较，应新增独立场景并记录拓扑、FK 残差和完成状态。
+\code{TransferPolarMotionPath} 与 \code{TransferArm2FoldedHomeMotion} 只应作为保留算法资产单独研究。控制器没有“Arm2 默认/兼容”运行开关，因此不能通过调整旧类型或旧单测来修复当前生产运动；当前入口是 StationMotion 与固定基座 ActionZeroPlan。
 
 \section{代码设计的易用性、可理解性与可维护性评价}
 
-从本科生学习与新成员接手角度，当前设计有三项明确优势：纯数学路径对象可脱离 Godot 节点测试；场景 Marker 与 Resource 作为显式输入；失败信息在关节写回前按类别停止。它们使“机械含义--数学对象--运行守卫”能够追踪。
+从读者理解与新成员接手角度，当前设计有三项明确优势：纯数学路径对象可脱离 Godot 节点测试；场景 Marker 与 Resource 作为显式输入；失败信息在关节写回前按类别停止。它们使“机械含义--数学对象--运行守卫”能够追踪。
 
-当前主要负担也很明确：根控制器同时承担初始化、预检、状态机、运行守卫、物料归属和 UI 快照；Arm1 与最新单臂规划器存在实现分叉；部分长类名能表达职责，但增加初次检索成本。维护时应优先从\cref{fig:class-diagram,tab:global-code-map,tab:formula-traceability} 进入，不建议从控制器第一行顺序读到最后一行。未来抽取验证器或 MotionSession 时，必须以现有测试、错误前缀和进度快照为行为契约，每次只移动一个职责。
+当前主要负担也很明确：根控制器同时承担初始化、预检、状态机、运行守卫、物料归属和 UI 快照；Arm1 与最新单臂规划器存在实现分叉；\code{TransferArm1ActionZeroPlan} 已被两臂共用但类名仍带 Arm1，增加概念检索成本。维护时应优先从\cref{fig:class-diagram,tab:global-code-map,tab:formula-traceability,tab:phase-method-dispatch} 进入，不建议从控制器第一行顺序读到最后一行。未来抽取验证器、重命名共享计划或拆分 MotionSession 时，必须以现有测试、错误前缀和进度快照为行为契约，每次只移动一个职责。
 
 \begin{table}[htbp]
 \centering
@@ -93,14 +101,14 @@ P3 & 几何碰撞体与硬件单位标定 & 向设备级验证推进 & 真实 CA
 \midrule
 修改 Arm1 工位 & 场景工位与三个 Marker & StationMotion、契约、headless、关键帧 & 修改 IK 迎合错误标定\\
 排查不可达 & 工具偏移、可达环带、分支、限位 & IK 回代与目标工位路径测试 & 把 Projected 当 Exact\\
-调整 Action Zero & Resource、兼容覆盖、参考 Marker & Profile、Constraint、两臂计划、headless & 混同 BendSign 与 Wrist Side\\
-比较 Arm2 模式 & planned-fold 开关与对应路径对象 & 默认 headless、Polar 单测；兼容端到端待补 & 把 Arm1 Legacy 当作 Arm2 证据\\
+调整 Action Zero & 共享 Resource、两臂参考 Marker & Profile、Constraint、两臂计划、headless & 混同 BendSign 与 Wrist Side\\
+排查 Arm2 跨侧 & StationMotion、J2-only 计划、拓扑和包络 & 路径/契约测试、默认 headless、运动轨迹日志 & 修改旧 Polar/FoldedHome 期待影响生产链\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{结论}
 
-TransferMask 当前实现不是“两台机械臂沿几条曲线移动”的简单动画，而是一套由场景标定、共享平面运动学、两种机械臂策略、拓扑互锁、时间律、状态机和物料不变量组成的可验证程序。Arm1 通过单轴 P 自由度扩大工位覆盖，并在每个 Dock 复用局部 RRR 路径；Arm2 通过固定中心的普通径向运动与显式 FoldThrough 分离，避免非计划腕点侧切换。S03 将两套运动系统以工位状态而非直接臂间耦合连接。
+TransferMask 当前实现不是“两台机械臂沿几条曲线移动”的简单动画，而是一套由场景标定、共享平面运动学、两种机械臂约束、拓扑互锁、时间律、状态机和物料不变量组成的可验证程序。Arm1 通过单轴 P 自由度扩大工位覆盖，并在每个 Dock 复用局部 RRR 路径；Arm2 在固定中心下复用同一工位规划器，以局部 \(1:-2:1\) 路径承担受控跨侧，以 J2-only Action Zero 计划承担跨工位换向。S03 将两套运动系统以工位状态而非直接臂间耦合连接；S10/S11 只属于显示层，不改变该路由模型。
 
 本文的核心维护原则是：场景 Marker 描述设备几何，纯数学对象生成或验证轨迹，控制器只在约束通过后执行，UI 只显示快照；任何未来扩展都应保持这条证据链。当前结果属于 Godot 4.5 Mono/C\# 软件仿真基线，后续仍需硬件尺寸、碰撞体、驱动约束和真机测试才能升级为设备运动控制结论。

@@ -1,0 +1,19 @@
+\begin{algorithm}[H]
+\caption{闭式运动学与运行时契约验证}
+\label{alg:headless-contract}
+\KwInput{半径集合 $\mathcal R$、八方向角集合 $\Theta_8$、分支集合 $\{-1,+1\}$}
+\KwOutput{PASS 或首个失败原因}
+\ForEach{$\sigma\in\{-1,+1\}$}{
+  \ForEach{$R\in\mathcal R$}{
+    \ForEach{$\theta\in\Theta_8$}{
+      调用\cref{alg:closed-form-solver}\;
+      用一般三转动正运动学回算 $\hat{\bm p}_{\mathrm{TCP}}$\;
+      \If{$\|\hat{\bm p}_{\mathrm{TCP}}-R\bm u(\theta)\|>0.001$}{\KwFail\;}
+    }
+  }
+}
+验证八方向工位开口满足 $\bm m_K^{\trans}[-\bm u(\theta)]>0.9999$\;
+启动连续两次循环并逐帧检查 TCP、工具角、$q_3+2q_4$ 和阶段不变量\;
+\If{未观察到旋转、伸出、缩回，或第二循环后仍携片}{\KwFail\;}
+\KwSuccess\;
+\end{algorithm}

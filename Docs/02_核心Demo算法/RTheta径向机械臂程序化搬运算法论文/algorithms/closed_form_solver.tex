@@ -1,0 +1,15 @@
+\begin{algorithm}[H]
+\caption{$R+\theta$ 闭式关节求解}
+\label{alg:closed-form-solver}
+\KwInput{$R,\theta,\sigma,L,T$，边界容差 $\varepsilon_c$}
+\KwOutput{关节角 $(q_2,q_3,q_4)$、半折叠角 $\alpha$、有符号腕点半径 $d$}
+\If{$L\le\varepsilon_L$ 或 $T<0$ 或 $R<0$}{\KwFail\;}
+$d\leftarrow R-T$；$c\leftarrow d/(2L)$\;
+\If{$c<-1-\varepsilon_c$ 或 $c>1+\varepsilon_c$}{\KwFail\;}
+$c\leftarrow\clamp(c,-1,1)$；$\alpha\leftarrow\arccos(c)$\;
+$\sigma\leftarrow(\sigma\ge0)\ ?\ +1:\ -1$\;
+$q_2\leftarrow\theta-\sigma\alpha$\;
+$q_3\leftarrow2\sigma\alpha$\;
+$q_4\leftarrow-\sigma\alpha$\;
+\KwSuccess，返回 $(q_2,q_3,q_4,\alpha,d)$\;
+\end{algorithm}

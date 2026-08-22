@@ -1,0 +1,14 @@
+\begin{tikzpicture}[x=0.0105cm,y=1cm,>=Latex]
+\draw[->] (-20,0)--(635,0) node[right]{$R$/MU};
+\draw[very thick,green!55!black] (0,0)--(598,0);
+\draw[very thick,blue!70!black] (12,0.18)--(586,0.18);
+\foreach \x/\label in {0/$R_{\min}=0$,12/$12$,180/$R_s=180$,262/$R=T$,500/$R_w=500$,586/$586$,598/$R_{\max}=598$}{
+  \draw (\x,-0.10)--(\x,0.34);
+  \node[rotate=45,anchor=west,font=\small] at (\x,0.42) {\label};
+}
+\node[green!45!black] at (299,-0.35) {理论可达区间};
+\node[blue!70!black] at (299,-0.70) {加入边界裕量后的可用区间};
+\node[align=center,draw,rounded corners,fill=orange!8] at (262,1.55)
+{腕点与基座重合\\一般二维 IK 奇异\\受限径向导数有限};
+\draw[dashed,->] (262,1.15)--(262,0.35);
+\end{tikzpicture}

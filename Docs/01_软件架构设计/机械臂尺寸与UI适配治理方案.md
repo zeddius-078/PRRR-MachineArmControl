@@ -117,3 +117,24 @@ UI 的治理原则是“布局适配，不驱动算法适配”：
 - UI 缩放前后，同一模型目标得到的关节角一致。
 
 这套方案的核心是把尺寸适配做成一个 deep module：调用者只需要知道“我选择哪个 profile 和哪个 scene calibration”，而不需要在每个 Controller 里理解贴图 pivot、坐标轴、缩放比例和 UI 分辨率。
+
+## 9. Qt Widgets + VTK 迁移补充
+
+迁移后继续保留“模型—标定—视图”三层，不能把 Godot 的像素值直接替换为 QWidget 或 VTK 窗口像素：
+
+| 层 | 目标数据 | 禁止耦合 |
+| --- | --- | --- |
+| Robot/Profile | 连杆长度、工具偏置、关节限位、容差，使用明确模型单位 | QWidget 尺寸、DPI、actor bounds |
+| SceneCalibration | 基座、工位、Home、Inline、坐标系与模型单位到设备单位换算 | 相机缩放、屏幕分辨率 |
+| ViewProfile | VTK 相机、正交范围、actor 视觉比例、Qt 响应式布局、DPI | 回写运动学长度或目标位置 |
+
+第一阶段为保持与 Godot 参考实现可比，允许把现有场景单位作为 `model_unit` 导入，但 UI 不得显示为 mm。建立真实设备标定后再显式提供 `model_unit_to_mm`，并通过同一组姿态验证换算前后关节角不变。
+
+VTK 坐标转换必须集中在 `WorldToVtkTransform`：至少声明原点、X/Y/Z 方向、Godot 屏幕 Y 向下到目标右手坐标的符号转换，以及弧度角方向。Qt 的 High-DPI 缩放和窗口 resize 只影响相机/布局，不影响 `SimulationSnapshot`。
+
+迁移验收增加：
+
+- 同一 profile、calibration 和目标位姿在 C# 与 C++ 中产生同状态、同投影原因和容差内一致的关节解；
+- 调整 QWidget 尺寸、系统缩放率或 VTK 相机后，核心关节角和 TCP 不变；
+- VTK actor 的末端位置与 C++ FK 结果在模型坐标容差内一致；
+- 任何显示比例变化均不能改变路径规划、可达性或 Pick/Place 判定。

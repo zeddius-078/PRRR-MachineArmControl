@@ -1,0 +1,34 @@
+classDiagram
+    class Node
+    class Node2D
+    class Path2D
+    class Control
+    class Resource
+    class RefCounted
+    class TransferMaskDemoController
+    class TransferStationNode
+    class TransferPathEdge
+    class TransferProgressPanel
+    class StationProgressItem
+    class TransferRouteDefinition
+    class TransferRouteStep
+    class TransferActionZeroProfile
+    class TransferPolarMotionPath
+    class TransferArm2FoldedHomeMotion
+    class TransferJointSpaceRadialPath
+    class ProceduralTransferController
+    Node <|-- Node2D
+    Node2D <|-- Path2D
+    Node2D <|-- TransferMaskDemoController
+    Node2D <|-- TransferStationNode
+    Path2D <|-- TransferPathEdge
+    Node <|-- Control
+    Control <|-- TransferProgressPanel
+    Control <|-- StationProgressItem
+    Resource <|-- TransferRouteDefinition
+    Resource <|-- TransferRouteStep
+    Resource <|-- TransferActionZeroProfile
+    RefCounted <|-- TransferPolarMotionPath
+    Node2D <|-- ProceduralTransferController
+    TransferMaskDemoController --> TransferArm2FoldedHomeMotion : samples
+    TransferArm2FoldedHomeMotion --> TransferJointSpaceRadialPath : composes

@@ -1,0 +1,24 @@
+\begingroup
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.18\textwidth}p{0.20\textwidth}p{0.24\textwidth}}
+\caption{公式、伪代码、源码和验证的闭环索引}\label{tab:formula-traceability}\\
+\toprule
+数学关系 & 伪代码 & C\# 入口 & 验证方法\\
+\midrule
+\endfirsthead
+\toprule
+数学关系 & 伪代码 & C\# 入口 & 验证方法\\
+\midrule
+\endhead
+$d=R-T$、反余弦域 & \cref{alg:closed-form-solver} 第 1--4 行 & \tablecode{TrySolve} & 超域返回 false；网格半径全通过\\
+闭式关节角\cref{eq:rtheta-closed-form} & \cref{alg:closed-form-solver} 第 5--9 行 & \tablecode{TrySolve} & 80 组一般 FK 回代误差 $\le0.001$\\
+位置和工具角不变量 & 求解器输出契约 & \tablecode{ApplyPolarPose} & 每帧 TCP、关节和、耦合误差\\
+最短角\cref{eq:shortest-angle} & \cref{alg:start-cycle} & \tablecode{ShortestAngleDelta} & 观察 Rotating，固定安全半径\\
+安全圆弧与径向线 & \cref{alg:start-cycle,alg:sample-phase} & Begin 与 \tablecode{\_Process} & 径向阶段 $\theta$ 不漂移\\
+梯形进度\cref{eq:trapezoidal-progress} & \cref{alg:sample-phase} & \tablecode{TrapezoidalProgress} & 两端吸附、60/240 FPS 完成\\
+阶段时间\cref{eq:phase-duration} & \cref{alg:start-cycle} & \tablecode{DurationForDistance} & 运行超时门槛与阶段日志\\
+Carrier 切换 & \cref{alg:sample-phase} & \tablecode{CompleteCurrentMotionPhase} & 两循环后先携片再放片\\
+工位开口\cref{eq:station-mouth-direction} & \cref{alg:headless-contract} & \tablecode{UpdateStationVisual} & 八方向点积 $>0.9999$\\
+\bottomrule
+\end{longtable}
+\endgroup

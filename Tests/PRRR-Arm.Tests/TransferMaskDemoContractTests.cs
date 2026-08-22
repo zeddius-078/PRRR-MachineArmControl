@@ -232,6 +232,84 @@ public sealed class TransferMaskDemoContractTests
     }
 
     [Fact]
+    public void S10AndS11AreDisplayOnlyLayerViewsAndDoNotChangeTransferData()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+        string contracts = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskContracts.cs"));
+
+        Assert.Contains(
+            "[node name=\"S10\" type=\"Node2D\" parent=\"StationLayerVisuals\"]",
+            scene);
+        Assert.Contains(
+            "[node name=\"S11\" type=\"Node2D\" parent=\"StationLayerVisuals\"]",
+            scene);
+        Assert.DoesNotContain(
+            "[node name=\"S10\" type=\"Node2D\" parent=\"Stations\"",
+            scene);
+        Assert.DoesNotContain(
+            "[node name=\"S11\" type=\"Node2D\" parent=\"Stations\"",
+            scene);
+        Assert.DoesNotContain("S10,", contracts);
+        Assert.DoesNotContain("S11,", contracts);
+
+        MatchCollection pathEdges = Regex.Matches(
+            scene,
+            "\\[node name=\"[^\"]+\" type=\"Path2D\" parent=\"TransferPaths\"\\]");
+        Assert.Equal(8, pathEdges.Count);
+
+        Vector2Value s06 = NodePosition(NodeBlock(scene, "S06", "Stations"));
+        Vector2Value s10 = NodePosition(NodeBlock(scene, "S10", "StationLayerVisuals"));
+        Vector2Value s04 = NodePosition(NodeBlock(scene, "S04", "Stations"));
+        Vector2Value s11 = NodePosition(NodeBlock(scene, "S11", "StationLayerVisuals"));
+        AssertClose(s10, s06);
+        AssertClose(s11, s04);
+    }
+
+    [Fact]
+    public void LayerTabsUseControllerDrivenWaferVisibilityWithoutTweenTiming()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+        string switcher = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferStationLayerSwitcher.cs"));
+        string controller = File.ReadAllText(RepoPath(
+            "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
+
+        Assert.Contains("StationLayerSwitchers/S06S10", scene);
+        Assert.Contains("StationLayerSwitchers/S04S11", scene);
+        Assert.Contains("theme_type_variation = &\"StationLayerTabButton\"", scene);
+        Assert.Contains("public override void _Process(double delta)", switcher);
+        Assert.DoesNotContain("Tween", switcher);
+        Assert.DoesNotContain("Timer", switcher);
+        Assert.Contains("Controller.ProgressChanged += OnProgressChanged", switcher);
+        Assert.Contains("public TransferArmId WaferCarrier => _waferCarrier;", controller);
+        Assert.Contains("public TransferStationId WaferStation => _waferStation;", controller);
+
+        Assert.True(TransferStationLayerSwitcher.ShouldHideParkedWafer(
+            true,
+            TransferStationId.S06,
+            TransferStationId.S06,
+            TransferArmId.None));
+        Assert.False(TransferStationLayerSwitcher.ShouldHideParkedWafer(
+            false,
+            TransferStationId.S06,
+            TransferStationId.S06,
+            TransferArmId.None));
+        Assert.False(TransferStationLayerSwitcher.ShouldHideParkedWafer(
+            true,
+            TransferStationId.S06,
+            TransferStationId.S06,
+            TransferArmId.Arm2));
+        Assert.False(TransferStationLayerSwitcher.ShouldHideParkedWafer(
+            true,
+            TransferStationId.S04,
+            TransferStationId.S06,
+            TransferArmId.None));
+    }
+
+    [Fact]
     public void SerializedFullRouteMatchesTheApprovedStepAndArmSequence()
     {
         string routeText = File.ReadAllText(RepoPath(

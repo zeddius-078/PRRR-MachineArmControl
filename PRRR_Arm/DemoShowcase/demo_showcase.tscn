@@ -1,0 +1,115 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Showcase/DemoShowcaseController.cs" id="1_controller"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_toolbar"]
+bg_color = Color(0.0352941, 0.054902, 0.0666667, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239216, 0.596078, 0.615686, 0.8)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_normal"]
+bg_color = Color(0.101961, 0.152941, 0.172549, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_hover"]
+bg_color = Color(0.145098, 0.239216, 0.266667, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_pressed"]
+bg_color = Color(0.0196078, 0.462745, 0.505882, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.470588, 0.921569, 0.905882, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.65098, 0.94902, 0.933333, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="DemoShowcase" type="Node"]
+script = ExtResource("1_controller")
+
+[node name="DemoHost" type="Node" parent="."]
+
+[node name="Navigation" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="Toolbar" type="PanelContainer" parent="Navigation"]
+anchors_preset = 10
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -350.0
+offset_top = 18.0
+offset_right = 350.0
+offset_bottom = 92.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_toolbar")
+
+[node name="Content" type="HBoxContainer" parent="Navigation/Toolbar"]
+theme_override_constants/separation = 8
+
+[node name="CurrentDemoLabel" type="Label" parent="Navigation/Toolbar/Content"]
+custom_minimum_size = Vector2(190, 54)
+theme_override_colors/font_color = Color(0.835294, 0.909804, 0.913725, 1)
+theme_override_font_sizes/font_size = 18
+text = "工站位置与传输路径"
+vertical_alignment = 1
+
+[node name="StationTransferButton" type="Button" parent="Navigation/Toolbar/Content"]
+custom_minimum_size = Vector2(230, 54)
+focus_neighbor_right = NodePath("../SingleArmButton")
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+theme_override_colors/font_color = Color(0.941176, 0.968627, 0.968627, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBox_button_normal")
+theme_override_styles/hover = SubResource("StyleBox_button_hover")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/focus = SubResource("StyleBox_button_focus")
+text = "工站传输"
+
+[node name="SingleArmButton" type="Button" parent="Navigation/Toolbar/Content"]
+custom_minimum_size = Vector2(230, 54)
+focus_neighbor_left = NodePath("../StationTransferButton")
+mouse_default_cursor_shape = 2
+toggle_mode = true
+theme_override_colors/font_color = Color(0.941176, 0.968627, 0.968627, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBox_button_normal")
+theme_override_styles/hover = SubResource("StyleBox_button_hover")
+theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
+theme_override_styles/focus = SubResource("StyleBox_button_focus")
+text = "单臂运动"

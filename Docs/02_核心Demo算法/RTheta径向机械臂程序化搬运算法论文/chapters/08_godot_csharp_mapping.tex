@@ -1,0 +1,44 @@
+\chapter{Godot 4.5 Mono 场景与 C\# 实现映射}
+\label{chap:implementation}
+
+\section{节点层级就是变换链}
+
+\sourcefact 逻辑关节链为
+\begin{equation}
+  \text{BaseOrigin}\rightarrow\text{Joint2}\rightarrow\text{Joint3}\rightarrow
+  \text{Joint4}\rightarrow\text{EndEffector}.
+\end{equation}
+\code{\_Ready()} 用 $L$ 更新 Joint3、Joint4 的局部 $x$ 位置，用 $T_r$ 更新 EndEffector 局部位置。Sprite 只作为子节点提供视觉外观；承片点通过 \code{EndEffector.ToGlobal(PickupLocalOffset)} 得到。
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/class_data_flow}
+  \caption{RThetaTransferDemo 的类型职责与运行数据流}
+  \label{fig:class-data-flow}
+\end{figure}
+
+\section{四类数据必须分开}
+
+\begin{enumerate}[label=\arabic*)]
+  \item 机构几何：$L$、$T_r$、PickupLocalOffset 和可达裕量；
+  \item 运动状态：$R$、$\theta$、$\sigma$ 和当前派生关节解；
+  \item 时间状态：MotionPhase、阶段起止值、持续时间和累计时间；
+  \item 视觉与交互：Sprite、VisualSign、ZeroOffset、Slider、Label 和轨迹绘制。
+\end{enumerate}
+当前控制器把这四类职责放在一个 664 行脚本中，但闭式数学已抽离到 107 行的静态类。维护时应继续保护该边界：UI 可以改变输入，视觉适配可以改变写回符号，二者都不应复制运动学公式。
+
+\section{类和函数映射}
+
+\input{tables/code_mapping}
+
+\section{场景写回顺序}
+
+每个活动帧按以下顺序执行：推进阶段时间；计算 $s(x)$；更新 $(R,\theta,\sigma)$；调用闭式求解；把角度写入 Joint2/3/4；刷新 Wafer、UI 和 \code{QueueRedraw()}。\code{Node2D} 父子变换自动累积相对角，因此 $q_3$、$q_4$ 必须作为相对转角写入，而不是写成世界角。
+
+\section{轨迹预览不是执行路径对象}
+
+\code{\_Draw()} 绘制可达圆、48 段预测圆弧和目标径向线。它与执行状态使用相同的 $R_s$、$R_w$ 和 $\theta_K$，但预览折线本身不会被状态机采样。显示正确不能替代执行轨迹验证；真正的运行证据来自 \code{CurrentRadius}、\code{CurrentTheta}、关节读数和承片点全局位置。
+
+\section{交互边界}
+
+运动期间大部分参数控件被锁定，Reset 始终可用。Branch 只允许 Idle 切换。Auto loop 在 Idle 倒计时后重新启动。控制器没有信号接口，外部系统只能调用 \code{SetPolarTarget()}、\code{StartCycle()} 并读取只读属性；若要接入工位调度，应增加命令和完成信号，而不是让规划器操作 Slider 或 Sprite。

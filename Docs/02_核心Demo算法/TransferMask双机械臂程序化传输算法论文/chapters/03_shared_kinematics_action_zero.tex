@@ -86,7 +86,7 @@ q_4^{(\eta)}&=\phi^*-q_2^{(\eta)}-q_3^{(\eta)}.\label{eq:ik-q4}
 \label{eq:unwrap-near}
 \end{equation}
 
-其作用不是改变机械姿态，而是在 \(2\pi\) 等价类中选择离上一样本最近的数值表示。对在线 Cartesian 段，上一帧关节角作为下一次 IK 的参考；对 FoldThrough 关节空间段则禁止重新 IK 和角度折返，直接使用连续展开角。
+其作用不是改变机械姿态，而是在 \(2\pi\) 等价类中选择离上一样本最近的数值表示。对在线 Cartesian 段，上一帧关节角作为下一次 IK 的参考；对显式关节空间 Radial 段则禁止重新 IK 和角度折返，直接使用规划器给出的连续角。Arm2 当前运行路径属于后一类，因此穿越 \(-\pi\) 附近时不会被包装为方向相反的主值角。
 
 \section{不可达投影的语义}
 
@@ -112,7 +112,7 @@ r_w=\sqrt{L_1^2+L_2^2+2L_1L_2\cos\beta_0}.
 \label{eq:action-zero-local-target}
 \end{equation}
 
-当前共享 Resource 为 \(L_1=L_2=101\ \mathrm{MU}\)、\(\bm r_T=(157,0)^{\trans}\ \mathrm{MU}\)、BendSign \(=-1\)、默认折弯 \(150^\circ\)、默认腕点侧 Rear。Arm1 直接采用该配置；Arm2 为兼容腔体布局，控制器显式覆盖为折弯 \(170^\circ\)、腕点侧 Front，但仍复用相同几何和求解器。
+当前共享 Resource 为 \(L_1=L_2=101\ \mathrm{MU}\)、\(\bm r_T=(157,0)^{\trans}\ \mathrm{MU}\)、BendSign \(=-1\)、目标折弯 \(150^\circ\)、腕点侧 Rear。\sourcefact 控制器分别以 \code{CompatibilityOverride.None} 解析 Arm1 和 Arm2，并保存同一份 Resource 指纹；当前生产路径不存在 Arm2 的 \(170^\circ\)/Front 运行覆盖。
 
 \begin{table}[htbp]
 \centering
@@ -122,12 +122,12 @@ r_w=\sqrt{L_1^2+L_2^2+2L_1L_2\cos\beta_0}.
 \toprule
 项目 & Arm1 & Arm2\\
 \midrule
-目标折弯幅值 & \(150^\circ\) & \(170^\circ\)（兼容覆盖）\\
+目标折弯幅值 & \(150^\circ\) & \(150^\circ\)\\
 BendSign & (-1) & (-1)\\
-腕点侧 & Rear & Front（兼容覆盖）\\
-腕点距离 & \(2L\cos75^\circ\approx52.29\ \mathrm{MU}\) & \(2L\cos85^\circ\approx17.61\ \mathrm{MU}\)\\
-TCP 半径（轴向工具） & \(157-52.29\approx104.71\ \mathrm{MU}\) & \(157+17.61\approx174.61\ \mathrm{MU}\)\\
-场景 Marker & Dock A 参考点约 \((1087.72,724)^G\) & \((1174.61,293)^G\)\\
+腕点侧 & Rear & Rear\\
+腕点距离 & \(2L\cos75^\circ\approx52.28\ \mathrm{MU}\) & 同左\\
+TCP 半径（轴向工具） & \(157-52.28\approx104.72\ \mathrm{MU}\) & 同左\\
+场景 Marker & Dock A 参考点 \((1104.7186,724)^G\) & \((1104.7186,293)^G\)\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -171,4 +171,4 @@ Action Zero & \code{TransferActionZeroProfile}\newline\code{TryResolve} & 从 Re
 \end{tabularx}
 \end{table}
 
-相应单元测试覆盖 FK/IK 回代、投影状态、关节限位、随机精确姿态、Action Zero 解析、兼容覆盖、腕点侧区分和场景几何不一致拒绝。
+相应单元测试覆盖 FK/IK 回代、投影状态、关节限位、随机精确姿态、Action Zero 解析、腕点侧区分、共享 Profile 一致性和场景几何不一致拒绝。兼容覆盖类型仍存在于通用解析 API，但当前控制器没有把它接入 Arm2 生产路径。

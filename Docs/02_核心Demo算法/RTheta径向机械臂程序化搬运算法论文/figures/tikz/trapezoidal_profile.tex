@@ -1,0 +1,10 @@
+\begin{tikzpicture}[x=7cm,y=2.2cm,>=Latex]
+\draw[->] (0,0)--(1.08,0) node[right]{$x$};
+\draw[->] (0,0)--(0,1.15) node[above]{$s'(x)$};
+\draw[very thick,blue!70!black] (0,0)--(0.12,1)--(0.88,1)--(1,0);
+\draw[dashed] (0.12,0)--(0.12,1.05) node[above]{$\rho$};
+\draw[dashed] (0.88,0)--(0.88,1.05) node[above]{$1-\rho$};
+\node[left] at (0,1) {$1/(1-\rho)$};
+\node[align=center,draw,rounded corners,fill=gray!5] at (0.5,-0.42)
+{线性加速\quad 匀速\quad 线性减速\\端点速度为零；加速度在换段处阶跃};
+\end{tikzpicture}

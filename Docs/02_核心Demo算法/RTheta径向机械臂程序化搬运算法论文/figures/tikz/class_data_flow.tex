@@ -1,0 +1,19 @@
+\begin{tikzpicture}[
+  node distance=7mm and 8mm,
+  box/.style={draw,rounded corners,align=center,minimum height=10mm,text width=37mm,fill=blue!4,font=\small},
+  arrow/.style={-{Latex[length=2mm]},thick}
+]
+\node[box] (ui) {UI / Mouse\\目标与速度参数};
+\node[box,right=of ui] (controller) {RThetaTransfer\\Controller\\阶段与写回};
+\node[box,below=of controller] (state) {RThetaMotion\\State\\$(R,\theta,\sigma)$};
+\node[box,left=of state] (kin) {RTheta\\Kinematics\\闭式求解};
+\node[box,right=of state] (nodes) {Joint2--4 / Wafer\\Godot 节点};
+\node[box,below=of state] (smoke) {Headless\\Smoke\\读取只读状态并断言};
+\draw[arrow] (ui)--(controller);
+\draw[arrow] (controller)--(state);
+\draw[arrow] (state)--(kin);
+\draw[arrow] (kin) |- (controller.west);
+\draw[arrow] (controller)--(nodes);
+\draw[arrow] (smoke)--(state);
+\draw[arrow] (smoke)-| (nodes.south);
+\end{tikzpicture}

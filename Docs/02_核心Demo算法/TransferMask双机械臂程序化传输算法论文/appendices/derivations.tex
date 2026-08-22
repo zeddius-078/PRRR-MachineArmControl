@@ -31,23 +31,24 @@
 
 \section{Action Zero 半径的数值检查}
 
-对于 \(L=101\ \mathrm{MU}\)，Arm1 \(\beta_0=150^\circ\)：
+对于 \(L=101\ \mathrm{MU}\)，共享 \(\beta_0=150^\circ\)、Rear Action Zero 有
 
 \begin{equation}
-r_{w,1}=2L\cos75^\circ\approx52.29\ \mathrm{MU},
-\qquad r_{TCP,1}=157-r_{w,1}\approx104.71\ \mathrm{MU}.
+r_w=2L\cos75^\circ\approx52.28\ \mathrm{MU},
+\qquad r_{TCP}=157-r_w\approx104.72\ \mathrm{MU}.
 \label{eq:appendix-arm1-action-zero}
 \end{equation}
 
-Arm2 兼容覆盖 \(\beta_0=170^\circ\)、Front：
+Arm1 Dock A 与 Arm2 固定基座的横坐标均为 1000，因此两臂轴向 Marker 分别为
 
 \begin{equation}
-r_{w,2}=2L\cos85^\circ\approx17.61\ \mathrm{MU},
-\qquad r_{TCP,2}=157+r_{w,2}\approx174.61\ \mathrm{MU}.
+\bm p_{TCP,1}^0=(1104.7186,724)^G,
+\qquad
+\bm p_{TCP,2}^0=(1104.7186,293)^G.
 \label{eq:appendix-arm2-action-zero}
 \end{equation}
 
-这解释了为什么场景 Arm2 Action Zero Marker 不是旧视觉导向圆的 \SI{200}{\modelunit}，以及为什么相同 BendSign 仍可通过 Wrist Side 得到完全不同的前后拓扑。
+两式说明当前两臂确实使用相同局部几何，只是基座全局位置不同。Arm2 从该 Rear 姿态沿工位轴伸出时，\(1:-2:1\) 路径继续改变连续角并穿越全折叠邻域，不能把工位端点的 Front 拓扑误写成另一个 Front Action Zero。
 
 \section{半余弦坡道距离闭合}
 

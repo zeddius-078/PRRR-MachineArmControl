@@ -1,0 +1,39 @@
+\chapter{源码、场景与验证入口登记}
+\label{app:source-register}
+
+\section{核心事实源哈希}
+
+\begingroup
+\small
+\begin{longtable}{p{0.43\textwidth}p{0.42\textwidth}}
+\caption{本文审计基线的 SHA-256}\label{tab:source-hashes}\\
+\toprule
+文件 & SHA-256\\
+\midrule
+\endfirsthead
+\toprule
+文件 & SHA-256\\
+\midrule
+\endhead
+\tablecode{r_theta_transfer_demo.tscn} & \hashcode{2A04A984D098887827D30D01E246113A2BA4F6024FB8008A13C84DEB60CE42AE}\\
+\tablecode{RThetaTransferController.cs} & \hashcode{9FDE08BD9C940669FD33FF8DFC3046D4A082FFD4770B88F901A2C2C48528C51A}\\
+\tablecode{RThetaKinematics.cs} & \hashcode{3E58456D0C4D68CEDC3F458FB9FDADF32138D42A29BB03730605DE5D5FE8A126}\\
+\tablecode{RThetaTransferHeadlessSmoke.cs} & \hashcode{86160011A0D54BDC42B65D0B30C03509CD06E104691D1E4722BA7B5954D983EC}\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{直接验证入口}
+
+\begin{itemize}
+  \item 主场景：\code{res://PRRR_Arm/RThetaTransferDemo/r_theta_transfer_demo.tscn}；
+  \item headless 场景：\code{res://PRRR_Arm/RThetaTransferDemo/r_theta_transfer_headless_smoke.tscn}；
+  \item 数学入口：\code{RThetaKinematics.TrySolve()}；
+  \item 执行入口：\code{RThetaTransferController.StartCycle()}；
+  \item 外部目标入口：\code{SetPolarTarget(workRadius, thetaDegrees)}；
+  \item 运行输出：\code{CurrentRadius/Theta/Joint2/Joint3/Joint4} 与承片点位置。
+\end{itemize}
+
+\section{变更与回退}
+
+本论文工程是独立新增目录；运行场景、C\#、PNG 和 \code{project.godot} 均未因论文生成而修改。回退论文只需删除本论文目录和对应发布 PDF，不影响 RTheta Demo。源码哈希变化后，附表~\ref{tab:source-hashes}与所有“源码事实”必须重新审计，不能只重编译旧正文。

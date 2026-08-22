@@ -1,0 +1,29 @@
+flowchart LR
+    Scene["transfer_mask_demo.tscn"] --> Controller["TransferMaskDemoController"]
+    Routes["TransferRouteDefinition / Step"] --> Controller
+    Stations["TransferStationNode"] --> Controller
+    Edges["TransferPathEdge"] --> Controller
+    Profile["TransferActionZeroProfile"] --> Controller
+    Controller --> Arm1Planner["TransferStationMotionPlanner"]
+    Arm1Planner --> Arm1Path["TransferStationMotionPath"]
+    Controller --> BaseAxis["TransferBaseAxis"]
+    Controller --> Arm1Zero["TransferArm1ActionZeroPlan"]
+    Controller --> Arm2Path["TransferPolarMotionPath"]
+    Controller --> Arm2Fold["TransferArm2FoldedHomeMotion"]
+    Controller --> Arm2Calibration["TransferArm2ActionZeroCalibration"]
+    Arm1Planner --> SharedRadial["TransferJointSpaceRadialPath / Planner"]
+    Arm2Fold --> SharedRadial
+    SharedRadial --> Kinematics["PlanarArmKinematics"]
+    Arm1Path --> Kinematics
+    Arm1Zero --> Kinematics
+    Arm2Calibration --> Kinematics
+    Controller --> Kinematics
+    Controller --> Topology["TransferWristTopologyGuard"]
+    Controller --> MotionProfile["ArcLengthMotionProfile"]
+    Arm2Fold --> MotionProfile
+    Controller --> Snapshot["TransferProgressSnapshot"]
+    Snapshot --> Panel["TransferProgressPanel"]
+    Panel --> Item["StationProgressItem"]
+    ProceduralScene["procedural_transfer_demo.tscn"] --> Procedural["ProceduralTransferController"]
+    Procedural --> Kinematics
+    Procedural --> MotionProfile

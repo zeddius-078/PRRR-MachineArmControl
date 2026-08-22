@@ -1,17 +1,19 @@
 # PRRR 平面运动学、投影与连续 IK
 
+> 当前适用性（2026-08-22）：公式和安全投影契约继续作为 C++ 迁移输入。文中“五个 Demo”指 Procedural、Bezier、DualFork、TransWafer、MovingBase 五个早期实现；TransferMask 已直接使用共享 `PlanarArmKinematics` 与共享关节空间规划器，需要单独判断。
+
 ## 1. 当前 Demo 的实际模型
 
 搬运 Demo 在 XY 平面内求三个旋转角。设基座/`Joint2` 为 `O`，两段主臂长度为 `L1,L2`，`Joint4` 到取片点的局部偏置为 `r_t`，关节角为 `θ1,θ2,θ3`，工具朝向为 `φ`。
 
 ```text
 R(α) = [ cos α  -sin α ]
-       [ sin α   cos α ]
+	   [ sin α   cos α ]
 
 p(q) = O
-     + L1 [cos θ1, sin θ1]ᵀ
-     + L2 [cos(θ1+θ2), sin(θ1+θ2)]ᵀ
-     + R(θ1+θ2+θ3) r_t
+	 + L1 [cos θ1, sin θ1]ᵀ
+	 + L2 [cos(θ1+θ2), sin(θ1+θ2)]ᵀ
+	 + R(θ1+θ2+θ3) r_t
 ```
 
 当前单叉/Bezier/双叉场景使用 `L1=L2=168`，场景中 `EndEffector.Position=(193,0)`，单叉取片偏置 `(69,0)`，故单叉 `r_t=(262,0)`。多臂场景使用 `L1=L2=101`，`EndEffector.Position=(116,0)`，取片偏置 `(41,0)`，故 `r_t=(157,0)`。
@@ -22,7 +24,7 @@ p(q) = O
 p = L1 u(θ1) + L2 u(θ1+θ2) + R(θ1+θ2+θ3)((193,0)+(69,0))
 ```
 
-代码中等价地先计算 `ToolRootLocalOffset + PickupLocalOffset=(262,0)`。数学语义因此已经统一；但五个 Demo Controller 仍调用各自的私有 IK，尚未共享同一段实现。紧凑多臂使用独立的 `101/101/(116+41)` profile，不能由标准 profile 覆盖。
+代码中等价地先计算 `ToolRootLocalOffset + PickupLocalOffset=(262,0)`。数学语义因此已经统一；五个早期 Demo Controller 仍调用各自的私有 IK，尚未共享同一段实现。当前 TransferMask 已直接调用共享内核和专用规划器，但部分兼容求解路径及无界关节配置仍需收口。紧凑多臂使用独立的 `101/101/(116+41)` profile，不能由标准 profile 覆盖。
 
 ## 2. 腕点 IK 推导
 
@@ -59,11 +61,11 @@ projection_residual = ||p_e-p_r||
 
 ```csharp
 if (dist > maxReach) {
-    toWrist = toWrist.Normalized() * maxReach;
-    dist = maxReach;
+	toWrist = toWrist.Normalized() * maxReach;
+	dist = maxReach;
 } else if (dist < minReach) {
-    toWrist = SafeNormalize(toWrist, toolDir) * minReach;
-    dist = minReach;
+	toWrist = SafeNormalize(toWrist, toolDir) * minReach;
+	dist = minReach;
 }
 ```
 
@@ -93,7 +95,7 @@ c2 = (d_e²-L1²-L2²)/(2L1L2)
 ```csharp
 float alpha = toWrist.Angle();
 float beta = Mathf.Atan2(Link2Length * Mathf.Sin(bend),
-                         Link1Length + Link2Length * Mathf.Cos(bend));
+						 Link1Length + Link2Length * Mathf.Cos(bend));
 theta1 = alpha - beta;
 theta2 = bend;
 theta3 = toolAngle - theta1 - theta2;
@@ -134,8 +136,8 @@ det(J_w)=L1L2 sin θ2
 - 运行时速度诊断以解缠角差分计算 `|Δθ|/Δt`。
 - 双叉有 headless smoke 与 108 组离散参数扫描脚本。
 - Bezier/双叉含路径采样诊断代码；部分调用未启用或失败不阻断。
-- 新增纯 C# 数学、Godot 引用与场景装配回归：FK/IK 往返、250 组确定性随机姿态、投影、限位、极端输入、工具横向偏置、全部脚本资源/UID 挂载、基础探索场景归类、profile 以及七套 `.tscn` 机械臂节点装配，共 31 个测试。
-- 本轮 `dotnet build` 结果为 0 warning、0 error；Godot headless 场景周期因本机没有 Godot 可执行文件而未运行。
+- 2026-07-11 新增的纯 C# 数学、Godot 引用与场景装配回归当时共 31 项，属于该轮历史证据。
+- 2026-08-22 测试已扩展到 156 项：153 通过、3 项因旧主场景断言和 GDScript 资源规则未同步而失败；TransferMask 60 FPS 循环可完成，240 FPS 在 `ContinuousRestart` watchdog 超时。
 
 建议自动化验证：对每个请求记录 `(p_r,p_e,q,projected,residual)`；用独立 FK 回代，不复用 IK 内部中间量；对投影和未投影样本分别断言。
 
@@ -143,17 +145,17 @@ det(J_w)=L1L2 sin θ2
 
 ### P0
 
-1. Demo IK 不检查 `RobotData` 中的 `±170°` 关节限位；多圈解可能在视觉连续但机械不可达。
+1. 五个早期 Demo 的私有 IK 不检查 `RobotData` 中的 `±170°` 关节限位；TransferMask 部分共享规划路径仍显式使用 `PlanarJointLimits.Unbounded`。多圈解可能在视觉连续但机械不可达。
 2. 投影结果没有传播到 Wafer、UI 和状态机；到位时若视觉目标仍是 `p_r`，可能发生可见位置跳变。
 3. 基础 Autoload 已移除逐关节硬裁剪并在无合法候选时返回限位失败；Demo 私有 IK 仍不读取机械关节限位。
 
 ### P1
 
-1. 五个 Demo 各自复制连续 IK，已出现实现和诊断字段漂移。
+1. 五个早期 Demo 各自复制连续 IK，已出现实现和诊断字段漂移；Qt/VTK 迁移不应逐份翻译。
 2. 当前速度限制是角速度告警或时长估算，不含加速度和 jerk。
 3. 接近完全伸直/折叠时，虽然 `ε` 避免数值奇异，雅可比条件数仍会恶化；应显式记录奇异裕量。
 
 ### P2
 
-1. P 轴已明确为独立升降自由度，不参与当前 XY IK；它是否进入产品搬运定义仍需业务确认。
+1. P 轴/移动基座需按场景判断：基础数据模型保存独立 P 轴，TransferMask Arm1 通过 `TransferBaseAxis` 使用移动基座，平面 IK 本身仍只求旋转链。
 2. 基础 FK 已显式使用工具根与取片偏置；旧 `simple_*`、`Samples_robot*` 仍有各自硬编码几何和 Controller，需要另行迁移或建立场景契约。

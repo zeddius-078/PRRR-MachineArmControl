@@ -1,0 +1,20 @@
+\begin{tikzpicture}[scale=0.9,>=Latex]
+\coordinate (B) at (0,0);
+\coordinate (J3) at (2.1,1.45);
+\coordinate (J4) at (4.2,0.9);
+\coordinate (E) at (5.4,1.15);
+\coordinate (P) at (6.4,1.35);
+\draw[->,gray] (-0.4,0)--(7,0) node[right]{$x_M$};
+\draw[->,gray] (0,-0.5)--(0,2.8) node[above]{$y_M$};
+\draw[very thick,blue!70!black] (B)--(J3) node[midway,above left]{$L$};
+\draw[very thick,blue!70!black] (J3)--(J4) node[midway,above]{$L$};
+\draw[very thick,orange!85!black] (J4)--(E) node[midway,above]{$T_r$};
+\draw[very thick,orange!85!black] (E)--(P) node[midway,above]{$T_f$};
+\draw[dashed,green!55!black,thick] (B)--(P) node[midway,below]{$R\bm u(\theta)$};
+\foreach \p/\n in {B/Base,J3/Joint3,J4/Joint4,E/EndEffector,P/TCP}
+  \fill (\p) circle (2pt) node[above=2pt]{\n};
+\draw[->] (0.8,0) arc[start angle=0,end angle=12,radius=0.8] node[midway,right]{$\theta$};
+\draw[dashed] (J4)--($(J4)!1.8!(P)$);
+\node[align=left,draw,rounded corners,fill=gray!5] at (3.1,2.45)
+{$R,\theta$：连续任务变量\\$\sigma$：离散折叠分支\\$q_2,q_3,q_4$：派生相对角};
+\end{tikzpicture}

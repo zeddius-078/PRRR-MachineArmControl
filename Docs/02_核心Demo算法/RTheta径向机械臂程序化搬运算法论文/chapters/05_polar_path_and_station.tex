@@ -1,0 +1,63 @@
+\chapter{极坐标路径几何与径向工位标定}
+\label{chap:path}
+
+\section{安全旋转与径向伸缩的职责分离}
+
+设初始状态为 $(R_s,\theta_0)$，目标工位为 $(R_w,\theta_K)$。当前路径由安全圆弧和径向直线组成：
+\begin{align}
+  \bm p_{\mathrm{arc}}(\lambda)
+  &=\bm p_B+R_s\bm u(\theta_0+\lambda\Delta\theta),
+  \label{eq:safe-arc}\\
+  \bm p_{\mathrm{rad}}(\lambda)
+  &=\bm p_B+\left[R_s+\lambda(R_w-R_s)\right]\bm u(\theta_K),
+  \label{eq:radial-line}
+\end{align}
+其中 $\lambda\in[0,1]$，$\Delta\theta$ 由\cref{eq:shortest-angle}给出。缩回阶段反向采样同一径向关系。
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/polar_path}
+  \caption{安全半径圆弧与目标径向伸缩线的分段路径}
+  \label{fig:polar-path}
+\end{figure}
+
+\section{几何连续性与动画连续性的区别}
+
+两段在连接点 $\bm p_B+R_s\bm u(\theta_K)$ 位置相同，因此满足 $C^0$。圆弧切向为 $\bm u_\perp(\theta_K)$，径向线切向为 $\bm u(\theta_K)$，二者正交，故非退化情况下不满足 $G^1$，更不能宣称 $C^1$ 或 $C^2$ 几何连续。
+
+当前实现没有用曲线消除空间拐角，而是让旋转阶段在端点减速至零，再让径向阶段从零速度启动。因连接时刻两侧速度均为零，按时间观察的位置和速度连续；加速度会发生跳变。该选择适合解释性动画，但不等于工业轨迹平滑。
+
+\section{工位目标与开口方向}
+
+工位承片目标为
+\begin{equation}
+  \bm p_K=\bm p_B+R_w\bm u(\theta_K).
+  \label{eq:station-target}
+\end{equation}
+工位开口必须朝向基座，因此期望开口方向为
+\begin{equation}
+  \bm m_K=-\bm u(\theta_K).
+  \label{eq:station-mouth-direction}
+\end{equation}
+若素材局部开口方向为单位向量 $\bm m_0$，视觉旋转角为
+\begin{equation}
+  \psi_K=\arg(\bm m_K)-\arg(\bm m_0)+\psi_{\mathrm{trim}}.
+  \label{eq:station-visual-rotation}
+\end{equation}
+当前 \code{loadFoup.png} 使用局部 $+Y$ 作为开口方向，\code{StationVisualRotationTrimDeg} 默认为零。
+
+设素材沿开口法向的半深度为 $h/2$，站点口内缩量为 $c_m$，则场景中工位 Sprite 中心放置为
+\begin{equation}
+  \bm p_{\mathrm{sprite}}
+  =\bm p_K+\max(0,h/2-c_m)\bm u(\theta_K).
+  \label{eq:station-sprite-center}
+\end{equation}
+纹理尺寸只参与工位视觉中心偏移，不参与机械臂的 $R$、$L$ 或 $T$ 运动学。
+
+\section{八方向预设与鼠标目标}
+
+控制器提供 $0^\circ,45^\circ,90^\circ,135^\circ,180^\circ,-135^\circ,-90^\circ,-45^\circ$ 八个预设。Idle 时也可用鼠标位置相对 BaseOrigin 的向量计算 $R$ 和 $\theta$。当前场景没有 Camera2D 或额外 Canvas 变换；若未来加入相机，该鼠标入口必须先把 Viewport 坐标转换到世界坐标，否则不能继续直接相减。
+
+\section{路径生成伪代码入口}
+
+当前实现不创建独立 Path 对象，而是把目标半径、目标角和持续时间保存为阶段状态。\cref{alg:start-cycle,alg:sample-phase}分别描述路径启动和逐帧采样，其输出最终由闭式求解器转换为关节角。

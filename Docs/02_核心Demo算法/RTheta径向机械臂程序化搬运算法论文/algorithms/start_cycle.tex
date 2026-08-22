@@ -1,0 +1,19 @@
+\begin{algorithm}[H]
+\caption{从 Idle 启动一次取片或放片循环}
+\label{alg:start-cycle}
+\KwInput{当前状态 $(R,\theta,\sigma)$、目标 $(R_w,\theta_K)$、安全半径 $R_s$、物料状态 $c$}
+\KwOutput{首个运动阶段及其起点、终点和持续时间 $\tau_p$}
+\If{当前阶段不是 Idle}{返回，不改变状态\;}
+读取 UI 参数并约束 $R_w,R_s,v_R,v_\theta,\rho$\;
+$placing\leftarrow c$\;
+$\Delta\theta\leftarrow\wrap(\theta_K-\theta)$\;
+$\theta_1\leftarrow\theta+\Delta\theta$\;
+\eIf{$|\Delta\theta|>\varepsilon_\theta$}{
+  $\tau_p\leftarrow |\Delta\theta|_{\deg}/[v_\theta(1-\rho)]$\;
+  启动 Rotating：$(R,\theta)\rightarrow(R,\theta_1)$\;
+}{
+  $\tau_p\leftarrow |R_w-R|/[v_R(1-\rho)]$\;
+  启动 Extending：$(R,\theta)\rightarrow(R_w,\theta)$\;
+}
+锁定会改变运动参数的控件\;
+\end{algorithm}

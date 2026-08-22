@@ -11,14 +11,14 @@
 \midrule
 双臂 Rig 绑定 & \code{TransferMaskDemoController}\newline\code{RobotRig} & 聚合节点和缓存角；不生成路径\\
 共享几何/IK & \code{PlanarArmKinematics} & 无状态 FK、腕点、解析 IK、角度工具函数\\
-共享 Action Zero & \code{TransferActionZeroProfile}\newline\code{TransferActionZeroResolver} & Resource 到可验证局部姿态；Arm2 有显式兼容覆盖\\
+共享 Action Zero & \code{TransferActionZeroProfile}\newline\code{TransferActionZeroResolver} & 同一 Resource 分别解析两臂 Rear 规范姿态，并冻结指纹\\
 腕点拓扑 & \code{TransferWristTopologyGuard} & 从真实工具偏移计算 Front/Rear/Lateral/Singular\\
 Arm1 P 轴 & \code{TransferBaseAxis} & Dock 标定、解析、插值与写入约束\\
-Arm1 局部路径 & \code{TransferStationMotionPlanner}\newline\code{TransferStationMotionPath} & 对心 joint-space Radial 或偏置三段路径、LUT、验证\\
-Arm1 HomeTransfer & \code{TransferArm1ActionZeroPlan} & Mover + Joint2 同步，Joint3/4 固定\\
-Arm2 普通路径 & \code{TransferPolarMotionPath} & 源/目标径向和兼容 Rotation，极坐标互锁\\
+两臂局部路径 & \code{TransferStationMotionPlanner}\newline\code{TransferStationMotionPath} & Arm1 对心/偏置路径；Arm2 强制对心；统一 LUT 与验证\\
+两臂 HomeTransfer & \code{TransferArm1ActionZeroPlan} & Arm1 可同步 Mover+J2；Arm2 固定基座；J3/J4 均固定\\
 共享关节径向 & \code{TransferJointSpaceRadialPlanner}\newline\code{TransferJointSpaceRadialPath} & 等长 (1:-2:1)、搜索、拓扑计数、弧长表\\
-Arm2 默认 HomeTransfer & \code{TransferArm2Folded}\newline\code{HomeMotion} & Front→Rear、J2-only、Rear→Front\\
+Arm2 局部跨侧 & \code{ValidateArm2Station}\newline\code{MotionSamples()} & 每条 Rear→Front 计划恰好一次跨侧并通过包络\\
+Arm2 保留算法 & \code{TransferPolarMotionPath}\newline\code{TransferArm2FoldedHomeMotion} & 仅作历史算法/纯数学回归；不在当前控制器生产链\\
 时间律 & \code{ArcLengthMotionProfile} & 半余弦坡道、可选巡航、按时间查距离\\
 路由契约 & \code{TransferMaskRouteRules} & 首尾、Turnaround 和执行臂约束\\
 场景工位 & \code{TransferStationNode} & 权限、目标、放置方向、Arm1 Marker\\
@@ -27,8 +27,9 @@ Arm2 默认 HomeTransfer & \code{TransferArm2Folded}\newline\code{HomeMotion} & 
 物料归属 & \code{RefreshWafer()} & 按 carrier 写 TCP 或工位姿态\\
 节点写回 & \code{ApplyJoints()} & 唯一集中写 Joint2/3/4 Rotation 的基础方法\\
 进度 UI & \code{TransferProgressPanel} & 订阅 Snapshot；不控制算法内部状态\\
+工位显示层 & \code{TransferStationLayerSwitcher} & 切换 S06/S10、S04/S11 视觉；不改变路由或运动\\
 headless 验证 & \code{TransferMaskHeadlessSmoke} & 路由、连续性、互锁、复位和循环检查\\
-可视捕获 & \code{TransferMaskVisualCapture} & 捕获 Action Zero、Radial 和 FoldThrough 关键帧\\
+可视捕获 & \code{TransferMaskVisualCapture} & 捕获 Action Zero、关节径向和跨侧关键帧\\
 \bottomrule
 \end{tabularx}
 \normalsize\fussy

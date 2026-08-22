@@ -39,9 +39,9 @@ l_{\mathrm{inline}}&=(\bm p_K-\bm p_I)^{\trans}\bm e_m.\label{eq:inline-stroke}
 
 以 F01 为例，三个场景点为
 \begin{equation*}
-\bm p_B=(983,724)^G,\qquad
-\bm p_K=(983,892)^G,\qquad
-\bm p_I=(983,832)^G.
+\bm p_B=(1000,724)^G,\qquad
+\bm p_K=(1000,892)^G,\qquad
+\bm p_I=(1000,832)^G.
 \end{equation*}
 因此进出方向向下、Inline 行程为 \SI{60}{\modelunit}、横向偏置为 0，属于对心纯径向。
 
@@ -83,9 +83,15 @@ S07 的该次出现带有 Turnaround 标记，目标索引小于等于该点时�
 
 \section{Path2D 边与实际执行轨迹的区别}
 
-\sourcefact 场景声明八个 \code{TransferPathEdge}。对 Arm2，控制器要求存在边、端点与工位匹配、Curve2D 非空，并用其验证路由拓扑；实际普通运动仍由极坐标路径对象生成，其类型为 \code{TransferPolarMotionPath}。
+\sourcefact 场景声明八个 \code{TransferPathEdge}。对 Arm2，控制器要求存在边、端点与工位匹配、Curve2D 非空，并用其验证路由拓扑；实际关节运动由源/目标两条 \code{TransferStationMotionPath} 和一个固定基座 \code{TransferArm1ActionZeroPlan} 生成。
 
 对 Arm1，当前路由验证不要求 Path2D 边，实际局部轨迹由 Marker 驱动的工位规划器生成，其类型为 \code{TransferStationMotionPlanner}。因此不能把编辑器中看到的 Curve2D 直接称为“控制器逐帧执行轨迹”。
+
+\section{S10/S11 显示层与路由层的边界}
+
+\sourcefact 当前场景在 \code{StationLayerVisuals} 下增加 S10、S11，并分别与真实路由工位 S06、S04 共用同一画布位置。它们是普通 \code{Node2D}，不是 \code{TransferStationNode}；\code{TransferStationId} 枚举、两条路由资源和 \code{StationsRoot} 均不包含 S10/S11。
+
+\code{TransferStationLayerSwitcher} 只订阅 \code{ProgressChanged}，切换上下层工位的可见性、缩放、透明度和 Z 顺序。当掩膜停放在被隐藏的上层工位时，它临时隐藏 Wafer 视觉；它不修改 \code{WaferStation}、\code{WaferCarrier}、路由步骤、工位权限、Path2D 或关节命令。因而 S10/S11 应解释为设备层叠关系的表现状态，而不是当前可取放、可规划的物理工位。
 
 \section{掩膜归属不变量}
 
@@ -115,6 +121,7 @@ c_w=\mathrm{Arm}i\Rightarrow \bm p_w=\bm p_{TCP,i}.
 路由步骤 & \code{TransferRouteStep} & 工位、到达臂、Turnaround 标记\\
 路由规则 & \code{TransferMaskRouteRules} & 起终点、标记数、执行臂合法性\\
 拓扑边 & \code{TransferPathEdge} & From/To/Arm/Bidirectional 与可视 Curve2D\\
+显示层切换 & \code{TransferStationLayerSwitcher} & 只读观察进度并切换 S06/S10、S04/S11 视觉；不进入规划\\
 场景发现 & \code{DiscoverSceneData()} & 从 StationsRoot/PathsRoot 建立运行字典与列表\\
 物料跟随 & \code{RefreshWafer()} & 根据 carrier 写 TCP 或工位全局姿态\\
 \bottomrule

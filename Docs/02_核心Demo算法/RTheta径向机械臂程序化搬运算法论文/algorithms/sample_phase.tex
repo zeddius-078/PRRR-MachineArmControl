@@ -1,0 +1,21 @@
+\begin{algorithm}[H]
+\caption{逐帧采样、闭式求解与阶段推进}
+\label{alg:sample-phase}
+\KwInput{当前阶段、阶段时间 $t$、持续时间 $\tau_p$、起止极坐标、帧间隔 $\Delta t$}
+\KwOutput{更新后的极坐标、关节角、Wafer 状态和下一阶段}
+\If{阶段为 Idle}{处理自动循环倒计时并返回\;}
+$t\leftarrow t+\Delta t$\;
+\If{阶段为 Dwell}{
+  保持当前姿态并刷新 Wafer\;
+  \If{$t\ge T_{dwell}$}{启动 Retracting\;}
+  返回\;
+}
+$x\leftarrow\clamp(t/\tau_p,0,1)$；$s\leftarrow\textsc{TrapezoidalProgress}(x,\rho)$\;
+$R\leftarrow\operatorname{lerp}(R_0,R_1,s)$；$\theta\leftarrow\operatorname{lerp}(\theta_0,\theta_1,s)$\;
+调用\cref{alg:closed-form-solver}并写入 Joint2--Joint4\;
+\If{$x\ge1$}{
+  将状态精确吸附到阶段终点\;
+  依 Rotating$\rightarrow$Extending、Extending$\rightarrow$Dwell、Retracting$\rightarrow$Idle 推进\;
+}
+按物料归属刷新 Wafer、UI 和轨迹预览\;
+\end{algorithm}

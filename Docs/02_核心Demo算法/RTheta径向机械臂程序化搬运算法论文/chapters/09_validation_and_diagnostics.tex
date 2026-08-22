@@ -1,0 +1,53 @@
+\chapter{验证证据、诊断方法与可读性审计}
+\label{chap:validation}
+
+\section{证据层级}
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/validation_pyramid}
+  \caption{从闭式公式到运行场景的分层验证证据}
+  \label{fig:validation-pyramid}
+\end{figure}
+
+底层证明解析关系，中层用正运动学回代和状态不变量验证数值实现，上层用 Godot headless 验证节点、工位口和物料状态。每层只能证明自己的对象，不能以动画通过替代实体设备验证。
+
+\section{本轮实测结果}
+
+\input{tables/validation_results}
+
+闭式网格含 $5\times8\times2=80$ 组状态：半径 $\{120,180,320,500,586\}$、八个方位角和两个折叠分支。每组都用一般三转动正运动学回代，容差为 $0.001$ Canvas 单位。
+
+运行测试设置目标 $R=500$、$\theta=60^\circ$，连续执行一次取片和一次放片。60 FPS 与 240 FPS 的日志均报告两个循环完成、八方向工位口对齐以及最大承片点误差 $0.0002$ Canvas 单位。测试还逐帧检查 Rotating 中 $R$ 不变、径向阶段 $\theta$ 不变、$q_2+q_3+q_4=\theta$ 和 $q_3+2q_4=0$。
+
+\section{全仓测试的独立失败}
+
+本轮 \code{dotnet test PRRR-Arm.sln} 共发现 156 项，其中 153 项通过、3 项失败。失败来自主场景已切换到 DemoShowcase，而既有契约仍期待 BasicExploration，以及 DemoShowcase headless 场景含非 C\# Script 资源；它们不涉及 RTheta 闭式公式或本场景运行。论文因此分别报告“RTheta headless 通过”和“全仓测试未全绿”，不把前者包装成全项目回归通过。
+
+\section{三轮阅读与维护审计}
+
+\subsection{第一轮：机械对象与主线}
+
+检查 $R$、$\theta$、Joint4、EndEffector 和承片点是否混用。修订后首先解释任务变量，再展示关节角；负腕点半径也被明确解释为方向坐标。
+
+\subsection{第二轮：公式、伪代码与代码}
+
+从每条核心公式追踪到伪代码和函数，并从函数反查输入、失败语义与测试。重点补齐了闭式求解、持续时间、阶段推进和 Carrier 切换的中间过程。
+
+\subsection{第三轮：调参、故障与扩展}
+
+以“修改半径、切换分支、遇到不可达、替换工位素材、接入上层调度”为任务检查入口和风险。确认当前最主要的维护风险是控制器职责偏重、求解失败未停止状态机，以及时间律没有主动关节约束。
+
+\section{可重复命令}
+
+RTheta 场景验证命令为：
+\begin{lstlisting}[language={}]
+Godot_v4.5-stable_mono_win64_console.exe --headless \
+  --fixed-fps 60 --path . --scene \
+  res://PRRR_Arm/RThetaTransferDemo/r_theta_transfer_headless_smoke.tscn
+\end{lstlisting}
+把 60 改为 240 可复核高采样频率结果。日志和源码哈希登记于附录~\ref{app:source-register}。
+
+\section{不能外推的结论}
+
+\validationboundary 当前未验证真实毫米比例、实际关节限位、速度与加速度能力、碰撞、线缆、晶圆抓取力、结构柔性、驱动器采样周期、真空环境或长期循环可靠性。Canvas 单位误差不能直接换算为设备定位精度。

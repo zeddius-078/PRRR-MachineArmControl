@@ -9,12 +9,12 @@
 \node[box] (scene) {\code{transfer\_mask\_demo.tscn}\\主场景};
 \node[data,below left=of scene] (routes) {Routes\\Full cycle / Shuttle};
 \node[data,below=of scene] (markers) {Calibration / Stations\\Marker2D 与权限};
-\node[data,below right=of scene] (ui) {Theme / ProgressItem\\只读显示资源};
+\node[data,below right=of scene] (ui) {Theme / ProgressItem\\S10/S11 显示层};
 \node[codebox,below=22mm of scene] (controller) {\code{TransferMaskDemoController}\\配置验证、状态机、执行编排};
 \node[codebox,below left=of controller] (arm1) {Arm1\\BaseAxis + StationMotion\\+ ActionZeroPlan};
-\node[codebox,below right=of controller] (arm2) {Arm2\\PolarMotion + FoldedHome};
+\node[codebox,below right=of controller] (arm2) {Arm2\\StationMotion + 固定基座\\ActionZeroPlan};
 \node[codebox,below=of controller] (shared) {共享内核\\ActionZero + Kinematics\\+ JointSpaceRadial + ArcLength};
-\node[codebox,right=of controller] (panel) {\code{TransferProgressPanel}\\订阅 Snapshot};
+\node[codebox,right=of controller] (panel) {进度与层切换 UI\\订阅 Snapshot};
 \draw[arr] (scene)--(routes);
 \draw[arr] (scene)--(markers);
 \draw[arr] (scene)--(ui);

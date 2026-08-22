@@ -12,7 +12,7 @@
 \label{eq:path-time-joint-separation}
 \end{equation}
 
-几何规划器只回答“沿哪条路径走”；弧长 LUT 回答“累计距离对应哪个局部参数”；时间律回答“当前时刻走到多少距离”；运动学回答“此位姿对应哪些关节角”；控制器最后才写 Node2D。关节空间 Radial/FoldThrough 是例外：几何路径本身已携带 \(\bm q(s)\)，FK 产生 TCP 作为验证输出。机器人轨迹规划通常也将指定路径与时间规律分开讨论\cite{bobrow1985time}。
+几何规划器只回答“沿哪条路径走”；弧长 LUT 回答“累计距离对应哪个局部参数”；时间律回答“当前时刻走到多少距离”；运动学回答“此位姿对应哪些关节角”；控制器最后才写 Node2D。关节空间 Radial 是例外：几何路径本身已携带 \(\bm q(s)\)，FK 产生 TCP 作为验证输出。机器人轨迹规划通常也将指定路径与时间规律分开讨论\cite{bobrow1985time}。
 
 \section{半余弦弧长速度轮廓}
 
@@ -50,7 +50,7 @@ T=\frac{L}{v_c}+T_r.
 
 \section{不同动作如何使用时间律}
 
-Arm1 局部路径以 TCP 总弧长为 \(L\)，默认 \(v_c=110\ \mathrm{MU/s}\)、\(T_r=0.08\ \mathrm{s}\)。Arm2 FoldThrough 以最大单关节行程为路径量、以关节角速度为速度；RearRotation 以 \(|\Delta\theta|\) 为路径量。Arm2 普通径向段和 Arm1 Action Zero 切换仍使用配置时长加 cubic smoothstep，不应写成“全系统所有阶段都使用同一弧长轮廓”。
+Arm1 与 Arm2 的工位局部路径均以 TCP 总弧长为 \(L\)，默认 \(v_c=110\ \mathrm{MU/s}\)、\(T_r=0.08\ \mathrm{s}\)。两臂的 Action Zero 切换使用计划时长加 cubic smoothstep：Arm1 时长取基座轴比例时间和 Joint2 角速度时间的最大值；Arm2 固定基座，时长只由 Joint2 最短角行程决定。因此当前系统在“局部路径”层统一了弧长时间律，但尚未把 HomeTransfer 与局部路径统一为同一个速度模型。
 
 \section{八阶段传输状态机}
 
@@ -88,7 +88,7 @@ Arm1 局部路径以 TCP 总弧长为 \(L\)，默认 \(v_c=110\ \mathrm{MU/s}\)�
 ExtendToPick & 源路径 0→1 & 源工位 & 路径时长结束\\
 PickDwell & 保持源端点 & 进入时切换为当前臂 & Pick dwell 到时\\
 RetractFromPick & 源路径 1→0 & 当前臂 & 撤回结束\\
-HomeTransfer & Arm1 Action Zero 切换或 Arm2 FoldThrough & 当前臂 & 复合动作结束\\
+HomeTransfer & 两臂 Action Zero 切换；Arm2 仅 Joint2 & 当前臂 & 计划时长结束\\
 ExtendToPlace & 目标路径 0→1 & 当前臂 & 路径时长结束\\
 PlaceDwell & 保持目标端点 & 进入时切换到目标工位 & Place dwell 到时\\
 RetractFromPlace & 目标路径 1→0 & 目标工位 & 撤回结束\\
@@ -99,7 +99,7 @@ Idle & 等待下一腿/循环 & 工位 & Run/自动延时\\
 
 \section{正反路径复用}
 
-Arm1 局部撤回使用同一不可变路径的 (1-u)；Arm2 普通径向撤回交换 0 与 1；目标 FoldThrough 的 Rear→Front 使用目标 Front→Rear 路径的反向参数。这保证端点几何和关节姿态互逆。需要注意：在线 Cartesian IK 的中间数值仍依赖当前参考姿态与帧采样，不能仅由“位置路径反向”推出整条关节样本逐点严格互逆。
+两臂局部撤回都使用同一不可变 \code{TransferStationMotionPath} 的 \((1-u)\)。Arm2 的路径样本直接携带连续关节姿态，正反采样可复用同一 \(1:-2:1\) 关节曲线；Arm1 的 Transition/Inline 仍在线做 Cartesian IK，中间数值依赖当前参考姿态与帧采样，不能仅由“位置路径反向”推出整条关节样本逐点严格互逆。
 
 \section{暂停、继续、重置与连续播放}
 
@@ -107,6 +107,6 @@ Arm1 局部撤回使用同一不可变路径的 (1-u)；Arm2 普通径向撤回�
 
 \section{逐帧采样的确定性边界}
 
-按累计时间查询位置能在掉帧后回到正确时间位置，而不是按“每帧增加固定距离”积累误差。FoldThrough 不运行 IK，帧率只影响离散写入密度；Cartesian 段以当前姿态作 IK 参考，仍应通过 60/240 FPS 等多采样率测试检查是否选择相同连续分支。\validationboundary 该检查属于软件仿真稳定性，不代表伺服器实时性或真机控制周期认证。
+按累计时间查询位置能在掉帧后回到正确时间位置，而不是按“每帧增加固定距离”积累误差。Arm2 显式关节径向段不运行 IK，帧率只影响离散写入密度；Arm1 Cartesian 段以当前姿态作 IK 参考，仍应通过 60/240 FPS 等多采样率测试检查是否选择相同连续分支。\validationboundary 该检查属于软件仿真稳定性，不代表伺服器实时性或真机控制周期认证。
 
 \input{algorithms/transfer_state_machine}

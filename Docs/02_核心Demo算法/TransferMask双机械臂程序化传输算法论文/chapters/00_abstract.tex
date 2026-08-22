@@ -3,7 +3,7 @@
 
 本文以仓库当前可执行的 \code{TransferMaskDemo} 为唯一工程事实源，系统说明一个移动基座机械臂与一个固定基座机械臂在掩膜传输设备二维布局中的程序化动画算法。与只研究固定基座单臂局部取放片的文档不同，本文把设备工位、双臂权限、Dock 标定、Action Zero（动作零位）、局部取放片路径、跨工位姿态切换、腕点拓扑、时间参数化、掩膜归属和 Godot 节点写回统一放入同一条可追踪链路。
 
-\sourcefact 场景中的 Arm1 启用一条由 Dock A、Dock B 标定的水平移动基座轴，并在各工位局部执行 Radial--Transition--Inline 路径；Arm2 固定于腔体中心，普通工位运动保持 Front 腕点拓扑，而跨工位 HomeTransfer 默认使用 Front--FoldThrough--Rear--Joint2 回转--Rear--FoldThrough--Front 的显式关节空间序列。两个机械臂共享平面两主臂加工具偏移的正逆运动学内核、Action Zero 结构资源和半余弦弧长运动时间律，但不共享同一套工位规划器。
+\sourcefact 场景中的 Arm1 启用一条由 Dock A、Dock B 标定的水平移动基座轴；Arm2 固定于腔体中心。两臂现在共享同一套 \code{TransferStationMotionPlanner}：Arm1 根据工位 Marker 选择对心径向或 Radial--Transition--Inline 路径；Arm2 强制使用对心关节空间径向路径，从 Rear Action Zero 伸向工位 Front 端点，并在每次伸出或撤回中受控穿越一次全折叠位置。两臂的跨工位 HomeTransfer 均由 \code{TransferArm1ActionZeroPlan} 表达，其中 Arm1 可同步移动基座与 Joint2，Arm2 固定基座且只允许 Joint2 改变。
 
 本文给出移动基座 PRRR 与固定基座 RRR 的坐标模型、TCP 与腕点关系、解析逆运动学、多解连续展开、工位参数化、三次 Bézier 过渡、等长连杆的 \(1\!:\!-2\!:\!1\) 关节耦合、腕点 Front/Rear/Singular 分类、分段弧长查找表、半余弦加减速、八阶段传输状态机以及场景到 C\# 的代码映射。所有“已实现”“已验证”结论均附源码、场景、资源或测试入口；二维中心线包络检查不被表述为物理碰撞证明，项目逻辑长度也不被解释为毫米。
 
@@ -12,6 +12,6 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-This document audits and explains the current executable \code{TransferMaskDemo} as a dual-arm procedural mask-transfer system. Arm1 is a planar PRRR chain with a calibrated one-axis mobile base, while Arm2 is a fixed-base planar RRR chain. The implementation combines station and route resources, action-zero calibration, analytical planar kinematics, station-local radial/transition/inline motion, guarded wrist topology, joint-space fold-through motion, arc-length-based timing, an explicit transfer state machine, and Godot Node2D writes. Source facts, mathematical derivations, engineering decisions, and validation boundaries are kept separate so that every conclusion remains traceable to the current C\# code, Godot scene, resources, or tests.
+This document audits and explains the current executable \code{TransferMaskDemo} as a dual-arm procedural mask-transfer system. Arm1 is a planar PRRR chain with a calibrated one-axis mobile base, while Arm2 is a fixed-base planar RRR chain. Both arms now use the shared station-motion planner: Arm1 selects centered radial or radial--transition--inline motion from station markers; Arm2 uses a centered joint-space radial path that crosses the folded configuration once during each extension or retraction. Cross-station action-zero transfer is represented by one constrained plan type: Arm1 may synchronize base translation with Joint2 rotation, whereas Arm2 keeps its base, Joint3, and Joint4 fixed and rotates only Joint2. Source facts, mathematical derivations, engineering decisions, and validation boundaries are kept separate so that every conclusion remains traceable to current C\# code, Godot scene data, resources, or tests.
 
 \noindent\textbf{Keywords:} mobile-base manipulator; PRRR; dual-arm transfer; mask handling; action zero; wrist topology; joint-space radial motion; Godot C\#

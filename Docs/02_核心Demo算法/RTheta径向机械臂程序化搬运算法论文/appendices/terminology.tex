@@ -1,0 +1,37 @@
+\chapter{关键术语与易混概念}
+\label{app:terminology}
+
+\begin{longtable}{p{0.19\textwidth}p{0.71\textwidth}}
+\caption{本文关键术语的工程含义}\label{tab:terminology}\\
+\toprule
+术语 & 在本文中的准确含义\\
+\midrule
+\endfirsthead
+\toprule
+术语 & 在本文中的准确含义\\
+\midrule
+\endhead
+$R+\theta$ & 用承片点半径和方位角描述任务状态；不是“一个转动关节加一个角度关节”。\\
+RRR & 当前固定基座场景中 Joint2、Joint3、Joint4 三个串联转动关节。\\
+PRRR & 项目更广义的机构族命名；本 Demo 的基座平移变量未参与运动。\\
+TCP & Tool Center Point，执行取放动作的工具中心点；当前对应 EndEffector 局部 PickupLocalOffset 的全局位置。\\
+腕点 & Joint4 所在位置，是两段主臂的末端；不等于 TCP。\\
+有符号腕点半径 & $d=R-T$。负值表示腕点位于目标径向轴的反方向，不是负的物理长度。\\
+折叠分支 & $\sigma=\pm1$，决定两主臂关于径向轴的镜像侧；运动中保持不变。\\
+安全半径 & 转向时使用的固定承片点半径 $R_s$，不是碰撞安全证明。\\
+工作半径 & 工位承片目标到基座的距离 $R_w$。\\
+梯形速度 & 速度先线性增加、再恒定、最后线性减小；本文的进度函数是其积分。\\
+Canvas 单位 & Godot 2D 场景的逻辑数值单位；只有渲染映射为 1:1 时才与显示像素数值相同。\\
+Carrier & 本文对 Wafer 归属状态的抽象：位于工位或随片叉运动。\\
+视觉适配 & VisualSign 和 ZeroOffset 把数学关节角映射到图片零位，不改变运动学公式。\\
+\bottomrule
+\end{longtable}
+
+\section{必须分开的四组概念}
+
+\begin{enumerate}[label=\arabic*)]
+  \item $R$ 是任务空间半径，字母 R 作为关节类型时表示 Revolute，两者语义不同；
+  \item Joint4 是腕点，EndEffector 是工具根，TCP 是承片点；
+  \item 空间路径的 $G^1$ 与时间轨迹的速度连续不是同一个问题；
+  \item Headless 软件验证、可视动画、台架验证和设备实测属于不同证据层级。
+\end{enumerate}

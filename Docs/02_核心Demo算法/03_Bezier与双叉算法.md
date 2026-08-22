@@ -1,5 +1,7 @@
 # Bezier 过渡与双叉搬运
 
+> 当前适用性（2026-08-22）：本文保留 Bezier 与双叉探索的数学和风险记录。两者不是第一阶段 Qt/VTK 主线，只有经产品范围确认的独有能力才进入后续 C++ Core。
+
 ## 1. 三次 Bezier 推导
 
 `BezierTransitionController` 用三次 Bezier 连接径向段终点 `P0` 与直排段起点 `P3`：

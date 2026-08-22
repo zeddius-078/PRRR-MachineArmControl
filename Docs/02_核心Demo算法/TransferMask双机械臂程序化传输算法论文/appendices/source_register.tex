@@ -12,9 +12,14 @@
 \toprule
 文件 & SHA-256\\
 \midrule
-\code{transfer\_mask\_demo.tscn} & \ttfamily AE4A32A5 265E41D8 A0FCC6EF 6DD9D485 10B4DD54 155D86E9 485EF287 8FB2BFF3\\
-\code{TransferMaskDemoController.cs} & \ttfamily 59DAE6BC FD6EF4D1 EB2CB1EC EA268231 77DCFEE7 057A20C2 615D6CB2 3F514285\\
+\code{transfer\_mask\_demo.tscn} & \ttfamily 90CE57DC 5FF29BED BBBE4B3E 6AC7FC1D 3E708210 75131C08 D75A0E37 4B6B67A3\\
+\code{TransferMaskDemoController.cs} & \ttfamily 597202E0 EEE6F3E3 EA774650 35D07E9C 13EE76FC 98824EC8 CE0344FE 6927CC77\\
 \code{TransferStationMotionPath.cs} & \ttfamily D456492B 480B3234 63CF12ED 62D01E5D B2CD5B17 3DB1763A B17EBB0B 9F561C50\\
+\code{TransferArm1ActionZeroPlan.cs} & \ttfamily 30E9DDDF 718DC577 DE061638 CBC6F332 F1EE352D EE65E81C A3C0D740 0F14239F\\
+\code{TransferActionZeroConstraint.cs} & \ttfamily 5464A802 5D2F5C74 EFD77E6E 56E303CD AFA9131A B41F0227 DE51C592 57245278\\
+\code{TransferArm2ActionZeroCalibration.cs} & \ttfamily 019B75D6 DF236E38 603DF1E5 4AD71112 31BE0AC7 1942EB21 6D16B782 58246C45\\
+\code{TransferBaseAxis.cs} & \ttfamily CDA98E2B 4054B38D E46FFECE 52CA5F07 76E81A96 27BE1622 B92849BE 18833192\\
+\code{TransferStationLayerSwitcher.cs} & \ttfamily 6E50B8F6 1F10ECA2 23A98F79 623CB4CF B8C59C1E E89447E7 E5480F90 6C1938B8\\
 \code{TransferPolarMotionPath.cs} & \ttfamily 9B383758 234CBDD4 A58E3136 8B8922B4 6E5004B3 E7255A59 D66678B7 4118CF5A\\
 \code{TransferArm2FoldedHomeMotion.cs} & \ttfamily 7E234B87 4F21ECC6 4A96FC3F 1419CBBF DCBF68B6 D5834765 73130D83 A879D133\\
 \code{TransferJointSpaceRadialPath.cs} & \ttfamily 9D33CC52 DA844D33 CF505244 FAB33E74 8077737F 717F0269 700F1FE9 DA497EBD\\
@@ -29,11 +34,11 @@
 \section{直接验证入口}
 
 \begin{itemize}
-\item 纯 C\#：测试工程 \code{Tests/PRRR-Arm.Tests}，覆盖 TransferMask、StationMotion、Polar、JointSpaceRadial、FoldedHome、ActionZero、PlanarArmKinematics 和 ArcLength；
+\item 纯 C\#：测试工程 \code{Tests/PRRR-Arm.Tests}，覆盖 TransferMask、StationMotion、固定基座 ActionZeroPlan、JointSpaceRadial、ActionZero、PlanarArmKinematics、ArcLength 和显示层契约；Polar/FoldedHome 仅作为保留算法资产单测；
 \item Godot 默认流程：TransferMask headless smoke 场景；
 \item 单循环：TransferMask one-cycle headless smoke 场景；
-\item Arm1 Legacy 对照：TransferMask legacy headless smoke 场景；该场景不覆盖 Arm2 兼容回转；
-\item 可视关键帧：\code{Tests/Visual/ActionZero} 下的 TransferMask capture 场景。
+\item Arm1 Legacy 对照：TransferMask legacy headless smoke 场景；Arm2 仍运行当前 StationMotion/ActionZeroPlan 链；
+\item 显示层契约：TransferStationLayer headless smoke 场景，验证 S10/S11 不进入路由或运动规划。
 \end{itemize}
 
 上述场景的完整相对路径登记在本目录的 \code{docs/build\_validation.md}，避免在正文中用超长路径干扰阅读。

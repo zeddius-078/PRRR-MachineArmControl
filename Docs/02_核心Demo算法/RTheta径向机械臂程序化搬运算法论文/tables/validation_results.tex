@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{2026-08-22 本轮实际验证结果}
+\label{tab:validation-results}
+\begin{tabularx}{\textwidth}{p{0.27\textwidth}p{0.15\textwidth}X}
+\toprule
+检查 & 结果 & 证据边界\\
+\midrule
+Godot 4.5 Mono 编译与启动 & 通过 & headless 场景成功实例化 C\# 主场景\\
+闭式网格 & 80/80 通过 & 5 半径、8 角度、2 分支；FK 容差 0.001\\
+60 FPS 两循环 & 通过 & 最大承片点误差 0.0002 Canvas 单位\\
+240 FPS 两循环 & 通过 & 同一状态、工位口和逐帧不变量契约\\
+八方向工位口 & 8/8 通过 & 朝向基座点积阈值 0.9999\\
+取片与放片 & 通过 & 第一循环携片，第二循环结束后不携片\\
+全仓 .NET 测试 & 153/156 通过 & 3 项失败属于主场景与 DemoShowcase 契约，不属于本算法\\
+真机与设备精度 & 未执行 & 不外推毫米精度、碰撞和驱动性能\\
+\bottomrule
+\end{tabularx}
+\end{table}

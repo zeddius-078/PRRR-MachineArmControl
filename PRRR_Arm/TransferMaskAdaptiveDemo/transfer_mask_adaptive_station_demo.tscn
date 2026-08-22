@@ -1,0 +1,291 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn" id="1_demo"]
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Mask/Adaptive/TransferAdaptiveStationSizingController.cs" id="2_sizing"]
+[ext_resource type="Theme" path="res://PRRR_Arm/TransferMaskDemo/UI/transfer_mask_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Mask/Adaptive/TransferAdaptiveParameterPanel.cs" id="4_parameter_panel"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_parameter_window"]
+content_margin_left = 20.0
+content_margin_top = 18.0
+content_margin_right = 20.0
+content_margin_bottom = 18.0
+bg_color = Color(0.025, 0.035, 0.045, 0.985)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.72, 1, 0.55)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="TransferMaskAdaptiveStationDemo" type="Node" node_paths=PackedStringArray("StationsRoot", "DisplayStationsRoot", "LayerSwitchersRoot", "TargetSizeSlider", "RequestedSizeLabel", "LayoutStatusLabel")]
+script = ExtResource("2_sizing")
+StationsRoot = NodePath("TransferMaskDemo/Stations")
+DisplayStationsRoot = NodePath("TransferMaskDemo/StationLayerVisuals")
+LayerSwitchersRoot = NodePath("TransferMaskDemo/StationLayerSwitchers")
+TargetSizeSlider = NodePath("AdaptiveSizingUi/Panel/Margin/Layout/SizeSlider")
+RequestedSizeLabel = NodePath("AdaptiveSizingUi/Panel/Margin/Layout/RequestedSize")
+LayoutStatusLabel = NodePath("AdaptiveSizingUi/Panel/Margin/Layout/Status")
+RequestedStationSize = 120.0
+MinimumStationSize = 80.0
+MaximumStationSize = 120.0
+MinimumVisualGap = 8.0
+LayerTabGap = 7.0
+
+[node name="TransferMaskDemo" parent="." instance=ExtResource("1_demo")]
+ContinuousEnabled = false
+
+[node name="AdaptiveSizingUi" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Panel" type="ColorRect" parent="AdaptiveSizingUi"]
+offset_left = 1600.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+theme = ExtResource("3_theme")
+color = Color(0.025, 0.035, 0.045, 0.96)
+
+[node name="Margin" type="MarginContainer" parent="AdaptiveSizingUi/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Layout" type="VBoxContainer" parent="AdaptiveSizingUi/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "工位尺寸适配实验"
+
+[node name="Subtitle" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+text = "Adaptive station sizing lab"
+
+[node name="ParameterPanelButton" type="Button" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "参数面板 / Parameter Panel"
+
+[node name="Explanation" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+text = "调节视觉外框尺寸，不移动工位中心。\n冲突工位会自动缩小到安全尺寸。"
+autowrap_mode = 2
+
+[node name="RequestedSize" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+text = "请求尺寸 / Requested: 120 px"
+
+[node name="SizeSlider" type="HSlider" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+min_value = 80.0
+max_value = 120.0
+step = 1.0
+value = 120.0
+tick_count = 5
+ticks_on_borders = true
+
+[node name="Range" type="HBoxContainer" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+
+[node name="Minimum" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout/Range"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "80 px"
+
+[node name="Maximum" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout/Range"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "120 px"
+horizontal_alignment = 2
+
+[node name="Separator" type="HSeparator" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+
+[node name="StatusTitle" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+text = "适配结果 / Result"
+
+[node name="Status" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+text = "等待布局计算。"
+autowrap_mode = 2
+
+[node name="Boundary" type="Label" parent="AdaptiveSizingUi/Panel/Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "冻结项\n• 工位物理坐标\n• Path2D 与任务路线\n• TCP / Mask 放置点\n• 机械臂运动与状态机\n\nS10/S11仍为显示层，不参与传片。"
+vertical_alignment = 2
+autowrap_mode = 2
+
+[node name="ParameterPanelLayer" type="CanvasLayer" parent="." node_paths=PackedStringArray("Demo", "Sizing", "DisplayStationsRoot", "LayerSwitchersRoot", "SceneAssetsRoot", "CalibrationRoot", "EquipmentRoot", "OpenButton", "ModalRoot", "CloseButton", "CategoryTree", "CategoryTitle", "CategorySummary", "ParameterGrid", "ImpactValue", "ReferencesValue", "CatalogStatus")]
+layer = 40
+script = ExtResource("4_parameter_panel")
+Demo = NodePath("../TransferMaskDemo")
+Sizing = NodePath("..")
+DisplayStationsRoot = NodePath("../TransferMaskDemo/StationLayerVisuals")
+LayerSwitchersRoot = NodePath("../TransferMaskDemo/StationLayerSwitchers")
+SceneAssetsRoot = NodePath("../TransferMaskDemo")
+CalibrationRoot = NodePath("../TransferMaskDemo/Calibration")
+EquipmentRoot = NodePath("../TransferMaskDemo/Equipment")
+OpenButton = NodePath("../AdaptiveSizingUi/Panel/Margin/Layout/ParameterPanelButton")
+ModalRoot = NodePath("ModalRoot")
+CloseButton = NodePath("ModalRoot/Window/Margin/Layout/Header/CloseButton")
+CategoryTree = NodePath("ModalRoot/Window/Margin/Layout/Body/CategoryTree")
+CategoryTitle = NodePath("ModalRoot/Window/Margin/Layout/Body/Details/CategoryTitle")
+CategorySummary = NodePath("ModalRoot/Window/Margin/Layout/Body/Details/CategorySummary")
+ParameterGrid = NodePath("ModalRoot/Window/Margin/Layout/Body/Details/ParameterScroll/ParameterGrid")
+ImpactValue = NodePath("ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin/ImpactLayout/ImpactValue")
+ReferencesValue = NodePath("ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin/ImpactLayout/ReferencesValue")
+CatalogStatus = NodePath("ModalRoot/Window/Margin/Layout/Header/CatalogStatus")
+
+[node name="ModalRoot" type="Control" parent="ParameterPanelLayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="ParameterPanelLayer/ModalRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.005, 0.009, 0.014, 0.78)
+
+[node name="Window" type="PanelContainer" parent="ParameterPanelLayer/ModalRoot"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 50.0
+offset_right = 1850.0
+offset_bottom = 1030.0
+theme = ExtResource("3_theme")
+theme_override_styles/panel = SubResource("StyleBox_parameter_window")
+
+[node name="Margin" type="MarginContainer" parent="ParameterPanelLayer/ModalRoot/Window"]
+layout_mode = 2
+
+[node name="Layout" type="VBoxContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "参数面板 / Parameter Panel"
+vertical_alignment = 1
+
+[node name="ReadOnlyBadge" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Header"]
+layout_mode = 2
+text = "只读 · 动画继续运行"
+vertical_alignment = 1
+
+[node name="CatalogStatus" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "正在构建参数目录…"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Header"]
+custom_minimum_size = Vector2(112, 40)
+layout_mode = 2
+text = "关闭  Esc"
+
+[node name="HeaderSeparator" type="HSeparator" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout"]
+layout_mode = 2
+
+[node name="Body" type="HSplitContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = 330
+
+[node name="CategoryTree" type="Tree" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+hide_root = true
+select_mode = 0
+
+[node name="Details" type="VBoxContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CategoryTitle" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "概览 / Overview"
+
+[node name="CategorySummary" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details"]
+layout_mode = 2
+text = "选择左侧目录查看配置值、实时值、来源与影响关系。"
+autowrap_mode = 2
+
+[node name="ParameterScroll" type="ScrollContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details"]
+custom_minimum_size = Vector2(0, 500)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 1
+
+[node name="ParameterGrid" type="GridContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ParameterScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 4
+columns = 6
+
+[node name="ImpactPanel" type="PanelContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details"]
+custom_minimum_size = Vector2(0, 152)
+layout_mode = 2
+
+[node name="ImpactMargin" type="MarginContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="ImpactLayout" type="VBoxContainer" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ImpactTitle" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin/ImpactLayout"]
+layout_mode = 2
+text = "影响链 / Impact Chain"
+
+[node name="ImpactValue" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin/ImpactLayout"]
+layout_mode = 2
+text = "选择参数查看影响链。"
+autowrap_mode = 2
+
+[node name="ReferencesTitle" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin/ImpactLayout"]
+layout_mode = 2
+text = "引用对象 / References"
+
+[node name="ReferencesValue" type="Label" parent="ParameterPanelLayer/ModalRoot/Window/Margin/Layout/Body/Details/ImpactPanel/ImpactMargin/ImpactLayout"]
+layout_mode = 2
+text = "选择参数查看引用对象。"
+autowrap_mode = 2

@@ -1,0 +1,36 @@
+\chapter{伪代码层：从数学证明到可执行算法}
+\label{chap:pseudocode}
+
+\section{为什么需要独立伪代码层}
+
+公式说明“关系为什么成立”，C\# 说明“当前引擎怎样执行”，二者之间仍缺少可审查的控制步骤。伪代码层固定输入、输出、失败条件、状态转移和调用顺序，使数学模型可以在不依赖 Godot API 的情况下被复核，也使后续重构不会把算法意图淹没在 UI 和节点访问中。
+
+\section{闭式运动学求解}
+
+\input{algorithms/closed_form_solver}
+
+\cref{alg:closed-form-solver}与 \code{RThetaKinematics.TrySolve()} 一一对应。反余弦前的容差只吸收浮点边界误差，不把真正不可达目标投影为可达目标；这是“显式失败”语义。
+
+\section{动作启动与最短角选择}
+
+\input{algorithms/start_cycle}
+
+\cref{alg:start-cycle}对应三个步骤：\code{StartCycle()} 启动循环，\texttt{ReadControlsInto\allowbreak Model()} 固化参数，\texttt{ShortestAngle\allowbreak Delta()} 选择最短转角；随后由三个 Begin 方法配置阶段。它只确定当前首段，不预生成整条采样表。
+
+\section{逐帧采样与状态推进}
+
+\input{algorithms/sample_phase}
+
+\cref{alg:sample-phase}对应 \code{\_Process()} 和 \code{CompleteCurrentMotionPhase()}。每帧先在极坐标状态中插值，再调用闭式求解，最后写回节点；不能把三个关节分别做独立 Lerp，否则会破坏\cref{eq:closed-form-invariants,eq:joint-coupling-invariants}。
+
+\section{验证伪代码}
+
+\input{algorithms/headless_contract}
+
+\cref{alg:headless-contract}对应 \code{RThetaTransferHeadlessSmoke}。验证不只检查“场景能退出”，还检查闭式网格、八方向工位、阶段不变量、逐帧 TCP 和两次取放后的物料归属。
+
+\section{公式—伪代码—代码闭环}
+
+\input{tables/formula_traceability}
+
+该表是论文维护的主索引。修改公式时必须同步检查伪代码和函数；修改控制器时必须反向确认它是否仍满足同一不变量和测试门槛。

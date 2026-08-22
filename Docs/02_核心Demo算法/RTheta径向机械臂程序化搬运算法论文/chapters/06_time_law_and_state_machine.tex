@@ -1,0 +1,81 @@
+\chapter{梯形速度时间律、取放状态机与物料归属}
+\label{chap:time-state}
+
+\section{归一化梯形速度进度函数}
+
+令阶段归一化时间 $x=t/\tau_p\in[0,1]$，爬升比例为 $\rho\in(0,1/2)$。当前代码的进度函数为
+\begin{equation}
+  s(x)=
+  \begin{cases}
+    \dfrac{x^2}{2\rho(1-\rho)}, & 0\le x<\rho,\\[0.8em]
+    \dfrac{x-\rho/2}{1-\rho}, & \rho\le x\le1-\rho,\\[0.8em]
+    1-\dfrac{(1-x)^2}{2\rho(1-\rho)}, & 1-\rho<x\le1.
+  \end{cases}
+  \label{eq:trapezoidal-progress}
+\end{equation}
+其一阶导数为先线性上升、再恒定、最后线性下降的梯形速度；$s(0)=0$、$s(1)=1$，两端速度为零。
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/trapezoidal_profile}
+  \caption{归一化梯形速度、进度和加速度分段关系}
+  \label{fig:trapezoidal-profile}
+\end{figure}
+
+\section{持续时间为什么除以 $1-\rho$}
+
+设标量位移绝对值为 $D$，目标峰值速度为 $v_{\max}$。进度函数相对归一化时间的最大斜率为 $1/(1-\rho)$，故实际峰值速度为
+\begin{equation}
+  v_{\mathrm{peak}}=\frac{D}{\tau_p(1-\rho)}.
+\end{equation}
+令其等于配置上限，得到
+\begin{equation}
+  \tau_p=\frac{D}{v_{\max}(1-\rho)}.
+  \label{eq:phase-duration}
+\end{equation}
+这正对应 \code{DurationForDistance()}。径向阶段的 $D$ 用 MU，角向阶段的 $D$ 用 deg，因此同一函数依赖调用方保证单位和速度匹配。
+
+当前 $R_s=180$、$R_w=500$、$v_R=500$ MU/s、$\rho=0.12$，单次径向伸缩时间为 $0.7273$ s。若从 $0^\circ$ 转到 $60^\circ$，$v_\theta=90$ deg/s，则旋转时间为 $0.7576$ s。加上 $0.35$ s 停留，第一次取片循环理论时长约为 $2.562$ s。
+
+\section{连续性、加速度与跃度边界}
+
+位置与速度在加速段、匀速段和减速段连接处连续；加速度在这些位置发生阶跃，严格意义上不满足全程 $C^2$，跃度包含脉冲。对径向位移，爬升段的加速度幅值为
+\begin{equation}
+  a_R=\frac{D}{\tau_p^2\rho(1-\rho)}
+  =\frac{v_{\max}^2(1-\rho)}{\rho D}.
+  \label{eq:trapezoid-acceleration}
+\end{equation}
+代码没有以关节速度、关节加速度或跃度为约束反求 $\tau_p$。工业扩展应使用五次时间缩放或 jerk-limited S-curve，并通过\cref{eq:joint-radius-derivative}把 TCP 约束投影到关节空间\cite{macfarlane2003jerk}。
+
+\section{五阶段状态机}
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/state_machine}
+  \caption{R+theta 单次取放循环的五阶段状态机}
+  \label{fig:rtheta-state-machine}
+\end{figure}
+
+执行顺序为
+\begin{equation}
+  \text{Idle}\rightarrow
+  \text{Rotating}\rightarrow
+  \text{Extending}\rightarrow
+  \text{Dwell}\rightarrow
+  \text{Retracting}\rightarrow
+  \text{Idle}.
+  \label{eq:phase-sequence}
+\end{equation}
+若当前 $\theta$ 已等于目标，Rotating 被跳过。Rotating 固定 $R=R_s$；Extending 和 Retracting 固定 $\theta=\theta_K$。Dwell 不改变姿态，只累计时间。
+
+\section{取片、放片与 Wafer 写回}
+
+StartCycle 时记录 \code{\_placing = \_carryingWafer}。Extending 完成后立即执行
+\begin{equation}
+  c_{\mathrm{wafer}}\leftarrow\neg c_{\mathrm{placing}},
+\end{equation}
+所以物料归属在进入 Dwell 的边界切换，而不是在停留结束时切换。携片状态下，Wafer 的全局位置跟随承片点并使用 EndEffector 全局角；非携片状态下，Wafer 放回工位目标且全局角归零。节点没有被重新挂接到 EndEffector，归属由布尔状态和每帧全局坐标写回表达。
+
+\section{自动循环与复位}
+
+Retracting 完成后进入 Idle，并设置 $0.8$ s 自动循环延迟。Reset 可在任何阶段把状态恢复为安全半径、HomeTheta 和 InitialBranch，并清除携片状态。当前没有 Pause/Resume、MotionFailed 信号或可持久化命令队列。

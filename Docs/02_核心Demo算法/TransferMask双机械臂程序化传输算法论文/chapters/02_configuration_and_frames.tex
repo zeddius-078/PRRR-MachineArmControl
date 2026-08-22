@@ -64,7 +64,7 @@ Arm1 的 \(\Sigma_{B1}\) 随基座 Mover 沿 P 轴平移；Arm2 的 \(\Sigma_{B2
 场景给出
 
 \begin{equation}
-{}^G\bm d_A=(983,724)^{\trans},\qquad
+{}^G\bm d_A=(1000,724)^{\trans},\qquad
 {}^G\bm d_B=(1088,724)^{\trans}.
 \label{eq:dock-markers}
 \end{equation}
@@ -72,7 +72,7 @@ Arm1 的 \(\Sigma_{B1}\) 随基座 Mover 沿 P 轴平移；Arm2 的 \(\Sigma_{B2
 由此得到轴长与单位方向
 
 \begin{equation}
-L_b=\|\bm d_B-\bm d_A\|_2=105\ \mathrm{MU},
+L_b=\|\bm d_B-\bm d_A\|_2=88\ \mathrm{MU},
 \qquad
 \bm e_b=\frac{\bm d_B-\bm d_A}{L_b}=(1,0)^{\trans}.
 \label{eq:base-axis-calibration}
@@ -97,7 +97,7 @@ L_b=\|\bm d_B-\bm d_A\|_2=105\ \mathrm{MU},
 \label{eq:tool-offset-current}
 \end{equation}
 
-\sourcefact 场景几何校验函数 \code{ValidateSceneGeometry()} 使用 Joint3/Joint4 局部位置、EndEffector 局部位置和 \code{PickupLocalOffset}，检查节点与 Action Zero Resource 一致。该函数属于 \code{PlanarArmKinematics}。Sprite 的 offset、scale 和纹理宽度不进入计算，因此视觉上 Arm3 素材长度与工具逻辑偏移可以不同。
+\sourcefact \code{PlanarArmKinematics} 中的 \code{ValidateScene}\allowbreak\code{Geometry()} 使用 Joint3/Joint4 局部位置、EndEffector 局部位置和 \code{PickupLocalOffset}，检查节点与 Action Zero Resource 一致。控制器再用 \code{ValidateCenterline}\allowbreak\code{Alignment()} 验证 Arm1 Mover、Arm1 Base、Dock A、Arm2 Base、F01、S03 与 S07 的全局横坐标均与公共中心线 \(x=1000\ \mathrm{MU}\) 对齐。Sprite 的 offset、scale 和纹理宽度不进入上述计算。
 
 \section{项目长度单位与显示像素}
 

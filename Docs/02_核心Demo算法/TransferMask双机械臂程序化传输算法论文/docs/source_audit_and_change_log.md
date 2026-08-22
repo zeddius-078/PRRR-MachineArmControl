@@ -2,18 +2,18 @@
 
 ## 审计基线
 
-- Git 分支：`codex/transfer-mask-algorithm-paper`
-- 起始 Commit：`27919c2917fda261ebdf24182106ba817be8b81e`
+- Git 分支：`codex/transfer-mask-centerline-arm2-unification`
+- 审计 Commit：`11e1f27719c5a12166d76f30b46216d294c6f076`
 - Godot 技术路径：Godot 4.5 Mono、C#、.NET 8
 - 运行代码修改：无
 
-核心哈希已写入论文附录。主场景 SHA-256 为 `AE4A32A5265E41D8A0FCC6EF6DD9D48510B4DD54155D86E9485EF2878FB2BFF3`；控制器 SHA-256 为 `59DAE6BCFD6EF4D1EB2CB1ECEA26823177DCFEE7057A20C2615D6CB23F514285`。
+核心哈希已写入论文附录。当前工作树主场景 SHA-256 为 `90CE57DC5FF29BEDBBBE4B3E6AC7FC1D3E70821075131C08D75A0E374B6B67A3`；控制器 SHA-256 为 `597202E0EEE6F3E3EA77465035D07E9C13EE76FC98824EC8CE0344FE6927CC77`。哈希描述的是本轮论文实际审计对象，不等同于 Git HEAD 中的版本。
 
 ## 全量遍历范围
 
-`PRRR_Arm/TransferMaskDemo` 共检查 25 个文件，包括 807 行主场景、24 个外部资源、131 个场景节点、2 条路由、UI 场景/主题、9 张 PNG 及其导入描述、Figma 清单和说明文件。
+`PRRR_Arm/TransferMaskDemo` 共检查 25 个文件；主场景当前为 918 行、25 个外部资源、9 个子资源和 145 个节点，并继续追踪 2 条路由、UI 场景/主题、PNG 及其导入描述和说明文件。
 
-`Scripts/Demos/Transfer/Mask` 共检查 18 个 C# 文件及对应 UID，覆盖根控制器、工位、路由、PathEdge、基座轴、Arm1 Action Zero、Arm2 标定、极坐标路径、FoldThrough、状态快照、UI、headless 和可视诊断。共享依赖继续追踪到 `Scripts/Demos/Transfer/Shared/TransferJointSpaceRadialPath.cs`、`PlanarArmKinematics`、`ArcLengthMotionProfile` 与 Action Zero Resource。
+`Scripts/Demos/Transfer/Mask` 递归检查 31 个 C# 文件，覆盖根控制器、工位、路由、PathEdge、基座轴、共享 Action Zero、Arm2 标定、工位显示层、保留算法资产、状态快照、UI、headless、可视诊断和 Adaptive 实验代码。共享依赖继续追踪到 `Scripts/Demos/Transfer/Shared/TransferJointSpaceRadialPath.cs`、`PlanarArmKinematics`、`ArcLengthMotionProfile` 与 Action Zero Resource；Adaptive 目录只用于识别边界，不纳入本文当前生产算法。
 
 ## 关键调用链
 
@@ -21,8 +21,9 @@
 transfer_mask_demo.tscn
 → TransferMaskDemoController._Ready()
 → 节点/Resource/Marker/Route 校验
-→ Arm1 StationMotion 或 Arm2 Polar/FoldedHome 路径构建
-→ ArcLengthMotionProfile / smoothstep 时间推进
+→ 两臂 TransferStationMotionPath 局部路径构建
+→ TransferArm1ActionZeroPlan 跨工位切换构建
+→ 局部 ArcLengthMotionProfile / Action Zero cubic smoothstep 时间推进
 → TickTransferPhase()
 → 运行守卫与 FK 残差
 → Node2D 关节和 Arm1BaseMover 写回
@@ -31,12 +32,13 @@ transfer_mask_demo.tscn
 
 ## 本轮论文变更
 
-1. 新建独立论文工程，不覆盖既有单臂论文。
-2. 建立 Arm1 移动基座 PRRR 与 Arm2 固定基座 RRR 的统一运动学解释。
-3. 完整描述工位 Marker、路由资源、局部路径、Action Zero、FoldThrough、时间律、八阶段状态机和 Carrier。
-4. 新增 17 张 TikZ 图、3 个算法环境、符号/工位/代码/公式追踪表和术语附录。
-5. 完成三轮本科生视角审计并据此修订正文。
-6. 纠正证据边界：现有 Legacy headless 只覆盖 Arm1，不作为 Arm2 兼容回转端到端证据。
+1. 保留独立论文工程，不覆盖既有单臂论文。
+2. 以当前场景树和 3580 行控制器重新梳理节点、Resource、Marker、路由、局部规划、时间推进、状态机与节点写回。
+3. 将 Arm2 正式改写为“共享 StationMotion 局部跨侧 + 固定基座 Joint2-only Action Zero 切换”，旧 Polar/FoldedHome 降为保留算法资产。
+4. 明确两臂共享 $150^\circ$、Rear、负弯折 Action Zero，并清除旧版 Arm2 $170^\circ$/Front 兼容覆盖表述。
+5. 补充 S10/S11 只属于显示层、不参与工位枚举、路由和运动规划的边界。
+6. 完成三轮读者理解与维护视角审计并据此修订正文；称谓统一为“读者”“开发者”和“维护者”。
+7. 重新运行 156 项 .NET 与四类 Godot headless；如实保留 240 FPS 连续重启 watchdog 失败。
 
 ## 回退
 

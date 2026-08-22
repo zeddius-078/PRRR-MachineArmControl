@@ -1,4 +1,4 @@
-\chapter{验证证据、诊断方法与本科生可读性审计}
+\chapter{验证证据、诊断方法与可读性审计}
 \label{chap:verification}
 
 \section{证据分层}
@@ -16,7 +16,16 @@
 
 \input{tables/validation_results}
 
-纯数学测试覆盖：FK/IK 回代、不可达投影状态、Action Zero 解析、Dock 轴、Arm1 局部路径、ArcLengthMotionProfile、极坐标互锁、(1:-2:1) 关节空间路径、FoldThrough 复合段和路由契约。Godot headless 场景覆盖默认完整流程、单循环和 Arm1 Legacy 对照。现有 Legacy 场景不覆盖 Arm2 的兼容极坐标回转。渲染捕获脚本在 Initial Action Zero、Arm2 普通径向、FoldThrough Singular、Rear 和恢复 Front 五类关键状态生成六张截图。
+纯数学测试覆盖 FK/IK 回代、不可达投影状态、Action Zero 解析、Dock 轴、两臂工位局部路径、ArcLengthMotionProfile、(1:-2:1) 关节空间径向路径、固定基座 Action Zero 切换、路由契约与显示层契约。Godot headless 场景覆盖默认完整流程、单循环、Arm1 Legacy 对照和 S10/S11 显示层切换。
+
+\sourcefact 当前生产控制器不存在“Arm2 默认/兼容路径”开关。以下两个类型仅为保留算法资产：
+
+\begin{itemize}
+\item \code{TransferPolarMotionPath}；
+\item \code{TransferArm2FoldedHomeMotion}。
+\end{itemize}
+
+它们的纯数学测试只能说明对应对象仍可计算，不能替代当前 StationMotion 路径的端到端证据。
 
 \section{关键验收量}
 
@@ -34,16 +43,16 @@ TCP FK 残差 & 不超过 \code{PathResidual}\newline\code{Tolerance} & 关节�
 IK 状态 & 正常规划必须 Exact、非 Projected & 不把不可达目标伪装成成功\\
 连续关节步长 & 不超过配置步长阈值 & 防止解支或角度包装跳变\\
 Action Zero 折弯 & 与目标幅值及 BendSign 一致 & 保持规范折叠构型\\
-腕点拓扑 & 普通 Arm2 路径为 Front；回转为 Rear & 避免非计划穿越\\
-FoldThrough 次数 & Front→Rear 一次，Rear→Front 一次 & 穿越过程可解释且唯一\\
+Arm2 Action Zero 拓扑 & 工位切换前后保持 Rear & 跨工位阶段只允许 Joint2 回转\\
+局部跨侧次数 & 伸出 Rear\(\rightarrow\)Front 一次；缩回 Front\(\rightarrow\)Rear 一次 & 每次局部取放片只穿越折叠邻域一次\\
 中心线包络 & 12 个采样中心点位于多边形内 & 二维软件包络守卫\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{三轮机械专业本科生阅读审计}
+\section{三轮读者理解与维护审计}
 
-本文在初版 PDF 基础上执行三轮独立阅读审计。每轮都假设读者已学过高等数学、理论力学或机械原理，但没有读过本项目源码，也不默认掌握 Godot。审计不以“读过”为通过，而以读者能否完成指定解释或维护任务为判据。
+本文在初版 PDF 基础上执行三轮独立阅读审计。审计不预设读者熟悉本项目源码或 Godot，也不以“读过”为通过，而以读者能否完成指定解释或维护任务为判据。
 
 \subsection{第一轮：物理对象和主线理解}
 
@@ -55,7 +64,7 @@ FoldThrough 次数 & Front→Rear 一次，Rear→Front 一次 & 穿越过程可
 
 \subsection{第三轮：使用、调试与维护}
 
-本轮以“修改一个工位、排查一次不可达、调整 Action Zero、比较 Arm2 默认/兼容模式”为任务。修订后的第 10 章为每个任务列出事实源、影响链、最小测试和禁止捷径，并单独评价当前类设计的易用性与维护成本。审计还纠正了一项证据误用：现有 Legacy headless 只切换 Arm1 模式，不能证明 Arm2 兼容回转已通过端到端验证。
+本轮以“修改一个工位、排查一次不可达、调整 Action Zero、追踪 Arm2 一条完整路由腿”为任务。修订后的第 10 章为每个任务列出事实源、影响链、最小测试和禁止捷径，并单独评价当前类设计的易用性与维护成本。审计进一步纠正了旧论文中的架构误读：Arm2 当前不是在 Polar 与 FoldedHome 两种模式间切换，而是以共享 StationMotion 完成工位局部跨侧、以固定基座 ActionZeroPlan 完成跨工位 Joint2 回转。
 
 \section{审计记录规则}
 
@@ -63,7 +72,14 @@ FoldThrough 次数 & Front→Rear 一次，Rear→Front 一次 & 穿越过程可
 
 \section{诊断脚本与运行日志}
 
-\code{TransferMaskHeadlessSmoke} 追踪 Arm1 轴约束、关节连续性、Action Zero、Arm2 极坐标互锁、全循环、连续重启和全局默认返回。\code{TransferMaskArmMotionTrace} 用于更细的运动记录；\code{TransferMaskVisualCapture} 捕获关键拓扑画面。日志证据应保留运行命令、退出码、时间、Git Commit 和关键配置，不只保存“PASS”截图。
+\code{TransferMaskHeadlessSmoke} 追踪 Arm1 轴约束、关节连续性、Action Zero、Arm2 局部径向互锁、Joint2-only 跨工位切换、全循环、连续重启和全局默认返回。两个需要特别解释的入口为：
+
+\begin{itemize}
+\item \code{ValidateArm2Polar}\newline\code{MotionInterlock()} 保留了历史命名，但当前观测对象是 StationMotion 与 ActionZeroPlan 的组合执行；它不代表控制器仍调用旧 Polar 类型；
+\item \code{TransferStationLayerHeadlessSmoke} 验证 S10/S11 只改变显示层，不创建路由工位。
+\end{itemize}
+
+日志证据应保留运行命令、退出码、时间、Git Commit 和关键配置，不只保存“PASS”截图。
 
 \section{不得外推的结论}
 

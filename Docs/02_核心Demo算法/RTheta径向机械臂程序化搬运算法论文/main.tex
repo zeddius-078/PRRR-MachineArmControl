@@ -1,0 +1,161 @@
+\documentclass[UTF8,zihao=-4,a4paper,openany]{ctexbook}
+
+\usepackage[left=28mm,right=24mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setCJKmainfont{SimSun}
+\setCJKsansfont{SimHei}
+\usepackage{amsmath,amssymb,mathtools,bm,amsthm}
+\usepackage{siunitx}
+\usepackage{booktabs,longtable,tabularx,array,seqsplit}
+\usepackage{graphicx,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds,decorations.pathreplacing}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{csquotes}
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=none,
+  giveninits=true,
+  maxbibnames=8
+]{biblatex}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  bookmarksnumbered=true,
+  pdfstartview=FitH
+]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_\do\-\do\.}
+\makeatother
+
+\addbibresource{references.bib}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+\DeclareSIUnit{\modelunit}{MU}
+\sisetup{per-mode=symbol,detect-all}
+\emergencystretch=2em
+
+\definecolor{FactColor}{HTML}{165D8C}
+\definecolor{AssumptionColor}{HTML}{6B4FA1}
+\definecolor{DecisionColor}{HTML}{7A4E00}
+\definecolor{BoundaryColor}{HTML}{A33A2B}
+\definecolor{FutureColor}{HTML}{2C7A3F}
+\definecolor{CodeBackground}{HTML}{F5F7FA}
+
+\newcommand{\sourcefact}{\textcolor{FactColor}{\textbf{【源码事实】}}}
+\newcommand{\modelingassumption}{\textcolor{AssumptionColor}{\textbf{【建模约定】}}}
+\newcommand{\engineeringdecision}{\textcolor{DecisionColor}{\textbf{【工程决策】}}}
+\newcommand{\validationboundary}{\textcolor{BoundaryColor}{\textbf{【验证边界】}}}
+\newcommand{\futurework}{\textcolor{FutureColor}{\textbf{【扩展建议】}}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\tablecode}[1]{{\ttfamily\footnotesize\expandafter\seqsplit\expandafter{\detokenize{#1}}}}
+\newcommand{\hashcode}[1]{{\ttfamily\scriptsize\expandafter\seqsplit\expandafter{\detokenize{#1}}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\trans}{\mathsf{T}}
+\newcommand{\FK}{\operatorname{FK}}
+\newcommand{\wrap}{\operatorname{wrap}}
+\newcommand{\clamp}{\operatorname{clamp}}
+
+\newtheorem{definition}{定义}[chapter]
+\newtheorem{proposition}{命题}[chapter]
+\newtheorem{corollary}{推论}[chapter]
+\theoremstyle{remark}
+\newtheorem{remark}{说明}[chapter]
+
+\lstset{
+  language=[Sharp]C,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{CodeBackground},
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  tabsize=4
+}
+
+\SetKwInput{KwInput}{输入}
+\SetKwInput{KwOutput}{输出}
+\SetKw{KwFail}{失败}
+\SetKw{KwSuccess}{成功}
+\SetAlgorithmName{算法}{算法}{算法目录}
+
+\crefname{equation}{式}{式}
+\Crefname{equation}{式}{式}
+\crefname{figure}{图}{图}
+\Crefname{figure}{图}{图}
+\crefname{table}{表}{表}
+\Crefname{table}{表}{表}
+\crefname{algocf}{算法}{算法}
+\Crefname{algocf}{算法}{算法}
+\crefname{definition}{定义}{定义}
+\Crefname{definition}{定义}{定义}
+\crefname{proposition}{命题}{命题}
+\Crefname{proposition}{命题}{命题}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small R+\texorpdfstring{$\theta$}{theta} 径向机械臂程序化搬运算法研究}
+\fancyhead[RE,LO]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\numberwithin{equation}{chapter}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\onehalfspacing
+
+\title{\heiti R+\texorpdfstring{$\theta$}{theta} 径向机械臂程序化搬运算法研究\\
+\vspace{0.5em}
+\large 基于 Godot 4.5 Mono 与 C\# 当前实现的闭式运动学、时间律、伪代码与验证}
+\author{PRRR-Arm 项目组}
+\date{2026 年 8 月}
+
+\begin{document}
+
+\frontmatter
+\maketitle
+\input{chapters/00_abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\listofalgorithms
+
+% openany 下正文紧接前置目录，避免重复的 cleardoublepage 空白页。
+\let\rthetasavedcleardoublepage\cleardoublepage
+\let\cleardoublepage\clearpage
+\mainmatter
+\let\cleardoublepage\rthetasavedcleardoublepage
+\include{chapters/01_source_and_problem_audit}
+\include{chapters/02_configuration_and_coordinates}
+\include{chapters/03_closed_form_kinematics}
+\include{chapters/04_workspace_singularity_branch}
+\include{chapters/05_polar_path_and_station}
+\include{chapters/06_time_law_and_state_machine}
+\include{chapters/07_pseudocode_bridge}
+\include{chapters/08_godot_csharp_mapping}
+\include{chapters/09_validation_and_diagnostics}
+\include{chapters/10_boundaries_improvement_conclusion}
+
+\appendix
+\include{appendices/terminology}
+\include{appendices/derivations}
+\include{appendices/source_register}
+
+\backmatter
+\printbibliography[heading=bibintoc,title={参考文献}]
+
+\end{document}

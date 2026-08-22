@@ -1,0 +1,30 @@
+\begingroup
+\small
+\begin{longtable}{p{0.18\textwidth}p{0.20\textwidth}p{0.27\textwidth}p{0.18\textwidth}}
+\caption{数学、流程与当前 C\# 实现映射}\label{tab:code-mapping}\\
+\toprule
+论文概念 & 类型或节点 & 函数/字段 & 责任\\
+\midrule
+\endfirsthead
+\toprule
+论文概念 & 类型或节点 & 函数/字段 & 责任\\
+\midrule
+\endhead
+极坐标状态 & \tablecode{RThetaMotionState} & \tablecode{Radius/Theta/Branch} & 唯一连续运动状态及离散分支\\
+闭式关节解 & \tablecode{RThetaJointSolution} & \tablecode{Joint2/3/4} 等字段 & 保存派生结果，不反向成为状态\\
+方向和目标 & \tablecode{RThetaKinematics} & \tablecode{Direction/PickupOffset} & 生成 $\bm u(\theta)$ 与 $R\bm u(\theta)$\\
+可达域 & \tablecode{RThetaKinematics} & \tablecode{MinimumRadius/MaximumRadius} & 理论半径边界\\
+闭式逆解 & \tablecode{RThetaKinematics} & \tablecode{TrySolve} & 实现\cref{eq:rtheta-closed-form}\\
+状态机 & \tablecode{RThetaTransferController} & \tablecode{MotionPhase}、\tablecode{_Process} & 五阶段执行和逐帧采样\\
+首段选择 & 同上 & \tablecode{StartCycle} & 最短角旋转或直接伸出\\
+阶段配置 & 同上 & 三个 \code{Begin...} 方法 & 起止值、速度和持续时间\\
+进度函数 & 同上 & \tablecode{TrapezoidalProgress} & 实现\cref{eq:trapezoidal-progress}\\
+关节写回 & Joint2--Joint4 & \tablecode{ApplyPolarPose} & 求解后写相对 \tablecode{Rotation}\\
+承片点 & EndEffector & \tablecode{ToGlobal(PickupLocalOffset)} & 读取真实节点链末端位置\\
+工位姿态 & StationVisual & \tablecode{UpdateStationVisual} & 目标点、开口方向和素材偏移\\
+物料归属 & Wafer & \tablecode{RefreshWafer} & 根据 Carrier 写全局位置与角度\\
+轨迹预览 & Demo 根节点 & \tablecode{_Draw/DrawPredictedRotationArc} & 只读显示，不驱动执行\\
+运行契约 & \tablecode{RThetaTransferHeadlessSmoke} & 四个 Validate/Track 方法 & 闭式网格、工位、逐帧与状态机\\
+\bottomrule
+\end{longtable}
+\endgroup

@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://PRRR_Arm/RThetaTransferDemo/RThetaTransferHeadlessSmoke.cs" id="1_smoke"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/RThetaTransferDemo/r_theta_transfer_demo.tscn" id="2_demo"]
+
+[node name="RThetaTransferHeadlessSmoke" type="Node"]
+script = ExtResource("1_smoke")
+
+[node name="RThetaTransferDemo" parent="." instance=ExtResource("2_demo")]

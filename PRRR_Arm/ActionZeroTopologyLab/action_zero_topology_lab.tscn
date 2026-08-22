@@ -403,8 +403,8 @@ text = "纯径向"
 
 [node name="PlannedFold" type="Button" parent="UI/Panel/Layout/PathButtons"]
 layout_mode = 2
-text = "关节穿越"
 tooltip_text = "明确执行 J2:+s、J3:-2s、J4:+s，主动经过完全折叠位；不调用 IK。"
+text = "关节穿越"
 
 [node name="CW" type="Button" parent="UI/Panel/Layout/PathButtons"]
 layout_mode = 2

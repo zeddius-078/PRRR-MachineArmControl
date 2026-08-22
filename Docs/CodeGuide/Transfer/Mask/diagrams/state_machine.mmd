@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> ExtendToPick: StartNextTransfer succeeds
+    ExtendToPick --> PickDwell: source path reaches 1
+    PickDwell --> RetractFromPick: dwell elapsed / wafer on arm
+    RetractFromPick --> HomeTransfer: source path reaches 0
+    HomeTransfer --> ExtendToPlace: Arm1 action-zero / Arm2 FoldThrough or polar complete
+    ExtendToPlace --> PlaceDwell: target path reaches 1
+    PlaceDwell --> RetractFromPlace: dwell elapsed / wafer at station
+    RetractFromPlace --> Idle: target path reaches 0 / complete leg
+    Idle --> ReturnToGlobalDefault: cycle idle delay elapsed
+    ReturnToGlobalDefault --> Idle: Arm1 reaches global default

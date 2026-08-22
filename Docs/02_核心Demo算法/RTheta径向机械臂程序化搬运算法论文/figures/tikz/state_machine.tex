@@ -1,0 +1,17 @@
+\begin{tikzpicture}[
+  node distance=9mm and 6mm,
+  state/.style={draw,rounded corners,minimum height=9mm,minimum width=24mm,align=center,fill=blue!4},
+  arrow/.style={-{Latex[length=2mm]},thick}
+]
+\node[state] (idle) {Idle};
+\node[state,right=of idle] (rot) {Rotating\\$R=R_s$};
+\node[state,right=of rot] (ext) {Extending\\$\theta=\theta_K$};
+\node[state,below=of ext] (dwell) {Dwell\\取/放片};
+\node[state,left=of dwell] (ret) {Retracting\\$\theta=\theta_K$};
+\draw[arrow] (idle)--(rot);
+\draw[arrow] (rot)--(ext);
+\draw[arrow] (ext)--(dwell);
+\draw[arrow] (dwell)--(ret);
+\draw[arrow] (ret.west)-| node[pos=0.25,below,font=\small]{完成} (idle.south);
+\draw[arrow,dashed] (idle.north) to[bend left=24] node[above,font=\small]{$\Delta\theta\approx0$ 时跳过旋转} (ext.north);
+\end{tikzpicture}

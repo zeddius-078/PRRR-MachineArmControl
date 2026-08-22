@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3 uid="uid://d3xqw0cbhkq0m"]
+[gd_scene load_steps=35 format=3 uid="uid://d3xqw0cbhkq0m"]
 
 [ext_resource type="Script" uid="uid://cb62vdckldp2" path="res://Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs" id="1_controller"]
 [ext_resource type="Script" uid="uid://b8y2vn6q4k1wc" path="res://Scripts/Demos/Transfer/Mask/TransferStationNode.cs" id="2_station"]
@@ -24,6 +24,7 @@
 [ext_resource type="Texture2D" uid="uid://bt6275lbi32py" path="res://PRRR_Arm/TransWafer_demo/Arm3.png" id="22_arm3"]
 [ext_resource type="Texture2D" uid="uid://b5uw2it5flqdv" path="res://PRRR_Arm/TransWafer_demo/EndEffected.png" id="23_end"]
 [ext_resource type="Resource" path="res://PRRR_Arm/ActionZero/transfer_action_zero_profile.tres" id="24_action_profile"]
+[ext_resource type="Script" uid="uid://cjt0rts2wsn1p" path="res://Scripts/Demos/Transfer/Mask/TransferStationLayerSwitcher.cs" id="25_layer_switcher"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_station"]
 font_size = 18
@@ -641,6 +642,119 @@ text = "S09"
 label_settings = SubResource("LabelSettings_station")
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="StationLayerVisuals" type="Node2D" parent="."]
+
+[node name="S10" type="Node2D" parent="StationLayerVisuals"]
+visible = false
+position = Vector2(808, 181)
+
+[node name="Visual" type="Sprite2D" parent="StationLayerVisuals/S10"]
+z_index = 12
+rotation = 0.523599
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="StationLayerVisuals/S10"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+rotation = 0.523599
+text = "S10"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="S11" type="Node2D" parent="StationLayerVisuals"]
+visible = false
+position = Vector2(807, 403)
+
+[node name="Visual" type="Sprite2D" parent="StationLayerVisuals/S11"]
+z_index = 12
+rotation = -0.523599
+texture = ExtResource("16_station_texture")
+
+[node name="NameLabel" type="Label" parent="StationLayerVisuals/S11"]
+z_index = 14
+offset_left = -48.0
+offset_top = -14.0
+offset_right = 48.0
+offset_bottom = 14.0
+rotation = -0.523599
+text = "S11"
+label_settings = SubResource("LabelSettings_station")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StationLayerSwitchers" type="Node2D" parent="."]
+z_index = 24
+
+[node name="S06S10" type="VBoxContainer" parent="StationLayerSwitchers" node_paths=PackedStringArray("Controller", "UpperStation", "LowerStationVisual", "Wafer", "UpperTab", "LowerTab")]
+offset_left = 696.0
+offset_top = 146.0
+offset_right = 736.0
+offset_bottom = 216.0
+theme = ExtResource("6_theme")
+theme_override_constants/separation = 4
+script = ExtResource("25_layer_switcher")
+Controller = NodePath("../..")
+UpperStation = NodePath("../../Stations/S06")
+LowerStationVisual = NodePath("../../StationLayerVisuals/S10")
+Wafer = NodePath("../../Wafer")
+UpperTab = NodePath("UpperTab")
+LowerTab = NodePath("LowerTab")
+
+[node name="UpperTab" type="Button" parent="StationLayerSwitchers/S06S10"]
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+tooltip_text = "显示上层工位 S06"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"StationLayerTabButton"
+toggle_mode = true
+text = "06"
+
+[node name="LowerTab" type="Button" parent="StationLayerSwitchers/S06S10"]
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+tooltip_text = "显示下层工位 S10"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"StationLayerTabButton"
+toggle_mode = true
+text = "10"
+
+[node name="S04S11" type="VBoxContainer" parent="StationLayerSwitchers" node_paths=PackedStringArray("Controller", "UpperStation", "LowerStationVisual", "Wafer", "UpperTab", "LowerTab")]
+offset_left = 696.0
+offset_top = 368.0
+offset_right = 736.0
+offset_bottom = 438.0
+theme = ExtResource("6_theme")
+theme_override_constants/separation = 4
+script = ExtResource("25_layer_switcher")
+Controller = NodePath("../..")
+UpperStation = NodePath("../../Stations/S04")
+LowerStationVisual = NodePath("../../StationLayerVisuals/S11")
+Wafer = NodePath("../../Wafer")
+UpperTab = NodePath("UpperTab")
+LowerTab = NodePath("LowerTab")
+
+[node name="UpperTab" type="Button" parent="StationLayerSwitchers/S04S11"]
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+tooltip_text = "显示上层工位 S04"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"StationLayerTabButton"
+toggle_mode = true
+text = "04"
+
+[node name="LowerTab" type="Button" parent="StationLayerSwitchers/S04S11"]
+custom_minimum_size = Vector2(40, 32)
+layout_mode = 2
+tooltip_text = "显示下层工位 S11"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"StationLayerTabButton"
+toggle_mode = true
+text = "11"
 
 [node name="TransferPaths" type="Node2D" parent="."]
 

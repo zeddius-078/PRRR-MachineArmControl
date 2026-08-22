@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Mask/Adaptive/TransferAdaptiveStationHeadlessSmoke.cs" id="1_smoke"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/TransferMaskAdaptiveDemo/transfer_mask_adaptive_station_demo.tscn" id="2_demo"]
+
+[node name="TransferAdaptiveStationHeadlessSmoke" type="Node" node_paths=PackedStringArray("Sizing", "Demo")]
+script = ExtResource("1_smoke")
+Sizing = NodePath("AdaptiveStationDemo")
+Demo = NodePath("AdaptiveStationDemo/TransferMaskDemo")
+
+[node name="AdaptiveStationDemo" parent="." instance=ExtResource("2_demo")]

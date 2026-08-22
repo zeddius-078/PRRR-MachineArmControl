@@ -1,0 +1,63 @@
+\chapter{构型、坐标系与 $R+\theta$ 状态定义}
+\label{chap:configuration}
+
+\section{“R+theta”不是关节类型序列}
+
+\sourcefact 当前场景的主动机械链为固定基座平面 R--R--R：Joint2、Joint3 和 Joint4 都是 \code{Node2D.Rotation}。项目名称中的 PRRR 平移关节在该 Demo 中没有参与运动；本文把基座位置视为常量。术语“$R+\theta$”中的 $R$ 是承片点半径，不是 Revolute Joint 的字母 R。
+
+\begin{definition}[$R+\theta$ 运动状态]
+连续状态定义为
+\begin{equation}
+  \bm x_p=
+  \begin{bmatrix}R&\theta\end{bmatrix}^{\trans},
+  \qquad R\ge 0,
+  \label{eq:polar-state}
+\end{equation}
+并附加离散分支 $\sigma\in\{-1,+1\}$。控制器保存
+\(
+\mathcal S=(R,\theta,\sigma)
+\)，而关节向量
+\(
+\bm q=[q_2,q_3,q_4]^{\trans}
+\)
+是闭式函数 $\bm q=f(\mathcal S)$ 的输出。
+\end{definition}
+
+\section{机械结构与几何量}
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/configuration_coordinates}
+  \caption{等长双主臂、共线工具偏移与 $R+\theta$ 坐标定义}
+  \label{fig:configuration-coordinates}
+\end{figure}
+
+两段主臂长度均为 $L$。Joint4 到 EndEffector 根节点的距离为 $T_r$，EndEffector 根节点到承片点的局部偏移为 $T_f$；当前素材方向与逻辑 $x$ 轴一致，故
+\begin{equation}
+  T=T_r+T_f=193+69=262\ \mathrm{MU}.
+  \label{eq:tool-offset-total}
+\end{equation}
+这里的承片点相当于项目中的 pickup point，也承担本文 TCP 的位置角色；它不是 Joint4，也不是 EndEffector 节点原点。
+
+\section{数学坐标与 Godot 坐标}
+
+定义数学坐标系 $\Sigma_M$：$x$ 向右、$y$ 向上、逆时针为正。Godot Canvas 坐标系 $\Sigma_G$ 的 $x$ 向右、$y$ 向下，\code{Vector2.FromAngle} 的正角在屏幕上表现为顺时针。二者满足
+\begin{equation}
+  {}^M\bm p=
+  \underbrace{\begin{bmatrix}1&0\\0&-1\end{bmatrix}}_{\bm H}
+  ({}^G\bm p-{}^G\bm p_B),
+  \qquad
+  \theta^M=-\theta^G,
+  \qquad
+  q_i^M=-q_i^G.
+  \label{eq:godot-math-map}
+\end{equation}
+反射矩阵 $\bm H$ 不改变欧氏距离，因此同一 $R$、$L$、$T$ 可直接用于两套坐标。Godot 的父子 \code{Node2D} 变换负责把局部关节旋转累积为全局姿态\cite{godot_node2d_45,godot_coordinate_systems_45}。
+
+\section{统一符号与代码变量}
+
+\input{tables/symbols}
+
+\section{构型成立的必要条件}
+
+闭式形式依赖三条结构约束：两主臂等长；工具偏移与 Joint4 的末端方向共线；工具方向被约束为径向 $\theta$。如果 $L_1\ne L_2$、工具偏移含横向分量，或工位要求独立工具姿态 $\phi\ne\theta$，则当前对称解不再成立，需要一般平面 IK 或额外姿态变量。

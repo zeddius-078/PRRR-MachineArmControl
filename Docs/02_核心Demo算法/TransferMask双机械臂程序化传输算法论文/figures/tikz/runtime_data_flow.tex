@@ -8,12 +8,12 @@
 \node[flowbox] (scene) {场景/Resource\\Marker 与路由};
 \node[flowbox,right=of scene] (discover) {发现与冻结\\配置指纹};
 \node[check,right=of discover] (validate) {几何、权限、\\拓扑均有效？};
-\node[flowbox,right=of validate] (plan) {生成 Arm1/Arm2\\不可变路径};
+\node[flowbox,right=of validate] (plan) {生成两臂工位路径\\与 Action Zero 计划};
 \node[flowbox,right=of plan] (time) {时间律\\\(s=\sigma(t)\)};
 \node[flowbox,below=of time] (sample) {路径/关节采样};
 \node[check,left=of sample] (guard) {残差、轴、拓扑、\\包络通过？};
 \node[flowbox,left=of guard] (write) {写 BaseMover 与\\Joint2/3/4};
-\node[flowbox,left=of write] (snapshot) {刷新掩膜\\发布进度快照};
+\node[flowbox,left=of write] (snapshot) {刷新掩膜\\发布只读快照};
 \draw[arr] (scene)--(discover);
 \draw[arr] (discover)--(validate);
 \draw[arr] (validate)--node[above]{是}(plan);

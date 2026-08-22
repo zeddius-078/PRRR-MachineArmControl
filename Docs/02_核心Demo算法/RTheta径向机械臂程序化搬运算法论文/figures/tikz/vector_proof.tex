@@ -1,0 +1,15 @@
+\begin{tikzpicture}[scale=1.0,>=Latex]
+\coordinate (B) at (0,0);
+\coordinate (A) at (2.2,1.35);
+\coordinate (C) at (4.4,0);
+\draw[->,gray] (-0.3,0)--(5.4,0) node[right]{$\bm u(\theta)$ 轴};
+\draw[very thick,blue!70!black,->] (B)--(A) node[midway,above left]{$L\bm u(\theta-\sigma\alpha)$};
+\draw[very thick,blue!70!black,->] (A)--(C) node[midway,above right]{$L\bm u(\theta+\sigma\alpha)$};
+\draw[very thick,green!55!black,->] (B)--(C) node[midway,below]{$2L\cos\alpha\,\bm u(\theta)=d\bm u(\theta)$};
+\fill (B) circle (2pt) node[below]{Base};
+\fill (A) circle (2pt) node[above]{Joint3};
+\fill (C) circle (2pt) node[below]{Joint4 / 腕点};
+\draw (0.75,0) arc[start angle=0,end angle=31.5,radius=0.75];
+\node at (1.0,0.28) {$\alpha$};
+\draw[dashed] (A)--(2.2,0);
+\end{tikzpicture}

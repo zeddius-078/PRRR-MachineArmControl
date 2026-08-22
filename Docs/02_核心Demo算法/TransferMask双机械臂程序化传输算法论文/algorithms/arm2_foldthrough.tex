@@ -1,14 +1,17 @@
 \begin{algorithm}[htbp]
-\caption{Arm2 默认 FoldThrough HomeTransfer 构建}
+\caption{Arm2 当前共享工位路径与固定基座 HomeTransfer 构建}
 \label{alg:arm2-foldthrough}
-\KwInput{Front Action Zero、固定基座、源/目标方位、关节速度、坡道和 \(1\!:\!-2\!:\!1\) 设置}
-\KwOutput{三段 \code{TransferArm2FoldedHomeMotion} 或明确失败}
-把局部 Front 姿态旋转到源方位并按当前关节展开\;
-以目标有符号腕距 \(-r_w^0\) 创建源 Front→Rear 路径\;
-计算最短 \(\Delta\theta=\wrap(\theta_T-\theta_S)\)\;
-把 Front 姿态旋转到目标方位，创建目标 Front→Rear 路径\;
-验证源 Rear 只改变 Joint2 后等于目标 Rear\;
-分别创建源穿越、Rear 回转、目标穿越三个半余弦轮廓\;
-逐样本验证 FK、拓扑、中心线包络和原始关节步长\;
-\eIf{恰好两次方向相反的单次穿越且全部通过}{\KwSuccess 返回复合运动\;}{\KwFail 关节写入前拒绝\;}
+\KwInput{固定基座、共享 Rear Action Zero、源/目标工位、工位运动设置、Joint2 速度}
+\KwOutput{源/目标 \code{TransferStationMotionPath} 与固定基座 \code{ActionZeroPlan}，或明确失败}
+\ForEach{源工位和目标工位 \(K\)}{
+  计算径向轴 \(\bm e_K\)，把共享 Action Zero 仅绕 Joint2 转到工位方位\;
+  以 \(\bm p_I=\bm p_B\) 调用 \code{TransferStationMotionPlanner.TryBuild()}\;
+  要求路径为 Centered，且全部样本携带有限关节姿态\;
+  逐样本验证 FK 残差、关节连续性、中心线包络和腕点侧\;
+  要求 Rear、Front 均出现且非奇异侧别恰好变化一次\;
+}
+将目标 Joint2 展开到源 Joint2 附近\;
+调用 \code{TryCreateFixedBase()}，要求基座、Joint3、Joint4 固定\;
+逐样本验证 HomeTransfer 包络和 J2-only 约束\;
+\eIf{源路径、目标路径和 HomeTransfer 全部通过}{\KwSuccess 返回三对象会话\;}{\KwFail 在状态机启动前拒绝\;}
 \end{algorithm}

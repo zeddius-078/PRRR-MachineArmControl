@@ -18,18 +18,43 @@
 
 \begin{enumerate}[label=\arabic*)]
 \item 检查两套 Rig、Marker、Stations、Paths、AllowedMotionArea、Wafer 和 Routes 绑定；
-\item 解析 Arm1 Action Zero 和 Arm2 兼容覆盖；
+\item 以同一 Resource、无兼容覆盖方式分别解析两臂 Action Zero，并冻结指纹；
 \item 对照场景节点验证 \(L_1,L_2,\bm r_T\)；
-\item 建立 Dock A--B 轴和 Park/Action Zero 姿态；
+\item 验证公共中心线，建立 Dock A--B 轴和 Park/Action Zero 姿态；
 \item 发现所有工位和 Path2D 边；
 \item 为每个 Arm1 工位预建局部路径并验证弧长时间律；
-\item 对每条路由腿验证权限、拓扑边、Arm2 极坐标/FoldThrough 样本；
+\item 对每条 Arm2 路由腿预建源/目标共享工位路径和 J2-only Action Zero 计划，并验证跨侧、包络和 Path2D 拓扑；
 \item 全部通过后才启用状态机。
 \end{enumerate}
 
+\section{从路由步骤到运动会话的调用链}
+
+\code{StartNextTransfer()} 不是直接播放一条 Curve2D。它先检查当前掩膜必须停在源步骤，随后从目标步骤的 \code{ArrivalArm} 选择 Rig，并按机械臂构造一次只属于当前路由腿的运动会话：
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{一条路由腿启动时的真实方法调用链}
+\label{tab:transfer-preparation-call-chain}
+\begin{tabularx}{\textwidth}{@{}p{0.20\textwidth}p{0.35\textwidth}X@{}}
+\toprule
+阶段 & 方法 & 输入与输出\\
+\midrule
+状态核对 & \code{StartNextTransfer()} & 源/目标步骤、Carrier、当前工位、执行臂\\
+Arm1 准备 & \code{TryPrepareArm1TransferMotion()} & 两条 StationMotionPath；可选移动基座 ActionZeroPlan\\
+Arm2 准备 & \code{TryPrepareArm2TransferMotion()} & 两条对心 StationMotionPath；固定基座 ActionZeroPlan\\
+局部路径 & \code{TryBuildArm1StationPath()}\newline\code{TryBuildArm2StationPath()} & Marker/工位中心、规范 Home 姿态、规划设置\\
+跨站计划 & \code{TransferArm1ActionZeroPlan.TryCreate()}\newline\code{TryCreateFixedBase()} & Mover/J2 起终点，固定的 J3/J4，计划时长\\
+启动写入 & \code{ApplyArm1ActionZero()} 或\newline\code{ApplyArm2StationPathSample(path,0)} & 先把活动臂对齐到源 Action Zero，再进入 ExtendToPick\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+路径对象在该腿开始前全部创建并验证；状态机运行期间不重新读取路由来决定几何。这使错误能够在动作启动前暴露，也避免源、目标 Marker 在一条动作中被混合解释。
+
 \section{控制器、纯数学对象与 UI 的边界}
 
-\code{TransferMaskDemoController} 同时承担场景编排和运行状态，但几何对象保持无节点状态。共享运动学和基座约束由 \code{PlanarArmKinematics}、\code{TransferBaseAxis} 承担；两臂路径分别由 Station、Polar、JointSpaceRadial 和 FoldedHomeMotion 类型承担。这些对象均可独立采样或测试。UI 通过 \code{ProgressChanged} 获取快照，不读取内部可变字段。
+\code{TransferMaskDemoController} 同时承担场景编排和运行状态，但几何对象保持无节点状态。共享运动学和基座约束由 \code{PlanarArmKinematics}、\code{TransferBaseAxis} 承担；两臂局部路径由 StationMotion/JointSpaceRadial 类型承担，两臂跨工位动作由同一 ActionZeroPlan 值类型承担。UI 通过 \code{ProgressChanged} 获取快照，不读取内部可变字段。
 
 \input{tables/code_mapping}
 \input{tables/formula_traceability}
@@ -38,7 +63,36 @@
 
 Arm1 写回先调用 \code{TryWriteArm1BasePosition()}；该函数重新检查 Dock Marker 未变，再把请求位置限制在标定轴上。Cartesian 样本通过精确 IK 和残差检查后调用 \code{ApplyJoints()}；携带关节姿态的 Radial 样本先按当前姿态展开，再直接写回。
 
-Arm2 普通路径在每个样本写回前依次检查：固定基座未变、Action Zero Marker 未变、极坐标互锁、Front 拓扑、AllowedMotionArea、精确 IK、Action Zero 约束、BendSign、关节步长和 FK 残差。FoldThrough 路径不运行 IK，改为检查复合样本、Rear 拓扑、中心线包络、速度推导步长和 FK 残差。
+Arm2 局部路径的每个样本都必须携带显式关节姿态。局部路径写回入口为
+
+\begin{center}
+\code{ApplyArm2StationPathSample()}。
+\end{center}
+
+该方法检查工位和固定基座标定未变、样本有限、FK 回代残差和中心线包络，然后才调用 \code{ApplyJoints()}。路径创建阶段已额外检查 Rear/Front 均出现且恰好一次跨侧。HomeTransfer 则由 \code{TickArm2ActionZeroTransfer()} 再次确认 Joint3/Joint4 固定和包络有效后写回。
+
+\section{八阶段到执行方法的分派}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{\code{TickTransferPhase()} 的阶段分派与物料事件}
+\label{tab:phase-method-dispatch}
+\begin{tabularx}{\textwidth}{@{}p{0.16\textwidth}p{0.25\textwidth}p{0.27\textwidth}X@{}}
+\toprule
+阶段 & Arm1 & Arm2 & 状态/物料事件\\
+\midrule
+ExtendToPick & \code{TickArm1LocalMotion()} & \code{TickArm2StationMotion()} & 源路径 0→1\\
+PickDwell & 保持源端点 & 保持源端点 & \code{EnterPhase()} 将 Carrier 设为活动臂\\
+RetractFromPick & \code{TickArm1LocalMotion()} & \code{TickArm2StationMotion()} & 源路径 1→0，掩膜跟随 TCP\\
+HomeTransfer & \code{TickArm1HomeTransfer()} & \code{TickArm2ActionZeroTransfer()} & 规范 Action Zero 间切换\\
+ExtendToPlace & \code{TickArm1LocalMotion()} & \code{TickArm2StationMotion()} & 目标路径 0→1，继续承载\\
+PlaceDwell & 保持目标端点 & 保持目标端点 & 工位改为目标，Carrier 清空\\
+RetractFromPlace & \code{TickArm1LocalMotion()} & \code{TickArm2StationMotion()} & 目标路径 1→0，完成路由腿\\
+Idle & 等待/启动下一腿 & 等待/启动下一腿 & 可连续循环或返回全局默认位\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{错误类别及其机械含义}
 
@@ -51,11 +105,11 @@ Arm2 普通路径在每个样本写回前依次检查：固定基座未变、Act
 \toprule
 错误类别 & 机械/数学含义 & 行为\\
 \midrule
-\code{ActionZeroProfile}\newline\code{Mismatch} & Resource、兼容覆盖、Marker 或场景几何不一致 & 初始化或运行前停止\\
+\code{ActionZeroProfile}\newline\code{Mismatch} & Resource、Marker、共享指纹或场景几何不一致 & 初始化或运行前停止\\
 \code{JointSpaceRadial}\newline\code{Invalid} & 等长、对齐、搜索终点、单调或限位不成立 & 拒绝生成路径\\
 \code{WristTopologyViolation} & 普通路径进入错误腕点侧或横向边界 & 关节写入前停止\\
 \code{WristSingularityGuard} & 腕点进入内奇异裕量 & 关节写入前停止\\
-\code{PlannedFoldThrough}\newline\code{Violation} & 穿越次数、Rear 回转、包络、步长或 FK 失效 & 关节写入前停止\\
+\code{PlannedFoldThrough}\newline\code{Violation} & Arm2 跨侧次数、中心线包络或 FK 失效 & 关节写入前停止\\
 Arm1 base error & 轴标定变化、轴外或行程外请求 & 基座写入前停止\\
 \bottomrule
 \end{tabularx}
@@ -68,3 +122,5 @@ Arm1 base error & 轴标定变化、轴外或行程外请求 & 基座写入前�
 \section{场景资源的实际引用}
 
 主场景直接引用旧机械臂纹理路径作为视觉资源，但核心逻辑长度来自 Action Zero Resource 和 Joint 节点位置。本文只是解释当前 TransferMask 事实，不把其视觉资源组织方式误写为通用素材适配架构。UI 主题和 StationProgressItem 只控制状态显示，不影响路径规划。
+
+S10/S11 及其 \code{TransferStationLayerSwitcher} 同样属于显示层。Switcher 读取 \code{WaferCarrier}、\code{WaferStation} 和进度快照，只调整可见性、透明度、缩放与 Z 顺序；它没有创建 \code{TransferStationNode}，也不进入 \code{DiscoverSceneData()} 的工位字典。

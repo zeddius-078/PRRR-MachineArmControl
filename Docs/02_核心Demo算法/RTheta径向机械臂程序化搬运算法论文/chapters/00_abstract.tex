@@ -1,0 +1,22 @@
+\chapter*{摘\quad 要}
+\addcontentsline{toc}{chapter}{摘要}
+
+本文以 PRRR-Arm 仓库当前的 \code{RThetaTransferDemo} 为唯一工程事实源，研究固定基座、等长双主臂和共线末端工具条件下的 $R+\theta$ 单叉径向搬运算法。这里的 $R$ 表示基座到承片点的径向距离，$\theta$ 表示径向方位角；它们是任务空间的两个连续控制变量，不是将三个转动关节独立插值。本文从场景节点链和 C\# 数据结构出发，建立腕点有符号半径 $d=R-T$，证明闭式解
+\(
+q_2=\theta-\sigma\alpha,
+q_3=2\sigma\alpha,
+q_4=-\sigma\alpha
+\)，其中 $\alpha=\arccos[d/(2L)]$，$\sigma\in\{-1,+1\}$ 为固定折叠分支。由此严格得到工具姿态 $q_2+q_3+q_4=\theta$ 和承片点位置 $\bm p_{\mathrm{TCP}}=\bm p_B+R\bm u(\theta)$。
+
+在路径层，算法先以安全半径执行最短角旋转，再沿目标径向线伸出、取放停留并原路缩回。本文证明其空间几何在圆弧与径向线连接处不满足 $G^1$，但分阶段梯形速度时间律使连接时刻速度回到零，从而保持时间轨迹的一阶连续。为弥补数学推导与工程代码之间的断层，论文为闭式求解、动作启动、逐帧采样和运行时验证分别给出可追踪伪代码，并映射到 Godot 4.5 Mono/C\# 的具体类型、方法和节点写回。
+
+当前 headless 证据覆盖两个取放循环、八方向工位口朝向、80 组闭式运动学网格以及逐帧 TCP 残差。60 FPS 与 240 FPS 均通过，实测最大承片点误差为 $0.0002$ 个 Godot Canvas 数值单位。该结果属于软件仿真验证，不代表毫米标定、实体碰撞、驱动器约束或真机验收。
+
+\noindent\textbf{关键词：}径向机械臂；$R+\theta$；闭式运动学；极坐标路径；梯形速度曲线；Godot；C\#；伪代码
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This thesis audits the current \code{RThetaTransferDemo} implementation and derives its two-variable radial transfer model. The controlled task-space state is $(R,\theta,\sigma)$, where $R$ is the pickup-point radius, $\theta$ is the radial direction, and $\sigma$ selects one fixed folding branch. Under equal main-link lengths and a collinear tool offset, a closed-form mapping produces all three revolute-joint angles while preserving both the pickup position and tool direction. The motion sequence separates safe-radius rotation from radial extension and retraction, and uses a normalized trapezoidal-speed progress law. Four pseudocode blocks bridge the mathematical model, phase execution, Godot node updates, and headless verification. Current 60 FPS and 240 FPS software tests pass with a measured maximum pickup-point error of $0.0002$ Canvas units; hardware behavior remains outside the validated scope.
+
+\noindent\textbf{Keywords:} radial robot; $R+\theta$; closed-form kinematics; polar path; trapezoidal velocity; Godot; C\#; pseudocode

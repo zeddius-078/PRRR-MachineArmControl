@@ -1,0 +1,71 @@
+\chapter{工作空间、奇异性与折叠分支连续性}
+\label{chap:workspace}
+
+\section{解析可达域}
+
+由反余弦定义域，
+\begin{equation}
+  -1\le\frac{R-T}{2L}\le1,
+\end{equation}
+故非负半径的可达区间为
+\begin{equation}
+  R\in\left[\max(0,T-2L),\ T+2L\right].
+  \label{eq:reachable-radius}
+\end{equation}
+当前参数给出理论区间 $[0,598]$ MU。控制器再加入 $12$ MU 的边界裕量，得到 $[12,586]$ MU；UI 进一步把工作半径限制为 $[320,586]$ MU，把安全半径限制为 $[120,280]$ MU，并要求 $R_s\le R_w-40$ MU。
+
+\begin{figure}[htbp]
+  \centering
+  \input{figures/tikz/workspace_singularities}
+  \caption{有符号腕点半径、理论可达边界与中间折叠点}
+  \label{fig:workspace-singularities}
+\end{figure}
+
+\section{半径到关节角的敏感度}
+
+在 $|R-T|<2L$ 内，\cref{eq:half-fold-angle}对 $R$ 求导：
+\begin{equation}
+  \frac{\mathrm d\alpha}{\mathrm dR}
+  =-\frac{1}{\sqrt{4L^2-(R-T)^2}}.
+  \label{eq:alpha-radius-derivative}
+\end{equation}
+因此径向运动的关节导数为
+\begin{equation}
+  \frac{\mathrm d\bm q}{\mathrm dR}
+  =\frac{\sigma}{\sqrt{4L^2-(R-T)^2}}
+  \begin{bmatrix}1\\-2\\1\end{bmatrix}.
+  \label{eq:joint-radius-derivative}
+\end{equation}
+当 $R-T\rightarrow\pm2L$ 时分母趋近零，有限 TCP 径向速度会放大为很高的关节速度。\texttt{ReachBoundary\allowbreak Margin} 的作用正是远离这两个端点，但它不是完整的关节速度约束器。
+
+\section{腕点经过基座时的两种“奇异”含义}
+
+当 $R=T$ 时，腕点落在基座，$\alpha=\pi/2$，$q_3=\sigma\pi$。一般平面二连杆雅可比满足
+\begin{equation}
+  \det\bm J=L^2\sin q_3=0,
+  \label{eq:planar-jacobian-singularity}
+\end{equation}
+说明腕点失去横向瞬时运动能力。然而\cref{eq:joint-radius-derivative}在 $R=T$ 时分母为 $2L$，沿本文限定的一维径向轨迹仍有有限导数。因此当前动画可以连续穿过该折叠点，但不能据此声称机构在任意二维扰动下都具有良好条件数。
+
+\validationboundary 该 Demo 的碰撞和线缆包络未建模。主臂穿越折叠点时，数学位置连续不代表真实机构必然可安全通过。
+
+\section{分支的离散选择与连续性}
+
+$\sigma=+1$ 与 $\sigma=-1$ 给出关于径向轴镜像的两套折叠姿态。控制器在单次运动中保持 $\sigma$ 不变，只允许 Idle 状态通过按钮切换分支。这样可以避免在线 IK 在两套解之间跳变。
+
+在相同 $(R,\theta)$ 下直接翻转 $\sigma$ 会瞬时改变全部关节角；当前 \code{ToggleBranch()} 没有为该切换生成过渡轨迹。因此分支按钮属于离线姿态选择，不应在运动过程中用作连续控制。
+
+\section{角度展开与最短角规则}
+
+旋转目标采用
+\begin{equation}
+  \Delta\theta=\wrap(\theta_K-\theta_0)\in[-\pi,\pi),
+  \qquad
+  \theta_1=\theta_0+\Delta\theta.
+  \label{eq:shortest-angle}
+\end{equation}
+这使跨越 $\pm\pi$ 的运动保持短路径。恰好相差 $\pi$ 时当前实现确定地返回 $-\pi$；这是代码的分支约定，不是唯一的机械选择。
+
+\section{失败语义}
+
+\code{TrySolve()} 对无效长度、负半径和超出反余弦域的状态返回 \code{false}，并允许 $10^{-5}$ 的余弦边界容差后再夹紧。控制器正常入口会先约束半径，因此测试路径不会失败；但 \code{ApplyPolarPose()} 求解失败时只记录错误并保留上一次节点姿态，状态机仍可能继续推进。未来应把失败提升为显式 MotionFailed 状态，而不是让“数学状态已变化、视觉姿态未变化”并存。

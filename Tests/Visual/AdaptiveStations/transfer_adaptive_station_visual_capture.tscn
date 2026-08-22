@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/Mask/Adaptive/TransferAdaptiveStationVisualCapture.cs" id="1_capture"]
+[ext_resource type="PackedScene" path="res://PRRR_Arm/TransferMaskAdaptiveDemo/transfer_mask_adaptive_station_demo.tscn" id="2_demo"]
+
+[node name="TransferAdaptiveStationVisualCapture" type="Node" node_paths=PackedStringArray("Sizing")]
+script = ExtResource("1_capture")
+Sizing = NodePath("AdaptiveStationDemo")
+CaptureSizes = Array[float]([80.0, 96.0, 120.0])
+
+[node name="AdaptiveStationDemo" parent="." instance=ExtResource("2_demo")]

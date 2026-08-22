@@ -115,6 +115,8 @@ public partial class TransferMaskDemoController : Node2D
     public event Action<TransferProgressSnapshot> ProgressChanged;
 
     public int SelectedRouteIndex { get; private set; } = -1;
+    public TransferArmId WaferCarrier => _waferCarrier;
+    public TransferStationId WaferStation => _waferStation;
     public float Link1Length => ActionZeroProfile?.Link1Length ?? float.NaN;
     public float Link2Length => ActionZeroProfile?.Link2Length ?? float.NaN;
     public float ReachEpsilon => ActionZeroProfile?.ReachEpsilon ?? float.NaN;

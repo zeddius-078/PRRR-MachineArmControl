@@ -16,21 +16,21 @@
 主要问题 & 单工位几何路径、连续 IK 与动画采样 & 双臂分工、移动基座、工位路由、拓扑互锁与交接\\
 机械臂数量 & 1 & 2\\
 基座 & 固定 & Arm1 单轴移动，Arm2 固定\\
-路径实现 & 最新五次 Bézier 优化规划器 & Arm1 独立三次 Bézier 规划器；Arm2 极坐标与 FoldThrough\\
+路径实现 & 最新五次 Bézier 优化规划器 & 两臂共享三次 Bézier/关节径向工位规划器；Arm2 只接受对心径向\\
 流程控制 & 单次程序化传片 & 多站点入站/回程循环和 EA--EB 往返\\
 物料状态 & 单臂取放 & 工位、Arm1、Arm2 三类归属及 S03 交接\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{面向本科生的阅读路线}
+\section{面向读者的阅读路线}
 
-第一次接触本项目时，不建议从四千余行控制器逐行阅读。更有效的学习顺序是“先认设备，再认变量；先看一条运动，再看完整循环；最后回到代码”。\cref{tab:reader-route} 给出每一步需要回答的问题。若某一步尚不能用自己的话复述，应先回到对应章节，而不是继续堆叠公式。
+第一次接触本项目时，不建议从当前 3580 行控制器逐行阅读。更有效的学习顺序是“先认设备，再认变量；先看一条运动，再看完整循环；最后回到代码”。\cref{tab:reader-route} 给出每一步需要回答的问题。若某一步尚不能用自己的话复述，应先回到对应章节，而不是继续堆叠公式。
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{普通机械专业本科生的建议阅读路线}
+\caption{首次接触本项目的读者建议阅读路线}
 \label{tab:reader-route}
 \begin{tabularx}{\textwidth}{@{}p{0.08\textwidth}p{0.20\textwidth}Xp{0.20\textwidth}@{}}
 \toprule
@@ -39,7 +39,7 @@
 1 & 设备与职责 & Arm1、Arm2、工位和 S03 各自做什么？ & 第 1、4 章\\
 2 & 构型与坐标 & P/R 关节是什么？Godot 的向下 (y) 如何转成数学坐标？ & 第 2 章\\
 3 & 一次姿态求解 & 已知 TCP 目标，为什么先求腕点，再求三个关节角？ & 第 3 章\\
-4 & 两类局部路径 & Arm1 为什么分 Radial/Transition/Inline，Arm2 为什么采用径向与回转？ & 第 5、6 章\\
+4 & 两类局部路径 & Arm1 为什么可分三段，Arm2 为什么强制对心且在局部径向段穿越折叠位？ & 第 5、6 章\\
 5 & 完整传输流程 & 路径如何经过时间律采样，再由状态机取片、交接和放片？ & 第 7 章\\
 6 & 代码与维护 & 一个公式、场景 Marker 和 C\# 类型如何互相追踪？ & 第 8--10 章\\
 \bottomrule
@@ -54,7 +54,7 @@
 
 \section{全量场景资源入口}
 
-\sourcefact \code{PRRR_Arm/TransferMaskDemo} 下共有 9 个 PNG、9 个 Godot 导入描述、1 个 Figma 导出清单、1 个说明文件、1 个主场景、2 个路由资源和 2 个 UI 资源。主场景通过外部资源直接绑定控制器、工位节点、路径边、进度面板、Action Zero 配置和两条路由。所有具体哈希见附录\cref{app:source-register}。
+\sourcefact \code{PRRR_Arm/TransferMaskDemo} 下共有 25 个文件：9 个 PNG、9 个 Godot 导入描述、1 个导出清单、1 个说明文件、1 个主场景、2 个路由资源和 2 个 UI 资源。当前主场景为 918 行、145 个节点、25 个外部资源，并新增只读的工位层切换脚本绑定。所有具体哈希见附录\cref{app:source-register}。
 
 \begin{figure}[htbp]
 \centering
@@ -74,11 +74,11 @@
 \label{fig:scene-dependency}
 \end{figure}
 
-场景根节点 \code{TransferMaskDemoController} 持有两套机械臂节点、校准 Marker、工位根节点、路径根节点、AllowedMotionArea、Wafer 和 Routes。\code{TransferProgressPanel} 只订阅不可变快照并调用公开控制方法，不直接写关节；\code{TransferStationNode} 保存工位能力与 Marker；\code{TransferPathEdge} 保存路由拓扑和 Curve2D 可视几何。实际 Arm1 局部运动由 \code{TransferStationMotionPlanner} 构建，Arm2 普通运动由 \code{TransferPolarMotionPath} 构建，默认跨工位切换由 \code{TransferArm2FoldedHomeMotion} 构建。
+场景根节点 \code{TransferMaskDemoController} 持有两套机械臂节点、校准 Marker、工位根节点、路径根节点、AllowedMotionArea、Wafer 和 Routes。\code{TransferProgressPanel} 只订阅不可变快照并调用公开控制方法，不直接写关节；\code{TransferStationNode} 保存工位能力与 Marker；\code{TransferPathEdge} 保存路由拓扑和 Curve2D 可视几何。两臂的局部运动均由 \code{TransferStationMotionPlanner} 构建，跨工位 Action Zero 切换均由 \code{TransferArm1ActionZeroPlan} 表达。\code{TransferPolarMotionPath} 与 \code{TransferArm2FoldedHomeMotion} 仍保留源码和单元测试，但控制器当前生产调用链不再引用它们。
 
 \section{程序启动与数据流}
 
-根控制器的 \code{\_Ready()} 按“组装 Rig--检查节点--缓存角度--发现工位和边--验证完整配置--选择路由--Reset”执行。配置验证不仅检查引用非空，还验证共享结构资源、场景连杆尺寸、Dock 轴、Park/Action Zero Marker、每个 Arm1 工位的局部路径、每条路由腿和 Arm2 的拓扑/包络。只有全部通过才进入逐帧处理。
+根控制器的 \code{\_Ready()} 按“组装 Rig--检查节点--缓存角度--发现工位和边--验证完整配置--选择路由--Reset”执行。配置验证不仅检查引用非空，还验证共享结构资源、场景连杆尺寸、公共中心线、Dock 轴、Park/Action Zero Marker、每个 Arm1 工位的局部路径，以及每条 Arm2 路由腿的源/目标局部路径、固定基座 Action Zero 计划、拓扑穿越和中心线包络。只有全部通过才进入逐帧处理。
 
 \begin{figure}[htbp]
 \centering
@@ -89,6 +89,6 @@
 
 \section{当前系统可回答与不可回答的问题}
 
-当前实现可以回答：给定场景工位与 Marker，路径能否生成；TCP 是否可达；IK 是否保持指定弯折分支；Arm1 基座是否留在 A--B 轴；Arm2 普通运动是否保持 Front；FoldThrough 是否只完成一次 Front--Rear 与一次 Rear--Front 穿越；逐帧写回是否超过配置残差或步长阈值。
+当前实现可以回答：给定场景工位与 Marker，路径能否生成；TCP 是否精确可达；IK 是否保持指定弯折分支；Arm1 基座是否留在 A--B 轴；Arm2 的每条局部径向路径是否从 Rear 到 Front 恰好跨侧一次；Arm2 HomeTransfer 是否只改变 Joint2；逐帧写回是否超过配置残差、包络或步长阈值。
 
 \validationboundary 当前实现不能证明实体连杆、线缆、门阀或掩膜与设备无碰撞；\code{Arm2AllowedMotionArea} 只检查二维中心线采样点。项目也没有 MU 到毫米、角度编码器、伺服周期、负载和柔顺性标定，因此本文属于软件仿真与程序化动画算法说明，不等同于真机运动认证。

@@ -1,0 +1,287 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://PRRR_Arm/RThetaTransferDemo/RThetaTransferController.cs" id="1_controller"]
+[ext_resource type="Texture2D" path="res://Res/UIs/Based.png" id="2_base"]
+[ext_resource type="Texture2D" path="res://Res/UIs/Joint.png" id="3_joint"]
+[ext_resource type="Texture2D" path="res://Res/UIs/Arm1.png" id="4_arm1"]
+[ext_resource type="Texture2D" path="res://Res/UIs/Arm2.png" id="5_arm2"]
+[ext_resource type="Texture2D" path="res://Res/UIs/Arm3.png" id="6_arm3"]
+[ext_resource type="Texture2D" path="res://Res/UIs/EndEffected.png" id="7_end"]
+[ext_resource type="Texture2D" path="res://Res/UIs/patrt.png" id="8_wafer"]
+[ext_resource type="Texture2D" path="res://Res/UIs/Foups/loadFoup.png" id="9_foup"]
+
+[node name="RThetaTransferDemo" type="Node2D" node_paths=PackedStringArray("BaseOrigin", "Joint2", "Joint3", "Joint4", "EndEffector", "Wafer", "StationVisual", "TargetThetaSlider", "WorkRadiusSlider", "SafeRadiusSlider", "RadialSpeedSlider", "AngularSpeedSlider", "TargetThetaLabel", "WorkRadiusLabel", "SafeRadiusLabel", "RadialSpeedLabel", "AngularSpeedLabel", "ModeLabel", "PhaseLabel", "JointStateLabel", "RunButton", "ZeroThetaButton", "PresetButton", "BranchButton", "AutoLoopButton", "ResetButton")]
+script = ExtResource("1_controller")
+BaseOrigin = NodePath("PRRRAnimation/BasePlate")
+Joint2 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2")
+Joint3 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3")
+Joint4 = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4")
+EndEffector = NodePath("PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
+Wafer = NodePath("Wafer")
+StationVisual = NodePath("StationVisual")
+TargetThetaSlider = NodePath("CanvasLayer/ControlPanel/TargetThetaSlider")
+WorkRadiusSlider = NodePath("CanvasLayer/ControlPanel/WorkRadiusSlider")
+SafeRadiusSlider = NodePath("CanvasLayer/ControlPanel/SafeRadiusSlider")
+RadialSpeedSlider = NodePath("CanvasLayer/ControlPanel/RadialSpeedSlider")
+AngularSpeedSlider = NodePath("CanvasLayer/ControlPanel/AngularSpeedSlider")
+TargetThetaLabel = NodePath("CanvasLayer/ControlPanel/TargetThetaLabel")
+WorkRadiusLabel = NodePath("CanvasLayer/ControlPanel/WorkRadiusLabel")
+SafeRadiusLabel = NodePath("CanvasLayer/ControlPanel/SafeRadiusLabel")
+RadialSpeedLabel = NodePath("CanvasLayer/ControlPanel/RadialSpeedLabel")
+AngularSpeedLabel = NodePath("CanvasLayer/ControlPanel/AngularSpeedLabel")
+ModeLabel = NodePath("CanvasLayer/ControlPanel/ModeLabel")
+PhaseLabel = NodePath("CanvasLayer/ControlPanel/PhaseLabel")
+JointStateLabel = NodePath("CanvasLayer/ControlPanel/JointStateLabel")
+RunButton = NodePath("CanvasLayer/ControlPanel/RunButton")
+ZeroThetaButton = NodePath("CanvasLayer/ControlPanel/ZeroThetaButton")
+PresetButton = NodePath("CanvasLayer/ControlPanel/PresetButton")
+BranchButton = NodePath("CanvasLayer/ControlPanel/BranchButton")
+AutoLoopButton = NodePath("CanvasLayer/ControlPanel/AutoLoopButton")
+ResetButton = NodePath("CanvasLayer/ControlPanel/ResetButton")
+
+[node name="PRRRAnimation" type="Node2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="BasePlate" type="Node2D" parent="PRRRAnimation"]
+
+[node name="BasePlateSprite" type="Sprite2D" parent="PRRRAnimation/BasePlate"]
+z_index = -4
+texture = ExtResource("2_base")
+
+[node name="ArmAssembly" type="Node2D" parent="PRRRAnimation/BasePlate"]
+
+[node name="ArmAssemblySprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly"]
+texture = ExtResource("3_joint")
+
+[node name="Joint2" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly"]
+
+[node name="Joint2Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm1" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+z_index = -1
+texture = ExtResource("4_arm1")
+offset = Vector2(84, 0)
+
+[node name="Joint3" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2"]
+position = Vector2(168, 0)
+
+[node name="Joint3Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm2" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+z_index = -1
+texture = ExtResource("5_arm2")
+offset = Vector2(84, 0)
+
+[node name="Joint4" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3"]
+position = Vector2(168, 0)
+
+[node name="Joint4Sprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 5
+texture = ExtResource("3_joint")
+
+[node name="Arm3" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+z_index = 8
+texture = ExtResource("6_arm3")
+offset = Vector2(84, 0)
+
+[node name="EndEffector" type="Node2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
+position = Vector2(193, 0)
+
+[node name="EndEffectorSprite" type="Sprite2D" parent="PRRRAnimation/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
+z_index = 10
+position = Vector2(-2, 0)
+scale = Vector2(0.55, 1)
+texture = ExtResource("7_end")
+offset = Vector2(94.5, 0)
+
+[node name="StationVisual" type="Sprite2D" parent="."]
+z_index = -2
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("9_foup")
+
+[node name="Wafer" type="Sprite2D" parent="."]
+z_index = 20
+texture = ExtResource("8_wafer")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="ControlPanel" type="ColorRect" parent="CanvasLayer"]
+offset_right = 360.0
+offset_bottom = 1080.0
+color = Color(0, 0, 0, 0.9490196)
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 335.0
+offset_bottom = 50.0
+text = "PRRR R + Theta Transfer"
+
+[node name="ModeLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 64.0
+offset_right = 335.0
+offset_bottom = 92.0
+text = "R + theta"
+
+[node name="PhaseLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 98.0
+offset_right = 335.0
+offset_bottom = 146.0
+text = "Phase"
+autowrap_mode = 3
+
+[node name="TargetThetaLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 172.0
+offset_right = 335.0
+offset_bottom = 196.0
+text = "Target theta"
+
+[node name="TargetThetaSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 200.0
+offset_right = 335.0
+offset_bottom = 224.0
+min_value = -180.0
+max_value = 180.0
+
+[node name="WorkRadiusLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 244.0
+offset_right = 335.0
+offset_bottom = 268.0
+text = "Work radius R"
+
+[node name="WorkRadiusSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 272.0
+offset_right = 335.0
+offset_bottom = 296.0
+min_value = 320.0
+max_value = 586.0
+value = 500.0
+
+[node name="SafeRadiusLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 316.0
+offset_right = 335.0
+offset_bottom = 340.0
+text = "Safe radius R"
+
+[node name="SafeRadiusSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 344.0
+offset_right = 335.0
+offset_bottom = 368.0
+min_value = 120.0
+max_value = 280.0
+value = 180.0
+
+[node name="RadialSpeedLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 388.0
+offset_right = 335.0
+offset_bottom = 412.0
+text = "Radial speed"
+
+[node name="RadialSpeedSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 416.0
+offset_right = 335.0
+offset_bottom = 440.0
+min_value = 100.0
+max_value = 1200.0
+step = 10.0
+value = 500.0
+
+[node name="AngularSpeedLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 460.0
+offset_right = 335.0
+offset_bottom = 484.0
+text = "Angular speed"
+
+[node name="AngularSpeedSlider" type="HSlider" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 488.0
+offset_right = 335.0
+offset_bottom = 512.0
+min_value = 15.0
+max_value = 90.0
+value = 90.0
+
+[node name="RunButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 552.0
+offset_right = 156.0
+offset_bottom = 596.0
+text = "Run pick"
+
+[node name="ZeroThetaButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 552.0
+offset_right = 335.0
+offset_bottom = 596.0
+text = "Theta = 0"
+
+[node name="PresetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 610.0
+offset_right = 156.0
+offset_bottom = 654.0
+text = "Next station"
+
+[node name="BranchButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 610.0
+offset_right = 335.0
+offset_bottom = 654.0
+text = "Fold: upper"
+
+[node name="AutoLoopButton" type="CheckButton" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 668.0
+offset_right = 156.0
+offset_bottom = 712.0
+text = "Auto loop"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 668.0
+offset_right = 335.0
+offset_bottom = 712.0
+text = "Reset home"
+
+[node name="JointStateLabel" type="Label" parent="CanvasLayer/ControlPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 742.0
+offset_right = 335.0
+offset_bottom = 838.0
+text = "q2\nq3\nq4"
+autowrap_mode = 3

@@ -1,21 +1,21 @@
 \begin{table}[htbp]
 \centering
 \footnotesize
-\caption{2026-08-01 本轮验证结果}
+\caption{2026-08-15 当前工作树验证结果}
 \label{tab:validation-results}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}X@{}}
 \toprule
 检查 & 结果 & 说明\\
 \midrule
-.NET 8 单元测试 & 142/142 通过 & 0 失败、0 跳过；当前运行未产生测试失败\\
+.NET 8 单元测试 & 156/156 通过 & 0 失败、0 跳过；覆盖当前数学、路径、场景契约和显示层契约\\
 默认 headless，60 FPS & 通过 & 10 个自动循环，退出码 0\\
-默认 headless，240 FPS & 通过 & 本轮一次 10 循环运行退出码 0；不外推为长期性能验收\\
+默认 headless，240 FPS & 未通过 & \code{ContinuousRestart} 阶段触发 watchdog；保留为待诊断性能边界\\
 单循环 headless，60 FPS & 通过 & 一次完整循环，退出码 0\\
 Arm1 Legacy headless & 通过 & 仅覆盖 \code{Arm1HomeTransferMode=LegacyJointLerp}\\
-Arm2 兼容回转端到端 & 未覆盖 & 现有 Legacy 场景不关闭 \code{Arm2UsePlannedFoldThrough}\\
-视觉关键帧 & 6/6 通过 & OpenGL Compatibility 捕获并逐图检查\\
-LaTeX 四步构建 & 通过 & XeLaTeX→Biber→XeLaTeX×2 均以退出码 0 完成，未解析引用、引文和重复标签均为 0\\
-全 PDF 页面渲染 & 60/60 通过 & A4 页面全部渲染，并检查 6 张联系表与关键页面原图\\
+Arm2 当前端到端路径 & 通过 & 默认与单循环场景均覆盖 StationMotion 局部跨侧及 Joint2-only Action Zero 切换\\
+S10/S11 显示层契约 & 通过 & 隐藏/恢复停在 S06 的掩膜，且未创建 S10 路由步骤\\
+LaTeX 四步构建 & 通过 & XeLaTeX→Biber→XeLaTeX×2 退出码均为 0；未解析引用、引文和 Overfull 均为 0\\
+全 PDF 页面渲染 & 64/64 通过 & 最终版全部页面逐页渲染，并执行三轮内容、公式/图示和维护任务审读\\
 真机实验 & 未执行 & 本文不声称真机验收\\
 \bottomrule
 \end{tabularx}
