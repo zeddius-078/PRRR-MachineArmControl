@@ -23,7 +23,7 @@ Arm1 与 Arm2 的基座运动不同，但基座坐标系内的三转动关节模
 \phi&=q_2+q_3+q_4.\label{eq:tool-angle}
 \end{align}
 
-Arm1 中 \(\bm p_B=\bm p_B^0+s_b\bm e_b\)；Arm2 中 \(\bm p_B\) 为常量。\cref{eq:tcp-forward} 对应 \code{Forward()}，\cref{eq:wrist-position} 对应 \code{WristPosition()}；两者均属于 \code{PlanarArmKinematics}。该向量叠加形式是平面串联机械臂正运动学的直接展开\cite{siciliano2009robotics}。
+Arm1 中 \(\bm p_B=\bm p_B^0+s_b\bm e_b\)；Arm2 中 \(\bm p_B\) 为常量。\cref{eq:tcp-forward} 对应 \code{Forward()}，\cref{eq:wrist-position} 对应 \code{WristPosition()}；两者均属于 \code{PlanarArmKinematics}。该向量叠加形式是平面串联机械臂正运动学的直接展开\cite{siciliano2009robotics}，与晶圆搬运 SCARA 文献中按连杆坐标链构造末端变换的做法一致\cite{zhu2021wafer_kinematics,he2018scara_motion}。
 
 \begin{figure}[htbp]
 \centering

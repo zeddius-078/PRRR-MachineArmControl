@@ -5,6 +5,8 @@
 
 本文研究的不是 \code{ProceduralTransferDemo} 的另一种排版，而是独立的工程系统 \code{TransferMaskDemo}。前者回答“一个固定基座单臂如何生成局部取放片轨迹”；本文回答“两个构型不同的机械臂如何围绕工位、路由、交接点和安全拓扑完成一条掩膜传输流程”。二者共享 \code{PlanarArmKinematics} 与 \code{ArcLengthMotionProfile}，但控制器、场景、工位资源和局部规划器均按实际代码分别审计\cite{transfer_mask_controller_2026,transfer_mask_scene_2026}。
 
+半导体搬运系统的工程研究同时涉及机械臂构型、任务调度、晶圆与腔室状态、可靠性和设备集成\cite{song2019wafer_scheduling,wu2024wafer_handling_review}。这些文献用于界定系统问题，TransferMask 的具体工位、路由和双臂职责仍以当前场景与控制器为准。
+
 \begin{table}[htbp]
 \centering
 \caption{单臂基础论文与本文研究对象的区别}
@@ -64,6 +66,8 @@
 \end{figure}
 
 \cref{fig:system-preview} 中，F01/F02 位于 FOUP 输入区，EA/EB 位于 EFEM 区，S03 位于大气侧与真空侧之间并允许两臂访问，S04--S09 围绕真空腔体。EFEM、FOUP 等行业缩写的通用含义采用 SEMI 术语汇编\cite{semi_terms_2024}；工位编号和职责则来自本项目场景。图上标注的 px 是 Figma 画布单位。运行时几何以场景 Marker 和 C\# 校验为准。
+
+直接驱动 SCARA 与视觉伺服研究说明，搬运、末端定位和对准可由不同机械与感知层协作\cite{he2017direct_drive_scara}；基于传感器的晶圆中心对准也需要独立几何假设和实验验证\cite{kim2022wafer_center}。面向小型制造场景的搬运与对准一体化样机进一步表明，机械精度、末端结构、视野和系统集成必须分别验证\cite{bassett2024wafer_alignment}。当前 Demo 只模拟传输与归属，不把这些感知能力写成已实现功能。
 
 \section{场景树到代码的引用链}
 

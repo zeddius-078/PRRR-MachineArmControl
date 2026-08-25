@@ -123,4 +123,8 @@ Arm1 base error & 轴标定变化、轴外或行程外请求 & 基座写入前�
 
 主场景直接引用旧机械臂纹理路径作为视觉资源，但核心逻辑长度来自 Action Zero Resource 和 Joint 节点位置。本文只是解释当前 TransferMask 事实，不把其视觉资源组织方式误写为通用素材适配架构。UI 主题和 StationProgressItem 只控制状态显示，不影响路径规划。
 
-S10/S11 及其 \code{TransferStationLayerSwitcher} 同样属于显示层。Switcher 读取 \code{WaferCarrier}、\code{WaferStation} 和进度快照，只调整可见性、透明度、缩放与 Z 顺序；它没有创建 \code{TransferStationNode}，也不进入 \code{DiscoverSceneData()} 的工位字典。
+S10/S11 及其
+\code{TransferStation}\allowbreak\code{Layer}\allowbreak\code{Switcher} 同样属于显示层。Switcher 读取
+\code{WaferCarrier}、\code{WaferStation} 和进度快照，只调整可见性、透明度、缩放与 Z 顺序。它既不创建
+\code{TransferStation}\allowbreak\code{Node}，也不进入
+\code{DiscoverScene}\allowbreak\code{Data()} 的工位字典。

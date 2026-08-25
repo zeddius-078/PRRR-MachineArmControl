@@ -84,3 +84,5 @@ Arm2 Action Zero 拓扑 & 工位切换前后保持 Rear & 跨工位阶段只允�
 \section{不得外推的结论}
 
 \validationboundary 单元测试和 headless 通过只说明当前软件输入下的数值与状态机行为。它们不证明：240 FPS 所有多循环场景均无 watchdog、真实机构无碰撞、驱动速度/加速度满足设备规格、MU 可直接解释为毫米、掩膜在真空和高速运动下无滑移。
+
+搬运机械手的安全、可靠、环境适应与系统集成需要独立设备证据\cite{wu2024wafer_handling_review}；若未来加入晶圆中心对准，还需传感器布置、异常缺口处理和实验精度验证\cite{kim2022wafer_center}。实体 SCARA 的轨迹跟踪还涉及动力学模型、闭环控制和扰动抑制\cite{huang2025scara_tracking}，这些要求均不在当前 TransferMask 软件仿真验收范围内。

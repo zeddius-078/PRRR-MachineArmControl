@@ -41,6 +41,8 @@ T=\frac{L}{v_c}+T_r.
 
 当 \(L<v_cT_r\) 时取消巡航段，峰值速度改为 \(v_p=L/T_r\)，总时长 \(2T_r\)，构成对称短程轮廓。该时间律保证速度从零连续升降；跃度在段边界不为零且会发生跳变，因此它不是严格 jerk-limited S-curve。严格跃度受限轨迹需要显式约束并规划 jerk\cite{macfarlane2003jerk}，当前代码尚未实现该能力。
 
+晶圆搬运机械臂已有三次样条结合输入整形的减振实验\cite{aribowo2014wafer_spline}；SCARA 轨迹研究也采用 NURBS 与 S 形速度规律处理复杂插补和加减速\cite{li2016scara_calibration}。它们为后续振动与轨迹约束提供依据，但不改变当前半余弦轮廓的源码事实。
+
 \begin{figure}[htbp]
 \centering
 \input{figures/tikz/arc_length_profile}

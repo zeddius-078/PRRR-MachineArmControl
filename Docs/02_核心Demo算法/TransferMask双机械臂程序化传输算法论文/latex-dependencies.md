@@ -13,7 +13,7 @@
 | 位图 | `graphicx` | TeX 发行版 | 引用已有设备总览 PNG | 必需 |
 | 算法 | `algorithm2e` | TeX 发行版 | 三段核心伪代码 | 必需 |
 | 代码 | `listings` | TeX 发行版 | C# 代码样式 | 必需 |
-| 引用 | `biblatex`、`hyperref`、`cleveref`、`csquotes` | TeX 发行版 | 国标化资料管理、链接与自动编号 | 必需 |
+| 引用 | `biblatex`、`biblatex-gb7714-2015`、`hyperref`、`cleveref`、`csquotes`、`xurl` | TeX 发行版 | GB/T 7714—2015 顺序编码资料管理、链接、自动编号及长代码标识符换行 | 必需 |
 | 版式 | `geometry`、`fancyhdr`、`setspace`、`enumitem` | TeX 发行版 | 页面、页眉、行距和列表 | 必需 |
 | 自动构建 | `latexmk` + Perl | 本机缺 Perl | 一条命令驱动多轮构建 | 可选，当前未验证 |
 

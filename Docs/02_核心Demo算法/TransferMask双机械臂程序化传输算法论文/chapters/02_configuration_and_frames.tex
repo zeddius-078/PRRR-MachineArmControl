@@ -14,7 +14,7 @@
 \label{eq:arm-generalized-coordinates}
 \end{equation}
 
-式中 \(s_b\) 的单位为项目逻辑长度 MU，转角单位为 rad；上标 \(\mathrm{A1}\)、\(\mathrm{A2}\) 表示机械臂身份，避免与关节角 \(q_2\) 的下标混淆。Arm2 并不是另一套运动学：它等价于把 P 关节锁定，即 \(s_b(t)=s_b^0\)、\(\dot{s}_b(t)=0\)。P/R 关节和串联机械臂的通用定义可参见机器人学教材\cite{siciliano2009robotics,lynch2017modern}；本章的具体自由度结论则来自当前场景节点与控制器绑定。
+式中 \(s_b\) 的单位为项目逻辑长度 MU，转角单位为 rad；上标 \(\mathrm{A1}\)、\(\mathrm{A2}\) 表示机械臂身份，避免与关节角 \(q_2\) 的下标混淆。Arm2 并不是另一套运动学：它等价于把 P 关节锁定，即 \(s_b(t)=s_b^0\)、\(\dot{s}_b(t)=0\)。P/R 关节和串联机械臂的通用定义可参见机器人学教材\cite{siciliano2009robotics,lynch2017modern}；晶圆搬运 SCARA 的 D--H 建模、正逆解和工作空间实例见\cite{zhu2021wafer_kinematics,he2018scara_motion}。本章的具体自由度结论仍来自当前场景节点与控制器绑定。
 
 \begin{figure}[htbp]
 \centering
@@ -47,6 +47,8 @@
 因此源码可直接在 Godot 全局坐标中计算距离、点积和残差；论文在解释转角正方向时再映射到 \(\Sigma_M\)。Godot 的 Node2D 父子变换与 Canvas 坐标定义见官方文档\cite{godot_node2d_45,godot_coordinate_systems_45}。
 
 \section{坐标系层级}
+
+商业晶圆搬运平台通常分别规定单臂、双臂与线性导轨系统的坐标系和单位，并将关节行程、工位参数与命令接口建立在同一坐标约定上\cite{logosol2021whp_manual}。本文不照搬特定产品的控制协议，只借用这种“先冻结坐标和单位、再解释工位运动”的工程组织原则；当前数值仍以 TransferMask 场景 Marker 与 C\# 校验结果为准。
 
 定义世界/画布坐标 \(\Sigma_G\)、Arm1 移动基座坐标 \(\Sigma_{B1}\)、Arm2 固定基座坐标 \(\Sigma_{B2}\)、各关节坐标 \(\Sigma_2,\Sigma_3,\Sigma_4\)、工具坐标 \(\Sigma_T\)、承片点坐标 \(\Sigma_{TCP}\) 和工位坐标 \(\Sigma_K\)。
 
@@ -97,7 +99,11 @@ L_b=\|\bm d_B-\bm d_A\|_2=88\ \mathrm{MU},
 \label{eq:tool-offset-current}
 \end{equation}
 
-\sourcefact \code{PlanarArmKinematics} 中的 \code{ValidateScene}\allowbreak\code{Geometry()} 使用 Joint3/Joint4 局部位置、EndEffector 局部位置和 \code{PickupLocalOffset}，检查节点与 Action Zero Resource 一致。控制器再用 \code{ValidateCenterline}\allowbreak\code{Alignment()} 验证 Arm1 Mover、Arm1 Base、Dock A、Arm2 Base、F01、S03 与 S07 的全局横坐标均与公共中心线 \(x=1000\ \mathrm{MU}\) 对齐。Sprite 的 offset、scale 和纹理宽度不进入上述计算。
+\sourcefact \code{PlanarArm}\allowbreak\code{Kinematics} 中的
+\code{ValidateScene}\allowbreak\code{Geometry()} 使用 Joint3/Joint4 局部位置、EndEffector 局部位置和
+\code{PickupLocal}\allowbreak\code{Offset}，检查节点与 Action Zero Resource 一致。控制器再调用
+\code{ValidateCenterline}\allowbreak\code{Alignment()}，验证 Arm1 Mover、Arm1 Base、Dock A、Arm2 Base、F01、S03 与 S07 的全局横坐标均与公共中心线
+\(x=1000\ \mathrm{MU}\) 对齐。Sprite 的 offset、scale 和纹理宽度不进入上述计算。
 
 \section{项目长度单位与显示像素}
 
