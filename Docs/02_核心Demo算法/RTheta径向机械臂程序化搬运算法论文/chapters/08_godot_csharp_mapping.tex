@@ -1,7 +1,7 @@
 \chapter{Godot 4.5 Mono 场景与 C\# 实现映射}
 \label{chap:implementation}
 
-\section{节点层级就是变换链}
+\section{节点层级与变换链}
 
 \sourcefact 逻辑关节链为
 \begin{equation}
@@ -17,7 +17,7 @@
   \label{fig:class-data-flow}
 \end{figure}
 
-\section{四类数据必须分开}
+\section{四类数据的职责边界}
 
 \begin{enumerate}[label=\arabic*)]
   \item 机构几何：$L$、$T_r$、PickupLocalOffset 和可达裕量；
@@ -35,7 +35,7 @@
 
 每个活动帧按以下顺序执行：推进阶段时间；计算 $s(x)$；更新 $(R,\theta,\sigma)$；调用闭式求解；把角度写入 Joint2/3/4；刷新 Wafer、UI 和 \code{QueueRedraw()}。\code{Node2D} 父子变换自动累积相对角，因此 $q_3$、$q_4$ 必须作为相对转角写入，而不是写成世界角。
 
-\section{轨迹预览不是执行路径对象}
+\section{轨迹预览与执行路径对象}
 
 \code{\_Draw()} 绘制可达圆、48 段预测圆弧和目标径向线。它与执行状态使用相同的 $R_s$、$R_w$ 和 $\theta_K$，但预览折线本身不会被状态机采样。显示正确不能替代执行轨迹验证；真正的运行证据来自 \code{CurrentRadius}、\code{CurrentTheta}、关节读数和承片点全局位置。
 

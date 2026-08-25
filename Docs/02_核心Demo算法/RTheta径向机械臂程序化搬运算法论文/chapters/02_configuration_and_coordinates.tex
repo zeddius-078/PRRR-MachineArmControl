@@ -1,9 +1,11 @@
-\chapter{构型、坐标系与 $R+\theta$ 状态定义}
+\chapter{构型、坐标系与 \texorpdfstring{$R+\theta$}{R+theta} 状态定义}
 \label{chap:configuration}
 
-\section{“R+theta”不是关节类型序列}
+\section{\texorpdfstring{$R+\theta$}{R+theta} 任务空间参数与关节序列}
 
 \sourcefact 当前场景的主动机械链为固定基座平面 R--R--R：Joint2、Joint3 和 Joint4 都是 \code{Node2D.Rotation}。项目名称中的 PRRR 平移关节在该 Demo 中没有参与运动；本文把基座位置视为常量。术语“$R+\theta$”中的 $R$ 是承片点半径，不是 Revolute Joint 的字母 R。
+
+晶圆搬运文献常以 R--$\theta$ 表示回转与径向伸缩任务，并与平面多转动关节 SCARA 结构进行对照\cite{he2018scara_motion}。本文沿用前一种任务空间语义，但关节链的类型仍由 Joint2--4 的三个实际转动节点确定。
 
 \begin{definition}[$R+\theta$ 运动状态]
 连续状态定义为

@@ -47,3 +47,45 @@ Idle
 ## 模型边界
 
 严格的 `R + theta` 模型只有两个独立自由度，片叉方向恒有 `q2 + q3 + q4 = theta`。它适合径向工位；若要求非对心工位中片叉保持固定工位姿态并沿直线进入，则需要第三个独立姿态参数，不能继续声称是纯 `R + theta` 模型。
+
+## 与 Vue 3 迁移工程的同步约束
+
+对应 Web 工程：
+
+```text
+F:\GodotProject\prrr-arm-web
+```
+
+如果 `CoupledLinkLength、ToolRootOffset、PickupLocalOffset、ReachBoundaryMargin`、闭式公式、可达域、分支规则、最短角、速度时间律、MotionPhase、取放片归属或父子节点局部几何发生变化，必须在同一个变更任务中同步 Godot 与 Vue 3 实现。
+
+Godot 端至少同步检查：
+
+```text
+RThetaKinematics.cs
+RThetaTransferController.cs
+r_theta_transfer_demo.tscn
+RThetaTransferHeadlessSmoke.cs
+r_theta_transfer_headless_smoke.tscn
+README.md
+```
+
+Web 端至少同步检查：
+
+```text
+src/features/r-theta-transfer/domain/config.ts
+src/features/r-theta-transfer/domain/kinematics.ts
+src/features/r-theta-transfer/domain/robot-transforms.ts
+src/features/r-theta-transfer/domain/motion-session.ts
+src/features/r-theta-transfer/domain/validation.ts
+tests/unit
+tests/e2e
+docs/RThetaTransfer/01_迁移基线.md
+```
+
+几何变更需要同时更新 Controller Export 默认值与 `.tscn` 中 Joint3、Joint4、EndEffector 的局部 position，避免编辑器场景和运行时脚本不一致。两端均完成 80 组网格、TCP 残差和 60/240 FPS 循环验证后，才能登记为已同步。
+
+详细素材替换风险、操作路径和算法同步矩阵见 Web 工程：
+
+```text
+F:\GodotProject\prrr-arm-web\docs\RThetaTransfer\03_视觉素材替换风险与操作指南.md
+```

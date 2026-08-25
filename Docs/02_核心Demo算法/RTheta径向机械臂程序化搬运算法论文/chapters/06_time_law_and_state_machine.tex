@@ -22,7 +22,7 @@
   \label{fig:trapezoidal-profile}
 \end{figure}
 
-\section{持续时间为什么除以 $1-\rho$}
+\section{持续时间修正因子 \texorpdfstring{$1-\rho$}{1-rho}}
 
 设标量位移绝对值为 $D$，目标峰值速度为 $v_{\max}$。进度函数相对归一化时间的最大斜率为 $1/(1-\rho)$，故实际峰值速度为
 \begin{equation}
@@ -46,6 +46,8 @@
   \label{eq:trapezoid-acceleration}
 \end{equation}
 代码没有以关节速度、关节加速度或跃度为约束反求 $\tau_p$。工业扩展应使用五次时间缩放或 jerk-limited S-curve，并通过\cref{eq:joint-radius-derivative}把 TCP 约束投影到关节空间\cite{macfarlane2003jerk}。
+
+针对晶圆搬运机械臂，已有研究采用三次样条与输入整形共同抑制残余振动\cite{aribowo2014wafer_spline}；SCARA 标定与轨迹研究也将 NURBS 插补和 S 形速度规律用于复杂轨迹\cite{li2016scara_calibration}。这些结果说明时间律、几何插补和结构振动需要联合验证，但不代表当前 Demo 已实现相同算法。
 
 \section{五阶段状态机}
 

@@ -20,21 +20,21 @@
 
 运行测试设置目标 $R=500$、$\theta=60^\circ$，连续执行一次取片和一次放片。60 FPS 与 240 FPS 的日志均报告两个循环完成、八方向工位口对齐以及最大承片点误差 $0.0002$ Canvas 单位。测试还逐帧检查 Rotating 中 $R$ 不变、径向阶段 $\theta$ 不变、$q_2+q_3+q_4=\theta$ 和 $q_3+2q_4=0$。
 
-\section{全仓测试的独立失败}
+\section{全仓测试契约差异}
 
 本轮 \code{dotnet test PRRR-Arm.sln} 共发现 156 项，其中 153 项通过、3 项失败。失败来自主场景已切换到 DemoShowcase，而既有契约仍期待 BasicExploration，以及 DemoShowcase headless 场景含非 C\# Script 资源；它们不涉及 RTheta 闭式公式或本场景运行。论文因此分别报告“RTheta headless 通过”和“全仓测试未全绿”，不把前者包装成全项目回归通过。
 
 \section{三轮阅读与维护审计}
 
-\subsection{第一轮：机械对象与主线}
+\subsection{机械对象与论证主线}
 
 检查 $R$、$\theta$、Joint4、EndEffector 和承片点是否混用。修订后首先解释任务变量，再展示关节角；负腕点半径也被明确解释为方向坐标。
 
-\subsection{第二轮：公式、伪代码与代码}
+\subsection{公式、伪代码与源码映射}
 
 从每条核心公式追踪到伪代码和函数，并从函数反查输入、失败语义与测试。重点补齐了闭式求解、持续时间、阶段推进和 Carrier 切换的中间过程。
 
-\subsection{第三轮：调参、故障与扩展}
+\subsection{调参、故障与扩展边界}
 
 以“修改半径、切换分支、遇到不可达、替换工位素材、接入上层调度”为任务检查入口和风险。确认当前最主要的维护风险是控制器职责偏重、求解失败未停止状态机，以及时间律没有主动关节约束。
 
@@ -48,6 +48,8 @@ Godot_v4.5-stable_mono_win64_console.exe --headless \
 \end{lstlisting}
 把 60 改为 240 可复核高采样频率结果。日志和源码哈希登记于附录~\ref{app:source-register}。
 
-\section{不能外推的结论}
+\section{验证结论的外推边界}
 
 \validationboundary 当前未验证真实毫米比例、实际关节限位、速度与加速度能力、碰撞、线缆、晶圆抓取力、结构柔性、驱动器采样周期、真空环境或长期循环可靠性。Canvas 单位误差不能直接换算为设备定位精度。
+
+工程文献将安全性、可靠性、环境适应和设备集成列为搬运机械手的重要约束\cite{wu2024wafer_handling_review}；晶圆中心对准还需要明确的传感器模型与独立算法验证\cite{kim2022wafer_center}。晶圆搬运与对准一体化样机仍需分别检验机械精度、速度、视野和系统集成\cite{bassett2024wafer_alignment}；面向实体机械臂的轨迹跟踪则需要动力学模型、闭环控制和扰动抑制证据\cite{huang2025scara_tracking}。当前场景没有这些输入与验证链，因此相关能力继续属于论文边界，而非已实现结论。

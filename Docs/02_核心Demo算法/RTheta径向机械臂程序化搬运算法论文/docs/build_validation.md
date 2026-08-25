@@ -6,15 +6,29 @@
 
 | 检查 | 当前结果 | 证据边界 |
 |---|---|---|
-| RTheta 60 FPS headless | 通过 | 两循环、八方向、最大误差 0.0002 |
-| RTheta 240 FPS headless | 通过 | 同一运行契约 |
-| 全仓 `.NET` 测试 | 153/156 通过 | 3 项失败来自 DemoShowcase/主场景既有契约 |
-| 真机验证 | 未执行 | 不外推设备性能 |
+| `dotnet build PRRR-Arm.sln --no-restore` | 通过，0 错误、1 警告 | 警告为测试工程生成类型 `Main` 与主程序集导入类型同名，不影响本论文算法结论 |
+| RTheta 60 FPS headless | 通过 | 两循环、八个工位口方向、最大承片点误差 0.0002 Canvas unit |
+| RTheta 240 FPS headless | 通过 | 与 60 FPS 使用同一运行契约；本结果不代表真机实时性能 |
+| 全仓 `.NET` 测试 | 153/156 通过 | 3 项失败来自 DemoShowcase 当前主场景与旧测试契约不一致，与 RTheta 数学及运行时无关 |
+| 真机验证 | 未执行 | 不外推负载、碰撞、安全互锁或设备节拍 |
 
 ## LaTeX 与 PDF
 
-- 构建链：2026-08-22 已执行 XeLaTeX → Biber → XeLaTeX × 2，四步退出码均为 0。
-- 输出：`_latex_build/main.pdf`，45 页，SHA-256 `17780009A11DA2FA399A4FC87E3BC9C3AF7C80B27540E652B3BCD32CDEAFEAE5`。
-- 引用：未解析引用 0，未解析引文 0，Missing character 0。
-- 排版告警：Overfull hbox 32、Underfull hbox/vbox 32/8、infinite glue shrinkage 3、字体告警 4；最大可见 Overfull 来自附录源码路径，约 203.64 pt。
-- 当前结论：源码可构建，但排版尚未通过发布门槛；本轮不复制到 `output/pdf`，也不宣称完成逐页视觉检查或机构合规检查。
+- 构建链：已执行 XeLaTeX → Biber → XeLaTeX × 2；标题、分页、字体和参考文献修订后重新执行完整构建，全部退出码为 0。
+- 构建产物：`_latex_build/main.pdf`，52 页、A4、PDF 1.7，文件大小 417678 byte。
+- 标准发布目标：`output/pdf/RTheta径向机械臂程序化搬运算法研究.pdf`。2026-08-22 最终构建曾因该文件被 WPS PDF 占用而临时另存；2026-08-25 归档时已将同一份 52 页最终构建恢复为标准文件名，不再保留重复副本。
+- SHA-256：`E89CCD376B0D0F7AEC47A9CA83EF3009A03418238CCF7D169B63CE6F333073CB`。
+- 引用与结构：实际引用 16 条；未解析引用 0、未解析引文 0、重复标签 0、缺失图片 0、Missing character 0、LaTeX 错误 0、Biber 警告 0。
+- 排版：Overfull hbox 0；Underfull hbox 13、Underfull vbox 5；infinite glue shrinkage 0。剩余 Underfull 来自短表格单元格和按 Scope 强制开始新页后的留白，逐页检查未见孤立标题、遮挡或截断。
+- 环境：MiKTeX 已同步到 XeTeX 26.5、LaTeX 2026-06-01、ctex 2.6.4，版本错配与缺失字形警告均已消除；仅保留显式重定义宋体、黑体和仿宋 CJK 字族的提示，不属于缺包或字形缺失。
+- 视觉检查：52 页全部以 120 DPI 渲染并按 4×4 联系表检查，参考文献页另以整页分辨率复核。目录、章节分页、公式、算法、表格、TikZ 图、附录和参考文献均可读，无可见溢出。
+
+## 机构代理合规检查
+
+- 检查器：`validate_latex_thesis_compliance.py`，配置 `institution-proxy`，结果为 `WARNING`，无自动判定的 `FAIL`。
+- 已通过项包括显式中文/西文字体和主要结构分页；页面几何、摘要语义、图表结构、关键词等仍按工具要求进行人工复核。
+- `GB/T 7714—2025`、`GB 3100—1993` 和 `GB/T 3101—1993` 的本地全文证据状态仍为 `SOURCE_REQUIRED`。因此这里记录的是项目级机构代理检查，不宣称为学校正式模板或全部国家标准合规认证。
+
+## 发布结论
+
+本论文达到当前项目的软件算法文档发布门槛：可复现构建、源码事实可追踪、全部页面已检查、RTheta 运行契约在 60/240 FPS 下通过。未完成边界继续明确标记为全仓既有测试契约差异、工业运动约束和真机验证。

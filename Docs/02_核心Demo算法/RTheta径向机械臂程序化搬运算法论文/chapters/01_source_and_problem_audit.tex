@@ -14,7 +14,9 @@
 
 工程证据按“场景序列化值 $\rightarrow$ 可执行 C\# $\rightarrow$ headless 日志 $\rightarrow$ 数学推导”排序。通用机器人学教材用于支撑串联机构、正逆运动学与奇异性概念\cite{siciliano2009robotics,lynch2017modern}；项目特有的 $R+\theta$ 耦合、工位口旋转和状态机仍以源码为准\cite{rtheta_controller_2026,rtheta_kinematics_2026,rtheta_scene_2026}。
 
-\section{需要证明的核心问题}
+晶圆搬运研究通常从 SCARA 构型、坐标变换、正逆运动学和工作空间进入分析\cite{zhu2021wafer_kinematics,he2018scara_motion}。这些文献用于建立行业背景和通用方法，不能替代对当前 RTheta 节点、参数与状态机的源码审计。
+
+\section{核心论证问题}
 
 该 Demo 看似驱动 Joint2、Joint3、Joint4 三个转动节点，控制状态却只有半径 $R$ 和方位角 $\theta$。因此需要回答五个问题：
 
@@ -36,4 +38,4 @@
 
 \section{论文组织与伪代码责任}
 
-第~\ref{chap:configuration}章冻结构型和坐标；第~\ref{chap:closed-form}章完成闭式推导；第~\ref{chap:workspace}章讨论可达域、奇异性和分支；第~\ref{chap:path}章建立几何路径；第~\ref{chap:time-state}章分析时间律和状态机；第~\ref{chap:pseudocode}章把公式组织为四段伪代码；后续章节再映射 C\#、给出验证证据与改进边界。该顺序确保代码不会先于其依赖的物理量和数学定义出现。
+全文按六章形成单向依赖链：第~\ref{chap:model-boundary}~章冻结对象、构型和坐标；第~\ref{chap:kinematics-workspace}~章集中给出闭式解、工作空间与分支连续性；第~\ref{chap:path-station-time}~章把路径、工位、时间律和物料状态串成一次搬运；第~\ref{chap:algorithm-implementation}~章用伪代码连接公式与 Godot/C\#；第~\ref{chap:validation-risk}~章核对证据和风险；第~\ref{chap:engineering-conclusion}~章说明工程结论与迁移边界。该顺序避免为较短主题单设章节，也确保实现不会先于其物理量和数学定义出现。

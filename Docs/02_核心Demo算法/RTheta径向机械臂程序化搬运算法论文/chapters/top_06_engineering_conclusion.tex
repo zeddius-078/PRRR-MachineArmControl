@@ -1,0 +1,55 @@
+\chapter{工程结论与 Qt/VTK 迁移边界}
+\label{chap:engineering-conclusion}
+
+\section{当前方案能力}
+
+当前实现用两个连续任务变量和一个离散分支，驱动等长双主臂加共线工具的三转动节点链。闭式解避免通用 Cartesian IK 的逐帧多解搜索，并保持工具径向、$q_3+2q_4=0$ 和径向运动的 $1:-2:1$ 关节耦合。安全圆弧与径向线把“转向”和“进站”分开，便于解释、调参与验证。
+
+\clearpage
+\section{跨框架算法契约}
+
+\sourcefact 当前 \code{RThetaKinematics.cs} 仍直接引用 Godot 的 \code{Vector2} 与 \code{Mathf}，因此它不是无需修改即可链接到 Qt/VTK 的二进制组件。可迁移的是更稳定的算法契约：状态 $(R,\theta,\sigma)$、闭式公式、可达判断、最短角规则、梯形进度、五阶段状态机语义，以及\cref{alg:closed-form-solver,alg:start-cycle,alg:sample-phase,alg:headless-contract}规定的输入、输出和失败条件。
+
+迁移时应先把标量公式和状态结构放入不依赖渲染框架的 C\# 或 C++ 数学库，再由平台适配器提供二维向量、角度换算、时钟和节点写回。这样 Qt、VTK 或 Godot 只改变表现层，不改变已经证明的机械不变量。
+
+\clearpage
+\section{Qt 迁移边界}
+
+Qt 适合承担参数面板、状态显示、交互和二维场景。Godot 的 Slider 与信号连接应映射为 Qt signal--slot；\code{\_Process(delta)} 应映射为由单调时钟驱动的 QTimer 或动画回调；Node2D 父子变换应映射为 QGraphicsItem/QTransform，或由独立矩阵链计算后写入图元。
+
+\engineeringdecision Qt 的绘制坐标通常仍需要处理屏幕 $y$ 轴向下问题。迁移验收不能只比较截图，应以同一 $(R,\theta,\sigma)$ 输入核对 TCP、工具角、三个关节角和物料归属。界面缩放、DPI 与窗口尺寸不得进入 $L$、$T$、$R$ 的运动学计算。
+
+\clearpage
+\section{VTK 迁移边界}
+
+VTK 适合三维可视化、轨迹叠加和后续设备空间表达。当前平面模型可嵌入 $z=0$ 平面，但需要显式定义 VTK 世界坐标、相机和屏幕投影；不能把 Godot Canvas 坐标直接写成 VTK 世界坐标。Joint2--4 和工具应由层级变换矩阵驱动 vtkActor 或装配节点，渲染对象只消费姿态，不拥有闭式求解与状态机。
+
+\validationboundary 当前仓库没有 Qt/VTK 实现和对应测试，因此本节是迁移边界设计，不是已完成移植。迁移后至少要重复闭式网格、八方向工位、阶段不变量、逐帧 TCP 残差和两次取放物料归属五类契约；新的帧率与渲染性能必须重新实测。
+
+\clearpage
+\section{迁移责任对照}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Godot 当前职责与 Qt/VTK 迁移责任}
+  \label{tab:qt-vtk-migration}
+  \begin{tabular}{p{0.18\textwidth}p{0.22\textwidth}p{0.22\textwidth}p{0.22\textwidth}}
+    \toprule
+    对象 & 当前 Godot 实现 & Qt/VTK 适配 & 保持不变的验收量\\
+    \midrule
+    数学状态与闭式解 & \code{RThetaKinematics} & 独立数学库与向量适配 & 关节角、TCP、可达语义\\
+    时间与状态机 & \code{\_Process} 与阶段字段 & 单调时钟、QTimer 或应用循环 & 阶段顺序、端点吸附、归属\\
+    节点变换 & Node2D 层级与 \code{ToGlobal} & QTransform 或 VTK 层级矩阵 & 相对角、全局 TCP 与工具角\\
+    交互与绘制 & Control、\code{\_Draw} & Qt Widgets/QGraphics 或 VTK Actor & 显示不反向修改运动学\\
+    自动验证 & Godot headless smoke & xUnit、QtTest 或离屏渲染契约 & 五类既有断言重新通过\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\section{结论}
+
+$R+\theta$ Demo 的本质不是“让三个关节看起来同步”，而是把等长主臂、共线工具和径向工位约束写成可证明的降维运动模型。固定分支保证解析解连续，分阶段时间律使空间拐角以零速度换段，四段伪代码则把数学关系固化为可迁移、可测试的算法契约。
+
+当前 Godot 4.5 Mono/C\# 实现已经形成从状态、闭式解、节点写回到 headless 验证的完整软件闭环。它适合作为径向工位的独立实验；若进入工业设备或迁往 Qt/VTK，仍须补齐失败状态、关节约束、连续过渡、碰撞模型、设备标定和目标平台的重新验证。

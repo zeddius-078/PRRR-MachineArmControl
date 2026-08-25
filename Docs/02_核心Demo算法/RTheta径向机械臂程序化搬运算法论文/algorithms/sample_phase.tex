@@ -10,7 +10,7 @@ $t\leftarrow t+\Delta t$\;
   \If{$t\ge T_{dwell}$}{启动 Retracting\;}
   返回\;
 }
-$x\leftarrow\clamp(t/\tau_p,0,1)$；$s\leftarrow\textsc{TrapezoidalProgress}(x,\rho)$\;
+$x\leftarrow\clamp(t/\tau_p,0,1)$；$s\leftarrow\operatorname{TrapezoidalProgress}(x,\rho)$\;
 $R\leftarrow\operatorname{lerp}(R_0,R_1,s)$；$\theta\leftarrow\operatorname{lerp}(\theta_0,\theta_1,s)$\;
 调用\cref{alg:closed-form-solver}并写入 Joint2--Joint4\;
 \If{$x\ge1$}{

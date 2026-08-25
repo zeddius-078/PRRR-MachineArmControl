@@ -3,8 +3,13 @@
 \usepackage[left=28mm,right=24mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
 \usepackage{fontspec}
 \setmainfont{Times New Roman}
-\setCJKmainfont{SimSun}
+\setCJKmainfont[
+  BoldFont=SimHei,
+  ItalicFont=KaiTi,
+  BoldItalicFont=SimHei
+]{SimSun}
 \setCJKsansfont{SimHei}
+\setCJKmonofont{FangSong}
 \usepackage{amsmath,amssymb,mathtools,bm,amsthm}
 \usepackage{siunitx}
 \usepackage{booktabs,longtable,tabularx,array,seqsplit}
@@ -14,12 +19,14 @@
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
 \usepackage{listings}
 \usepackage{enumitem}
+\usepackage{needspace}
 \usepackage{fancyhdr}
 \usepackage{setspace}
 \usepackage{csquotes}
+\usepackage{xurl}
 \usepackage[
   backend=biber,
-  style=numeric-comp,
+  style=gb7714-2015,
   sorting=none,
   giveninits=true,
   maxbibnames=8
@@ -66,6 +73,21 @@
 \newcommand{\FK}{\operatorname{FK}}
 \newcommand{\wrap}{\operatorname{wrap}}
 \newcommand{\clamp}{\operatorname{clamp}}
+\newcommand{\inputfirstchapterassection}[1]{%
+  \begingroup
+  \let\rthetaoriginalsection\section
+  \let\rthetaoriginalsubsection\subsection
+  \let\rthetaoriginalsubsubsection\subsubsection
+  \let\chapter\rthetaoriginalsection
+  \let\section\rthetaoriginalsubsection
+  \let\subsection\rthetaoriginalsubsubsection
+  \input{#1}%
+  \endgroup
+}
+\newcommand{\inputchapterassection}[1]{%
+  \clearpage
+  \inputfirstchapterassection{#1}%
+}
 
 \newtheorem{definition}{定义}[chapter]
 \newtheorem{proposition}{命题}[chapter]
@@ -99,6 +121,16 @@
 \Crefname{table}{表}{表}
 \crefname{algocf}{算法}{算法}
 \Crefname{algocf}{算法}{算法}
+\crefname{algorithm}{算法}{算法}
+\Crefname{algorithm}{算法}{算法}
+\providecommand{\crefpairconjunction}{}
+\providecommand{\crefmiddleconjunction}{}
+\providecommand{\creflastconjunction}{}
+\providecommand{\crefrangeconjunction}{}
+\renewcommand{\crefpairconjunction}{和}
+\renewcommand{\crefmiddleconjunction}{、}
+\renewcommand{\creflastconjunction}{和}
+\renewcommand{\crefrangeconjunction}{至}
 \crefname{definition}{定义}{定义}
 \Crefname{definition}{定义}{定义}
 \crefname{proposition}{命题}{命题}
@@ -116,6 +148,12 @@
 \renewcommand{\arraystretch}{1.22}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0.25em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\AddToHook{cmd/section/before}{\Needspace{8\baselineskip}}
+\AddToHook{cmd/subsection/before}{\Needspace{6\baselineskip}}
+\AddToHook{cmd/subsubsection/before}{\Needspace{5\baselineskip}}
 \onehalfspacing
 
 \title{\heiti R+\texorpdfstring{$\theta$}{theta} 径向机械臂程序化搬运算法研究\\
@@ -139,16 +177,12 @@
 \let\cleardoublepage\clearpage
 \mainmatter
 \let\cleardoublepage\rthetasavedcleardoublepage
-\include{chapters/01_source_and_problem_audit}
-\include{chapters/02_configuration_and_coordinates}
-\include{chapters/03_closed_form_kinematics}
-\include{chapters/04_workspace_singularity_branch}
-\include{chapters/05_polar_path_and_station}
-\include{chapters/06_time_law_and_state_machine}
-\include{chapters/07_pseudocode_bridge}
-\include{chapters/08_godot_csharp_mapping}
-\include{chapters/09_validation_and_diagnostics}
-\include{chapters/10_boundaries_improvement_conclusion}
+\include{chapters/top_01_modeling_boundary}
+\include{chapters/top_02_kinematics_workspace}
+\include{chapters/top_03_path_station_time}
+\include{chapters/top_04_algorithm_godot_implementation}
+\include{chapters/top_05_validation_risk}
+\include{chapters/top_06_engineering_conclusion}
 
 \appendix
 \include{appendices/terminology}
