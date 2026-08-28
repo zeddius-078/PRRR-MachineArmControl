@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TransferActionZeroProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Demos/Transfer/ActionZero/TransferActionZeroProfile.cs" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+Link1Length = 90.9
+Link2Length = 90.9
+ToolLocalOffset = Vector2(141.3, 0)
+ReachEpsilon = 0.5
+BendSign = -1
+TargetBendDegrees = 150.0
+DefaultWristSide = -1
+LocalToolDirection = Vector2(1, 0)
+WristSingularityMargin = 0.5

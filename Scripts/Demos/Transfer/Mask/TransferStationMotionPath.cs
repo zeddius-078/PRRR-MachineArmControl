@@ -164,6 +164,8 @@ internal sealed class TransferStationMotionPath
         public readonly bool HasJointPose;
         public readonly PlanarJointPose JointsA;
         public readonly PlanarJointPose JointsB;
+        public readonly PlanarArmGeometry Geometry;
+        public readonly Vector2 BaseGlobal;
 
         public Segment(
             Vector2 a,
@@ -172,7 +174,9 @@ internal sealed class TransferStationMotionPath
             float angleB,
             TransferMotionSegmentKind kind,
             PlanarJointPose jointsA,
-            PlanarJointPose jointsB)
+            PlanarJointPose jointsB,
+            PlanarArmGeometry geometry,
+            Vector2 baseGlobal)
         {
             A = a;
             B = b;
@@ -185,6 +189,8 @@ internal sealed class TransferStationMotionPath
             HasJointPose = true;
             JointsA = jointsA;
             JointsB = jointsB;
+            Geometry = geometry;
+            BaseGlobal = baseGlobal;
         }
 
         public Segment(
@@ -208,13 +214,12 @@ internal sealed class TransferStationMotionPath
             HasJointPose = false;
             JointsA = PlanarJointPose.Zero;
             JointsB = PlanarJointPose.Zero;
+            Geometry = default;
+            BaseGlobal = Vector2.Zero;
         }
 
         public TransferStationMotionSample Sample(float t)
         {
-            Vector2 position = UseBezier
-                ? CubicBezier(A, ControlA, ControlB, B, t)
-                : A.Lerp(B, t);
             float angleProgress = Kind == TransferMotionSegmentKind.Transition
                 ? QuinticSmoothStep(t)
                 : t;
@@ -223,13 +228,26 @@ internal sealed class TransferStationMotionPath
                 AngleB,
                 angleProgress);
             if (!HasJointPose)
+            {
+                Vector2 position = UseBezier
+                    ? CubicBezier(A, ControlA, ControlB, B, t)
+                    : A.Lerp(B, t);
                 return new TransferStationMotionSample(position, angle, Kind);
+            }
 
             PlanarJointPose joints = new(
                 Mathf.Lerp(JointsA.Theta1, JointsB.Theta1, t),
                 Mathf.Lerp(JointsA.Theta2, JointsB.Theta2, t),
                 Mathf.Lerp(JointsA.Theta3, JointsB.Theta3, t));
-            return new TransferStationMotionSample(position, angle, Kind, joints);
+            Vector2 jointDerivedTcp = PlanarArmKinematics.Forward(
+                Geometry,
+                joints,
+                BaseGlobal);
+            return new TransferStationMotionSample(
+                jointDerivedTcp,
+                joints.ToolAngle,
+                Kind,
+                joints);
         }
     }
 
@@ -408,7 +426,9 @@ internal static class TransferStationMotionPlanner
                 homeToolAngle,
                 TransferMotionSegmentKind.Centered,
                 homeJoints,
-                radialEnd));
+                radialEnd,
+                settings.Geometry,
+                baseGlobal));
         }
         else
         {
@@ -455,7 +475,9 @@ internal static class TransferStationMotionPlanner
                 homeToolAngle,
                 TransferMotionSegmentKind.Radial,
                 homeJoints,
-                radialEnd));
+                radialEnd,
+                settings.Geometry,
+                baseGlobal));
 
             Vector2 radialTangent = SafeNormalize(
                 radialEndGlobal - homeGlobal,

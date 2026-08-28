@@ -394,19 +394,23 @@ public sealed class TransferMaskDemoContractTests
     }
 
     [Fact]
-    public void SceneUsesOneSharedRearActionZeroProfileForBothArms()
+    public void SceneUsesOneProductionNinetyPercentRearActionZeroProfileForBothArms()
     {
         string scene = File.ReadAllText(RepoPath(
             "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
         string controller = File.ReadAllText(RepoPath(
             "Scripts/Demos/Transfer/Mask/TransferMaskDemoController.cs"));
         string profile = File.ReadAllText(RepoPath(
-            "PRRR_Arm/ActionZero/transfer_action_zero_profile.tres"));
+            "PRRR_Arm/TransferMaskDemo/transfer_action_zero_profile_90.tres"));
 
         string root = RootNodeBlock(scene, "TransferMaskDemo");
         Assert.Contains(
             "ActionZeroProfile = ExtResource(\"24_action_profile\")",
             root);
+        Assert.Contains(
+            "res://PRRR_Arm/TransferMaskDemo/transfer_action_zero_profile_90.tres",
+            scene);
+        Assert.Contains("PickupLocalOffset = Vector2(36.9, 0)", root);
         Assert.DoesNotContain(
             "Arm2UseCompatibilityTargetBendOverride",
             root);
@@ -429,9 +433,9 @@ public sealed class TransferMaskDemoContractTests
             "ActionZeroBendToleranceDegrees { get; set; } = 0.1f",
             controller);
         Assert.DoesNotContain("MinimumActionZeroBendDegrees", root);
-        Assert.Contains("Link1Length = 101.0", profile);
-        Assert.Contains("Link2Length = 101.0", profile);
-        Assert.Contains("ToolLocalOffset = Vector2(157, 0)", profile);
+        Assert.Contains("Link1Length = 90.9", profile);
+        Assert.Contains("Link2Length = 90.9", profile);
+        Assert.Contains("ToolLocalOffset = Vector2(141.3, 0)", profile);
         Assert.Contains("BendSign = -1", profile);
         Assert.Contains("TargetBendDegrees = 150.0", profile);
         Assert.Contains("DefaultWristSide = -1", profile);
@@ -450,9 +454,9 @@ public sealed class TransferMaskDemoContractTests
         Vector2Value arm2ActionZero = NodePosition(
             AnyNodeBlock(scene, "Arm2ActionZeroTcp", "Calibration"));
 
-        const double link1 = 101d;
-        const double link2 = 101d;
-        const double toolOffset = 157d;
+        const double link1 = 90.9d;
+        const double link2 = 90.9d;
+        const double toolOffset = 141.3d;
         double arm1Bend = BendDegrees(
             arm1Base.DistanceTo(arm1ActionZero),
             link1,
@@ -472,24 +476,24 @@ public sealed class TransferMaskDemoContractTests
         Assert.True(
             arm2Base.DistanceTo(arm2ActionZero) - toolOffset < 0d,
             "Arm2 action-zero wrist must use the same Rear topology as Arm1.");
-        AssertClose(arm1ActionZero, new Vector2Value(1104.7186d, 724d));
-        AssertClose(arm1Direction, new Vector2Value(1124.7186d, 724d));
-        AssertClose(arm2ActionZero, new Vector2Value(1104.7186d, 293d));
+        AssertClose(arm1ActionZero, new Vector2Value(1094.2467d, 724d));
+        AssertClose(arm1Direction, new Vector2Value(1112.2467d, 724d));
+        AssertClose(arm2ActionZero, new Vector2Value(1094.2467d, 293d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/EA")),
-            new Vector2Value(116.3106d, 33.2316d));
+            new Vector2Value(126.3795d, 36.1084d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/EB")),
-            new Vector2Value(202.5135d, -42.4946d));
+            new Vector2Value(212.7622d, -44.6451d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/F01")),
-            new Vector2Value(0d, -63.2814d));
+            new Vector2Value(0d, -73.7533d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/F02")),
-            new Vector2Value(0d, -62.2814d));
+            new Vector2Value(0d, -72.7533d));
         AssertClose(
             NodePosition(AnyNodeBlock(scene, "Arm1HomeTcp", "Stations/S03")),
-            new Vector2Value(0d, 87.2814d));
+            new Vector2Value(0d, 97.7533d));
         Assert.Contains("[Export] public Marker2D Arm2ActionZeroTcp", controller);
         Assert.Contains("_arm2ActionZeroSolution.BendSign", controller);
         Assert.DoesNotContain(
@@ -498,6 +502,68 @@ public sealed class TransferMaskDemoContractTests
         Assert.DoesNotContain(
             "Arm2SafeRotationRadius { get; set; } = 200f",
             controller);
+    }
+
+    [Fact]
+    public void ProductionArmVisualsUseIndependentNinetyPercentRasterCopies()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+
+        foreach (string path in new[]
+                 {
+                     "Base_90.png", "Joint_90.png", "Arm1_90.png",
+                     "Arm2_90.png", "Arm3_90.png", "EndEffector_90.png"
+                 })
+        {
+            Assert.Contains(
+                $"res://PRRR_Arm/TransferMaskDemo/Arm90/{path}",
+                scene);
+        }
+
+        Assert.Equal((101, 101), PngSize("PRRR_Arm/TransferMaskDemo/Arm90/Base_90.png"));
+        Assert.Equal((14, 14), PngSize("PRRR_Arm/TransferMaskDemo/Arm90/Joint_90.png"));
+        Assert.Equal((130, 40), PngSize("PRRR_Arm/TransferMaskDemo/Arm90/Arm1_90.png"));
+        Assert.Equal((130, 40), PngSize("PRRR_Arm/TransferMaskDemo/Arm90/Arm2_90.png"));
+        Assert.Equal((130, 40), PngSize("PRRR_Arm/TransferMaskDemo/Arm90/Arm3_90.png"));
+        Assert.Equal((97, 34), PngSize("PRRR_Arm/TransferMaskDemo/Arm90/EndEffector_90.png"));
+
+        foreach (string armRoot in new[]
+                 {
+                     "Equipment/Arm1/BasePlate/ArmAssembly/Joint2",
+                     "Equipment/Arm2/BasePlate/ArmAssembly/Joint2"
+                 })
+        {
+            AssertClose(
+                NodePosition(AnyNodeBlock(scene, "Joint3", armRoot)),
+                new Vector2Value(90.9d, 0d));
+            AssertClose(
+                NodePosition(AnyNodeBlock(scene, "Joint4", $"{armRoot}/Joint3")),
+                new Vector2Value(90.9d, 0d));
+            AssertClose(
+                NodePosition(AnyNodeBlock(scene, "EndEffector", $"{armRoot}/Joint3/Joint4")),
+                new Vector2Value(104.4d, 0d));
+        }
+    }
+
+    [Fact]
+    public void ProductionStationsUseFigmaEightyPixelVisualsWithoutFoupOverlap()
+    {
+        string scene = File.ReadAllText(RepoPath(
+            "PRRR_Arm/TransferMaskDemo/transfer_mask_demo.tscn"));
+        Assert.Contains(
+            "res://PRRR_Arm/TransferMaskDemo/07_Station_80_Neutral.png",
+            scene);
+        Assert.Equal(
+            (80, 80),
+            PngSize("PRRR_Arm/TransferMaskDemo/07_Station_80_Neutral.png"));
+
+        Vector2Value f01 = NodePosition(NodeBlock(scene, "F01", "Stations"));
+        Vector2Value f02 = NodePosition(NodeBlock(scene, "F02", "Stations"));
+        Assert.True(
+            f01.DistanceTo(f02) >= 80d,
+            $"F01/F02 center distance {f01.DistanceTo(f02):F3}px is smaller " +
+            "than the 80px station visual extent.");
     }
 
     [Fact]
@@ -692,6 +758,27 @@ public sealed class TransferMaskDemoContractTests
             (wristRadius * wristRadius - link1 * link1 - link2 * link2) /
             (2d * link1 * link2);
         return Math.Acos(Math.Clamp(cosBend, -1d, 1d)) * 180d / Math.PI;
+    }
+
+    private static (int Width, int Height) PngSize(string relativePath)
+    {
+        byte[] bytes = File.ReadAllBytes(RepoPath(relativePath));
+        Assert.True(bytes.Length >= 24, $"PNG is truncated: {relativePath}");
+        Assert.Equal(0x89, bytes[0]);
+        Assert.Equal((byte)'P', bytes[1]);
+        Assert.Equal((byte)'N', bytes[2]);
+        Assert.Equal((byte)'G', bytes[3]);
+        int width =
+            (bytes[16] << 24) |
+            (bytes[17] << 16) |
+            (bytes[18] << 8) |
+            bytes[19];
+        int height =
+            (bytes[20] << 24) |
+            (bytes[21] << 16) |
+            (bytes[22] << 8) |
+            bytes[23];
+        return (width, height);
     }
 
     private static void AssertClose(

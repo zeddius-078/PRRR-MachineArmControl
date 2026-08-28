@@ -15,15 +15,15 @@
 [ext_resource type="Texture2D" uid="uid://bkkoj3ysnddr3" path="res://PRRR_Arm/TransferMaskDemo/04_BG_RadialGuide.png" id="13_guide"]
 [ext_resource type="Texture2D" uid="uid://bnds1xvvt108g" path="res://PRRR_Arm/TransferMaskDemo/05_BG_Gate_Upper.png" id="14_gate_upper"]
 [ext_resource type="Texture2D" uid="uid://bmphovikig710" path="res://PRRR_Arm/TransferMaskDemo/06_BG_Gate_Lower.png" id="15_gate_lower"]
-[ext_resource type="Texture2D" uid="uid://c2gv5ylw6dx2i" path="res://PRRR_Arm/TransferMaskDemo/07_Station_96_Neutral.png" id="16_station_texture"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/07_Station_80_Neutral.png" id="16_station_texture"]
 [ext_resource type="Texture2D" uid="uid://mrqmo1hmi2d0" path="res://PRRR_Arm/TransferMaskDemo/08_Mask_48.png" id="17_mask"]
-[ext_resource type="Texture2D" uid="uid://e6800apq5vx" path="res://PRRR_Arm/TransWafer_demo/Based.png" id="18_base"]
-[ext_resource type="Texture2D" uid="uid://bxxw2mdawfgcb" path="res://Res/UIs/Joint.png" id="19_joint"]
-[ext_resource type="Texture2D" uid="uid://0p37f7twn76i" path="res://PRRR_Arm/TransWafer_demo/Arm1.png" id="20_arm1"]
-[ext_resource type="Texture2D" uid="uid://c5c6dcd8cdoqm" path="res://PRRR_Arm/TransWafer_demo/Arm2.png" id="21_arm2"]
-[ext_resource type="Texture2D" uid="uid://bt6275lbi32py" path="res://PRRR_Arm/TransWafer_demo/Arm3.png" id="22_arm3"]
-[ext_resource type="Texture2D" uid="uid://b5uw2it5flqdv" path="res://PRRR_Arm/TransWafer_demo/EndEffected.png" id="23_end"]
-[ext_resource type="Resource" path="res://PRRR_Arm/ActionZero/transfer_action_zero_profile.tres" id="24_action_profile"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/Arm90/Base_90.png" id="18_base"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/Arm90/Joint_90.png" id="19_joint"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/Arm90/Arm1_90.png" id="20_arm1"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/Arm90/Arm2_90.png" id="21_arm2"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/Arm90/Arm3_90.png" id="22_arm3"]
+[ext_resource type="Texture2D" path="res://PRRR_Arm/TransferMaskDemo/Arm90/EndEffector_90.png" id="23_end"]
+[ext_resource type="Resource" path="res://PRRR_Arm/TransferMaskDemo/transfer_action_zero_profile_90.tres" id="24_action_profile"]
 [ext_resource type="Script" uid="uid://cjt0rts2wsn1p" path="res://Scripts/Demos/Transfer/Mask/TransferStationLayerSwitcher.cs" id="25_layer_switcher"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_station"]
@@ -102,6 +102,7 @@ Arm2Joint4 = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4
 Arm2EndEffector = NodePath("Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector")
 Arm2ActionZeroTcp = NodePath("Calibration/Arm2ActionZeroTcp")
 ActionZeroProfile = ExtResource("24_action_profile")
+PickupLocalOffset = Vector2(36.9, 0)
 StationsRoot = NodePath("Stations")
 PathsRoot = NodePath("TransferPaths")
 Arm2AllowedMotionArea = NodePath("Arm2AllowedMotionArea")
@@ -160,29 +161,29 @@ position = Vector2(1088, 724)
 [node name="Arm1ParkPoseA" type="Node2D" parent="Calibration"]
 
 [node name="Tcp" type="Marker2D" parent="Calibration/Arm1ParkPoseA"]
-position = Vector2(1258, 724)
+position = Vector2(1232.2, 724)
 
 [node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ParkPoseA"]
-position = Vector2(1278, 724)
+position = Vector2(1250.2, 724)
 
 [node name="Arm1ParkPoseB" type="Node2D" parent="Calibration"]
 
 [node name="Tcp" type="Marker2D" parent="Calibration/Arm1ParkPoseB"]
-position = Vector2(1346, 724)
+position = Vector2(1320.2, 724)
 
 [node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ParkPoseB"]
-position = Vector2(1366, 724)
+position = Vector2(1338.2, 724)
 
 [node name="Arm1ActionZeroReference" type="Node2D" parent="Calibration"]
 
 [node name="Tcp" type="Marker2D" parent="Calibration/Arm1ActionZeroReference"]
-position = Vector2(1104.7186, 724)
+position = Vector2(1094.2467, 724)
 
 [node name="ToolDirection" type="Marker2D" parent="Calibration/Arm1ActionZeroReference"]
-position = Vector2(1124.7186, 724)
+position = Vector2(1112.2467, 724)
 
 [node name="Arm2ActionZeroTcp" type="Marker2D" parent="Calibration"]
-position = Vector2(1104.7186, 293)
+position = Vector2(1094.2467, 293)
 
 [node name="Arm2AllowedMotionArea" type="Polygon2D" parent="."]
 visible = false
@@ -218,10 +219,10 @@ texture = ExtResource("19_joint")
 [node name="Arm1Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2"]
 z_index = 5
 texture = ExtResource("20_arm1")
-offset = Vector2(50.5, 0)
+offset = Vector2(45.45, 0)
 
 [node name="Joint3" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2"]
-position = Vector2(101, 0)
+position = Vector2(90.9, 0)
 
 [node name="Joint3Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
 z_index = 8
@@ -231,10 +232,10 @@ texture = ExtResource("19_joint")
 [node name="Arm2Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
 z_index = 5
 texture = ExtResource("21_arm2")
-offset = Vector2(50.5, 0)
+offset = Vector2(45.45, 0)
 
 [node name="Joint4" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3"]
-position = Vector2(101, 0)
+position = Vector2(90.9, 0)
 
 [node name="Joint4Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
 z_index = 8
@@ -244,17 +245,17 @@ texture = ExtResource("19_joint")
 [node name="Arm3Sprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
 z_index = 6
 texture = ExtResource("22_arm3")
-offset = Vector2(50.5, 0)
+offset = Vector2(45.45, 0)
 
 [node name="EndEffector" type="Node2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
-position = Vector2(116, 0)
+position = Vector2(104.4, 0)
 
 [node name="EndEffectorSprite" type="Sprite2D" parent="Equipment/Arm1/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
 z_index = 9
-position = Vector2(-1.2, 0)
+position = Vector2(-1.08, 0)
 scale = Vector2(0.55, 1)
 texture = ExtResource("23_end")
-offset = Vector2(56.7, 0)
+offset = Vector2(51.03, 0)
 
 [node name="Arm2" type="Node2D" parent="Equipment"]
 position = Vector2(1000, 293)
@@ -283,10 +284,10 @@ texture = ExtResource("19_joint")
 [node name="Arm1Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2"]
 z_index = 5
 texture = ExtResource("20_arm1")
-offset = Vector2(50.5, 0)
+offset = Vector2(45.45, 0)
 
 [node name="Joint3" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2"]
-position = Vector2(101, 0)
+position = Vector2(90.9, 0)
 
 [node name="Joint3Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
 z_index = 8
@@ -296,10 +297,10 @@ texture = ExtResource("19_joint")
 [node name="Arm2Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
 z_index = 5
 texture = ExtResource("21_arm2")
-offset = Vector2(50.5, 0)
+offset = Vector2(45.45, 0)
 
 [node name="Joint4" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3"]
-position = Vector2(101, 0)
+position = Vector2(90.9, 0)
 
 [node name="Joint4Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
 z_index = 8
@@ -309,17 +310,17 @@ texture = ExtResource("19_joint")
 [node name="Arm3Sprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
 z_index = 6
 texture = ExtResource("22_arm3")
-offset = Vector2(50.5, 0)
+offset = Vector2(45.45, 0)
 
 [node name="EndEffector" type="Node2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4"]
-position = Vector2(116, 0)
+position = Vector2(104.4, 0)
 
 [node name="EndEffectorSprite" type="Sprite2D" parent="Equipment/Arm2/BasePlate/ArmAssembly/Joint2/Joint3/Joint4/EndEffector"]
 z_index = 9
-position = Vector2(-1.2, 0)
+position = Vector2(-1.08, 0)
 scale = Vector2(0.55, 1)
 texture = ExtResource("23_end")
-offset = Vector2(56.7, 0)
+offset = Vector2(51.03, 0)
 
 [node name="Stations" type="Node2D" parent="."]
 
@@ -351,7 +352,7 @@ vertical_alignment = 1
 metadata/_edit_use_anchors_ = true
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/F01"]
-position = Vector2(0, -63.2814)
+position = Vector2(0, -73.7533)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/F01"]
 position = Vector2(0, -60)
@@ -385,7 +386,7 @@ vertical_alignment = 1
 metadata/_edit_use_anchors_ = true
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/F02"]
-position = Vector2(0, -62.2814)
+position = Vector2(0, -72.7533)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/F02"]
 position = Vector2(0, -60)
@@ -419,7 +420,7 @@ vertical_alignment = 1
 metadata/_edit_use_anchors_ = true
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/EA"]
-position = Vector2(116.3106, 33.2316)
+position = Vector2(126.3795, 36.1084)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/EA"]
 position = Vector2(12, 0)
@@ -453,7 +454,7 @@ vertical_alignment = 1
 metadata/_edit_use_anchors_ = true
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/EB"]
-position = Vector2(202.5135, -42.4946)
+position = Vector2(212.7622, -44.6451)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/EB"]
 position = Vector2(60, 0)
@@ -486,7 +487,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Arm1HomeTcp" type="Marker2D" parent="Stations/S03"]
-position = Vector2(0, 87.2814)
+position = Vector2(0, 97.7533)
 
 [node name="Arm1InlineStart" type="Marker2D" parent="Stations/S03"]
 position = Vector2(0, 60)
